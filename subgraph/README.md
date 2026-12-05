@@ -11,7 +11,7 @@ Indexes contracts on **Avalanche Fuji (43113)** and **Base (8453)**:
 ## Entities
 
 - **PlotTransfer** — every ERC-1155 `TransferSingle` event (mints, transfers, burns)
-- **PlotNftTransfer** — ERC-721 `Transfer` on Base for Tribal Stage plot titles
+- **PlotNftTransfer** — ERC-721 `Transfer` on Base for Tribal Stage plot tokens
 - **AvaxDeposit** — every AVAX→xBGL swap through the treasury
 
 ---

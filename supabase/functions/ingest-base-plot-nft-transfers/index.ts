@@ -1,5 +1,5 @@
 /**
- * Base mainnet ERC-721 Transfer indexer for SaraktTribalStage721 plot titles.
+ * Base mainnet ERC-721 Transfer indexer for SaraktTribalStage721 (Tribal Stage collection).
  *
  * Indexes: Transfer(address indexed from, address indexed to, uint256 indexed tokenId)
  *

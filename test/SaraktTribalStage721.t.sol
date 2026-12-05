@@ -78,7 +78,7 @@ contract SaraktTribalStage721Test is Test {
     usdc.approve(address(c), LAND_PRICE);
     uint256 rBefore = usdc.balanceOf(reserve);
     uint256 oBefore = usdc.balanceOf(operational);
-    c.buyTitleWithUSDC(7, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(7, 0, LAND_PRICE, new uint256[](0));
     vm.stopPrank();
 
     uint256 reserveShare = (LAND_PRICE * 33) / 100;
@@ -98,7 +98,7 @@ contract SaraktTribalStage721Test is Test {
 
     vm.startPrank(buyer);
     usdc.approve(address(c), 99_000_000);
-    c.buyTitleWithUSDC(50, 1, 99_000_000, new uint256[](0));
+    c.buyWithUSDC(50, 1, 99_000_000, new uint256[](0));
     vm.stopPrank();
     assertEq(c.ownerOf(50), buyer);
   }
@@ -111,12 +111,12 @@ contract SaraktTribalStage721Test is Test {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE * 2);
     vm.expectRevert(SaraktTribalStage721.WaveWindow.selector);
-    c.buyTitleWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
 
     vm.warp(1_000_150);
-    c.buyTitleWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
     vm.expectRevert(SaraktTribalStage721.WaveCapExceeded.selector);
-    c.buyTitleWithUSDC(2, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(2, 0, LAND_PRICE, new uint256[](0));
     vm.stopPrank();
   }
 
@@ -126,20 +126,20 @@ contract SaraktTribalStage721Test is Test {
 
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE * 2);
-    c.buyTitleWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
     vm.expectRevert(SaraktTribalStage721.WalletLimitExceeded.selector);
-    c.buyTitleWithUSDC(2, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(2, 0, LAND_PRICE, new uint256[](0));
     vm.stopPrank();
   }
 
   function testBuildingPrerequisiteAndBacking() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE + BUILDING_PRICE);
-    c.buyTitleWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
 
     uint256[] memory backing = new uint256[](1);
     backing[0] = 1;
-    c.buyTitleWithUSDC(c.BUILDING_TYPE_BASE() + 1, 0, BUILDING_PRICE, backing);
+    c.buyWithUSDC(c.BUILDING_TYPE_BASE() + 1, 0, BUILDING_PRICE, backing);
     vm.stopPrank();
 
     (uint256 id1,,, uint8 count) = c.backingLandPlots(c.BUILDING_TYPE_BASE() + 1);
@@ -154,7 +154,7 @@ contract SaraktTribalStage721Test is Test {
     uint256[] memory backing = new uint256[](1);
     backing[0] = 99;
     vm.expectRevert(SaraktTribalStage721.PrerequisiteLand.selector);
-    c.buyTitleWithUSDC(buildingTokenId, 0, BUILDING_PRICE, backing);
+    c.buyWithUSDC(buildingTokenId, 0, BUILDING_PRICE, backing);
     vm.stopPrank();
   }
 
@@ -168,15 +168,15 @@ contract SaraktTribalStage721Test is Test {
 
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE * 3 + 1_000_000_000);
-    c.buyTitleWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
-    c.buyTitleWithUSDC(2, 0, LAND_PRICE, new uint256[](0));
-    c.buyTitleWithUSDC(3, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(1, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(2, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(3, 0, LAND_PRICE, new uint256[](0));
 
     uint256[] memory backing = new uint256[](3);
     backing[0] = 1;
     backing[1] = 2;
     backing[2] = 3;
-    c.buyTitleWithUSDC(c.SEAT_TYPE_BASE() + 1, 0, 1_000_000_000, backing);
+    c.buyWithUSDC(c.SEAT_TYPE_BASE() + 1, 0, 1_000_000_000, backing);
     vm.stopPrank();
     assertEq(c.ownerOf(c.SEAT_TYPE_BASE() + 1), buyer);
   }
@@ -184,7 +184,7 @@ contract SaraktTribalStage721Test is Test {
   function testExtendAreaOwnerOnlyAndSplit() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE + 500_000_000);
-    c.buyTitleWithUSDC(10, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(10, 0, LAND_PRICE, new uint256[](0));
 
     uint256 addM2 = 100;
     uint256 cost = addM2 * 1_000_000;
@@ -210,7 +210,7 @@ contract SaraktTribalStage721Test is Test {
   function testExtendAreaMaxCap() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), type(uint256).max);
-    c.buyTitleWithUSDC(11, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(11, 0, LAND_PRICE, new uint256[](0));
     vm.expectRevert(SaraktTribalStage721.AreaCapExceeded.selector);
     c.extendArea(11, 10_000);
     vm.stopPrank();
@@ -219,13 +219,13 @@ contract SaraktTribalStage721Test is Test {
   function testAreaPersistsAcrossTransfer() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE + 100_000_000);
-    c.buyTitleWithUSDC(12, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(12, 0, LAND_PRICE, new uint256[](0));
     c.extendArea(12, 50);
     c.transferFrom(buyer, buyer2, 12);
     vm.stopPrank();
     assertEq(c.areaOf(12), 550);
-    assertEq(c.landTitlesHeld(buyer), 0);
-    assertEq(c.landTitlesHeld(buyer2), 1);
+    assertEq(c.landPlotsHeld(buyer), 0);
+    assertEq(c.landPlotsHeld(buyer2), 1);
   }
 
   function testRoyaltyInfo() public view {
@@ -237,7 +237,7 @@ contract SaraktTribalStage721Test is Test {
   function testTokenUriAndContractUri() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE);
-    c.buyTitleWithUSDC(99, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(99, 0, LAND_PRICE, new uint256[](0));
     vm.stopPrank();
     assertEq(c.tokenURI(99), "https://example.test/api/plots/99/metadata");
     assertEq(c.contractURI(), "https://example.test/api/plots/contract-metadata");
@@ -250,7 +250,7 @@ contract SaraktTribalStage721Test is Test {
     c.pause();
     vm.prank(buyer);
     vm.expectRevert();
-    c.buyTitleWithUSDC(20, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(20, 0, LAND_PRICE, new uint256[](0));
   }
 
   function testSalesActiveToggle() public {
@@ -259,7 +259,7 @@ contract SaraktTribalStage721Test is Test {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE);
     vm.expectRevert(SaraktTribalStage721.SalesInactive.selector);
-    c.buyTitleWithUSDC(21, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(21, 0, LAND_PRICE, new uint256[](0));
     vm.stopPrank();
   }
 
@@ -275,7 +275,7 @@ contract SaraktTribalStage721Test is Test {
   function testTransferValidatorOffByDefault() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE);
-    c.buyTitleWithUSDC(30, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(30, 0, LAND_PRICE, new uint256[](0));
     c.transferFrom(buyer, buyer2, 30);
     vm.stopPrank();
     assertEq(c.ownerOf(30), buyer2);
@@ -284,7 +284,7 @@ contract SaraktTribalStage721Test is Test {
   function testTransferValidatorBlocksWhenConfigured() public {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE);
-    c.buyTitleWithUSDC(31, 0, LAND_PRICE, new uint256[](0));
+    c.buyWithUSDC(31, 0, LAND_PRICE, new uint256[](0));
     vm.stopPrank();
 
     vm.prank(owner);
@@ -317,13 +317,13 @@ contract ReentrantBuyer {
 
   function attack(uint256 tokenId, uint256 price) external {
     usdc.approve(address(target), price * 2);
-    target.buyTitleWithUSDC(tokenId, 0, price, new uint256[](0));
+    target.buyWithUSDC(tokenId, 0, price, new uint256[](0));
   }
 
   function onERC721Received(address, address, uint256, bytes calldata) external returns (bytes4) {
     if (!entered) {
       entered = true;
-      target.buyTitleWithUSDC(41, 0, 108_000_000, new uint256[](0));
+      target.buyWithUSDC(41, 0, 108_000_000, new uint256[](0));
     }
     return this.onERC721Received.selector;
   }

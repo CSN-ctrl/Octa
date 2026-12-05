@@ -13,9 +13,9 @@ import "lib/openzeppelin-contracts/contracts/utils/Strings.sol";
 import "./IPlotPurchaseSink.sol";
 import "./ITransferValidator.sol";
 
-/// @title Sarakt Tribal Stage — plot title collection (ERC-721)
-/// @notice Digital plot titles for the Sarakt universe, issued by Octa Investment Group.
-///         Each token is a unique numbered title conveying licence and in-platform access rights
+/// @title Sarakt Tribal Stage (ERC-721)
+/// @notice Plot title in the fictional Sarakt universe, issued by Octa Investment Group.
+///         Each token is a unique numbered plot conveying a licence and in-platform access rights
 ///         per separate platform terms — not real-world property, equity, or a financial product.
 /// @dev Tribal Stage primary sale on Base (chain id 8453). USDC settlement only.
 contract SaraktTribalStage721 is
@@ -113,13 +113,13 @@ contract SaraktTribalStage721 is
   mapping(uint256 => uint256) public areaOf;
   mapping(uint256 => BackingRecord) public backingLandPlots;
 
-  mapping(address => uint256) public landTitlesHeld;
+  mapping(address => uint256) public landPlotsHeld;
 
   PrerequisiteConfig public prerequisiteConfig;
 
   // ─── Events ────────────────────────────────────────────────────────────────
 
-  event PlotTitleAcquired(
+  event PlotTokenPurchased(
     uint256 indexed tokenId,
     address indexed buyer,
     uint8 plotType,
@@ -159,7 +159,7 @@ contract SaraktTribalStage721 is
   error InvalidUsdcAmount();
   error TreasuryNotSet();
   error UsdcNotConfigured();
-  error NotLandTitle();
+  error NotLandPlot();
   error AreaCapExceeded();
   error AreaExtensionTooSmall();
   error ExtendAreaNotOwner();
@@ -236,12 +236,12 @@ contract SaraktTribalStage721 is
 
   // ─── Primary sale ──────────────────────────────────────────────────────────
 
-  /// @notice Acquire a plot title with USDC during an open Tribal Stage wave.
+  /// @notice Acquire a plot token with USDC during an open Tribal Stage wave.
   /// @param tokenId `typeBase + serial` per collection id scheme.
   /// @param subTypeId Sub-type within the collection segment (configured by issuer).
   /// @param amount USDC the buyer permits this contract to pull (must be >= quoted price).
-  /// @param backingPlotIds_ Land title token ids referenced for building/seat prerequisite binding.
-  function buyTitleWithUSDC(
+  /// @param backingPlotIds_ Land plot token ids referenced for building/seat prerequisite binding.
+  function buyWithUSDC(
     uint256 tokenId,
     uint16 subTypeId,
     uint256 amount,
@@ -285,14 +285,14 @@ contract SaraktTribalStage721 is
     _notifyRegistrar(tokenId, msg.sender, price);
     _safeMint(msg.sender, tokenId);
 
-    emit PlotTitleAcquired(tokenId, msg.sender, uint8(plotType), subTypeId, price, backingPlotIds_.length);
+    emit PlotTokenPurchased(tokenId, msg.sender, uint8(plotType), subTypeId, price, backingPlotIds_.length);
     emit MetadataUpdate(tokenId);
   }
 
-  /// @notice Increase on-chain area (m²) for a land title; paid in USDC. Only the current owner may call.
+  /// @notice Increase on-chain area (m²) for a land plot token; paid in USDC. Only the current owner may call.
   /// @dev Approved operators cannot extend area — only `ownerOf(tokenId)`.
   function extendArea(uint256 tokenId, uint256 addedM2) external nonReentrant whenNotPaused {
-    if (typeOf(tokenId) != PlotType.LandPlot) revert NotLandTitle();
+    if (typeOf(tokenId) != PlotType.LandPlot) revert NotLandPlot();
     if (ownerOf(tokenId) != msg.sender) revert ExtendAreaNotOwner();
     if (addedM2 == 0) revert AreaExtensionTooSmall();
     if (areaPricePerM2Usdc == 0) revert UsdcNotConfigured();
@@ -463,11 +463,11 @@ contract SaraktTribalStage721 is
     if (typeOf(tokenId) == PlotType.LandPlot) {
       if (from != address(0)) {
         unchecked {
-          landTitlesHeld[from]--;
+          landPlotsHeld[from]--;
         }
       }
       if (to != address(0)) {
-        landTitlesHeld[to]++;
+        landPlotsHeld[to]++;
       }
     }
   }
@@ -503,18 +503,18 @@ contract SaraktTribalStage721 is
   ) internal view {
     PrerequisiteConfig storage p = prerequisiteConfig;
     if (plotType == PlotType.Building && p.buildingRequiresLand) {
-      if (landTitlesHeld[buyer] < p.buildingMinLand) revert PrerequisiteLand();
+      if (landPlotsHeld[buyer] < p.buildingMinLand) revert PrerequisiteLand();
       if (backingPlotIds_.length < 1) revert InvalidBackingPlots();
-      _assertBuyerOwnsLandTitles(buyer, backingPlotIds_, 1);
+      _assertBuyerOwnsLandPlots(buyer, backingPlotIds_, 1);
     }
     if (plotType == PlotType.SeatOfPower && p.seatRequiresLand) {
-      if (landTitlesHeld[buyer] < p.seatMinLand) revert PrerequisiteLand();
+      if (landPlotsHeld[buyer] < p.seatMinLand) revert PrerequisiteLand();
       if (backingPlotIds_.length < p.seatMinLand) revert InvalidBackingPlots();
-      _assertBuyerOwnsLandTitles(buyer, backingPlotIds_, p.seatMinLand);
+      _assertBuyerOwnsLandPlots(buyer, backingPlotIds_, p.seatMinLand);
     }
   }
 
-  function _assertBuyerOwnsLandTitles(address buyer, uint256[] calldata ids, uint256 needed) internal view {
+  function _assertBuyerOwnsLandPlots(address buyer, uint256[] calldata ids, uint256 needed) internal view {
     uint256 validated;
     for (uint256 i = 0; i < ids.length && validated < needed; i++) {
       uint256 id = ids[i];

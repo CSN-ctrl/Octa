@@ -297,7 +297,7 @@
   },
   {
     "type": "function",
-    "name": "buyTitleWithUSDC",
+    "name": "buyWithUSDC",
     "inputs": [
       {
         "name": "tokenId",
@@ -496,7 +496,7 @@
   },
   {
     "type": "function",
-    "name": "landTitlesHeld",
+    "name": "landPlotsHeld",
     "inputs": [
       {
         "name": "",
@@ -1713,7 +1713,7 @@
   },
   {
     "type": "event",
-    "name": "PlotTitleAcquired",
+    "name": "PlotTokenPurchased",
     "inputs": [
       {
         "name": "tokenId",
@@ -2210,7 +2210,7 @@
   },
   {
     "type": "error",
-    "name": "NotLandTitle",
+    "name": "NotLandPlot",
     "inputs": []
   },
   {

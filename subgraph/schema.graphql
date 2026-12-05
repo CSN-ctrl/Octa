@@ -32,7 +32,7 @@ type PlotTransfer @entity {
 }
 
 """
-PlotNftTransfer — ERC-721 Transfer on Base for Sarakt Tribal Stage plot titles.
+PlotNftTransfer — ERC-721 Transfer on Base for Sarakt Tribal Stage plot tokens.
 """
 type PlotNftTransfer @entity {
   id: ID!

@@ -61,7 +61,7 @@ dataSources:
       file: ./src/saraktTreasury.ts
 
   # ────────────────────────────────────────────────────────────
-  # SaraktTribalStage721 (ERC-721 plot titles — Base mainnet)
+  # SaraktTribalStage721 (ERC-721 Tribal Stage — Base mainnet)
   # Set address + startBlock via deploy env before indexing.
   # ────────────────────────────────────────────────────────────
   - kind: ethereum/contract
