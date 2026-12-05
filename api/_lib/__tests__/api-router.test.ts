@@ -8,6 +8,14 @@ function matchApiRoute(pathSegments: string[]) {
 }
 
 const EXPECTED_ROUTES: { path: string; sampleId?: string }[] = [
+  { path: "plots/activation/challenge" },
+  { path: "plots/activation/verify" },
+  { path: "plots/contract-metadata" },
+  { path: "plots/mine" },
+  { path: "plots/:id/metadata", sampleId: "42" },
+  { path: "tokens/contract-metadata" },
+  { path: "tokens/prerequisites" },
+  { path: "tokens/:id/metadata", sampleId: "1000001" },
   { path: "basic-residential/claim" },
   { path: "basic-residential/eligibility" },
   { path: "expat/availability" },

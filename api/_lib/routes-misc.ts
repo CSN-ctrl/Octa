@@ -2,9 +2,25 @@ import type { ApiRouteDefinition } from "./route-types";
 import { handler as basicResidentialClaim } from "./handlers/basic-residential/claim";
 import { handler as basicResidentialEligibility } from "./handlers/basic-residential/eligibility";
 import { handler as expatAvailability } from "./handlers/expat/availability";
+import { handler as plotsActivationChallenge } from "./handlers/plots/activation/challenge";
+import { handler as plotsActivationVerify } from "./handlers/plots/activation/verify";
+import { handler as plotsContractMetadata } from "./handlers/plots/contract-metadata";
+import { handler as plotsMetadata } from "./handlers/plots/_id/metadata";
+import { handler as plotsMine } from "./handlers/plots/mine";
+import { handler as tokensContractMetadata } from "./handlers/tokens/contract-metadata";
+import { handler as tokensMetadata } from "./handlers/tokens/_id/metadata";
+import { handler as tokensPrerequisites } from "./handlers/tokens/prerequisites";
 
 /** Patterns relative to `/api/` for misc routes (rewrite sets `path=` query). */
 export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
+  { pattern: "plots/activation/challenge", handler: plotsActivationChallenge },
+  { pattern: "plots/activation/verify", handler: plotsActivationVerify },
+  { pattern: "plots/contract-metadata", handler: plotsContractMetadata },
+  { pattern: "plots/mine", handler: plotsMine },
+  { pattern: "plots/:id/metadata", handler: plotsMetadata },
+  { pattern: "tokens/contract-metadata", handler: tokensContractMetadata },
+  { pattern: "tokens/prerequisites", handler: tokensPrerequisites },
+  { pattern: "tokens/:id/metadata", handler: tokensMetadata },
   { pattern: "basic-residential/claim", handler: basicResidentialClaim },
   { pattern: "basic-residential/eligibility", handler: basicResidentialEligibility },
   { pattern: "expat/availability", handler: expatAvailability },

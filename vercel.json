@@ -31,6 +31,14 @@
       "destination": "/api/misc?path=expat/$1"
     },
     {
+      "source": "/api/tokens/(.*)",
+      "destination": "/api/misc?path=tokens/$1"
+    },
+    {
+      "source": "/api/plots/(.*)",
+      "destination": "/api/misc?path=plots/$1"
+    },
+    {
       "source": "/api/permits",
       "destination": "/api/permits"
     },

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 2,
+  "stage": "Tribal",
+  "issuer": "Octa Investment Group",
+  "mintCurrency": "USDC",
+  "chain": "Base",
+  "defaultLandAreaM2": 500,
+  "typeBases": {
+    "land_plot": 0,
+    "permit_charter": 1000000,
+    "building": 2000000,
+    "seat_of_power": 3000000
+  },
+  "supplyCaps": {
+    "land_plot": 5000,
+    "permit_charter": 5000,
+    "building": 5000,
+    "seat_of_power": 5000
+  },
+  "landSerialMax": 999999,
+  "prerequisites": {
+    "buildingMinLandPlots": 1,
+    "seatMinLandPlots": 3
+  },
+  "types": [
+    {
+      "kind": "land_plot",
+      "displayType": "Land Plot",
+      "description":
+        "Plot title in the fictional Sarakt universe (minimum 500 m²), issued by Octa Investment Group. Optional activation may reserve a map spot and citizenship per platform terms. Not a financial product."
+    },
+    {
+      "kind": "permit_charter",
+      "displayType": "Permit/Charter",
+      "description":
+        "Permit or charter title for the Sarakt Tribal Stage, issued by Octa Investment Group. Platform use per separate terms."
+    },
+    {
+      "kind": "building",
+      "displayType": "Building",
+      "description":
+        "Building title for the Sarakt Tribal Stage, issued by Octa Investment Group. Requires at least one Land Plot title held by the same wallet."
+    },
+    {
+      "kind": "seat_of_power",
+      "displayType": "Seat of Power",
+      "description":
+        "Seat of Power title for the Sarakt Tribal Stage, issued by Octa Investment Group. Requires at least three Land Plot titles held by the same wallet."
+    }
+  ],
+  "subtypes": [
+    { "kind": "permit_charter", "subtypeKey": "freedman_seal", "displayLabel": "Freedman Seal" },
+    { "kind": "permit_charter", "subtypeKey": "artisan_tamga", "displayLabel": "Artisan Tamga" },
+    {
+      "kind": "permit_charter",
+      "subtypeKey": "bagatur_noble_charter",
+      "displayLabel": "Bagatur Noble Charter"
+    },
+    { "kind": "building", "subtypeKey": "felt_yurt", "displayLabel": "Felt Yurt" },
+    { "kind": "building", "subtypeKey": "horse_corral", "displayLabel": "Horse Corral" },
+    { "kind": "building", "subtypeKey": "kurgan_granary", "displayLabel": "Kurgan Granary" },
+    { "kind": "building", "subtypeKey": "tannery", "displayLabel": "Tannery" },
+    { "kind": "building", "subtypeKey": "steppe_forge", "displayLabel": "Steppe Forge" },
+    { "kind": "building", "subtypeKey": "bagatur_barracks", "displayLabel": "Bagatur Barracks" },
+    { "kind": "building", "subtypeKey": "aul_palisade", "displayLabel": "Aul Palisade" },
+    { "kind": "building", "subtypeKey": "caravan_waystation", "displayLabel": "Caravan Waystation" },
+    { "kind": "seat_of_power", "subtypeKey": "khans_ordu", "displayLabel": "Khan's Ordu" },
+    { "kind": "seat_of_power", "subtypeKey": "tangra_sanctuary", "displayLabel": "Tangra Sanctuary" }
+  ]
+}
