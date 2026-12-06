@@ -565,6 +565,7 @@ export default function PlotActivate() {
                   void afterOnboardingStep();
                   setFlowStep("terms");
                 }}
+                onTasksRefetch={() => void loadTasks()}
               />
             )}
             {flowStep === "terms" && (

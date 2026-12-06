@@ -1,117 +1,80 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  firstSelectableAvatarId,
-  isAvatarPresetSelectable,
-  isRaceSelectableForProfile,
-  mergeApiAvatarsWithCopyPresets,
+  firstEnabledAvatarId,
+  firstEnabledRaceId,
+  isAvatarEnabled,
+  isRaceEnabled,
+  reconcileProfileWithServerOptions,
   validateProfileForSubmit,
 } from "@/lib/activation/profile-selectable";
-import { ELIGIBILITY_COPY } from "@/lib/eligibility-copy";
-import { saveActivationProfile } from "@/lib/activation/profile";
+import type { ProfileAvatarOption, ProfileRaceOption } from "@/lib/activation/profile";
 
-vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    auth: {
-      getSession: vi.fn().mockResolvedValue({ data: { session: { access_token: "tok" } } }),
-    },
-  },
-}));
+const SAMPLE_RACES: ProfileRaceOption[] = [
+  { id: "dulo_rider", label: "Dulo rider", enabled: true },
+  { id: "zytherian_shadow_reaper", label: "Later phase", enabled: false },
+];
 
-describe("profile-selectable", () => {
-  it("marks Zytherian Shadow Reaper race as not selectable", () => {
-    expect(isRaceSelectableForProfile("dulo_rider")).toBe(true);
-    expect(isRaceSelectableForProfile("zytherian_shadow_reaper")).toBe(false);
+const SAMPLE_AVATARS: ProfileAvatarOption[] = [
+  { id: "avatar_preset_01", label: "Preset 1", imageUrl: "https://example.com/1.png", enabled: true },
+  { id: "avatar_preset_06", label: "Later phase", imageUrl: "https://example.com/6.png", enabled: false },
+];
+
+describe("profile-selectable (server-driven)", () => {
+  it("respects enabled flags from server lists", () => {
+    expect(isRaceEnabled(SAMPLE_RACES, "dulo_rider")).toBe(true);
+    expect(isRaceEnabled(SAMPLE_RACES, "zytherian_shadow_reaper")).toBe(false);
+    expect(isAvatarEnabled(SAMPLE_AVATARS, "avatar_preset_01")).toBe(true);
+    expect(isAvatarEnabled(SAMPLE_AVATARS, "avatar_preset_06")).toBe(false);
   });
 
-  it("marks later-phase avatars from copy as not selectable", () => {
-    expect(isAvatarPresetSelectable("avatar_dulo_01")).toBe(true);
-    expect(isAvatarPresetSelectable("avatar_zytherian_06")).toBe(false);
+  it("picks first enabled ids for defaults", () => {
+    expect(firstEnabledRaceId(SAMPLE_RACES)).toBe("dulo_rider");
+    expect(firstEnabledAvatarId(SAMPLE_AVATARS)).toBe("avatar_preset_01");
   });
 
-  it("merges API avatars with copy later-phase flags", () => {
-    const merged = mergeApiAvatarsWithCopyPresets([
-      { id: "avatar_dulo_02", label: "From API", imageUrl: "https://example.com/a.png" },
-      { id: "avatar_zytherian_03", label: "Shadow", imageUrl: "https://example.com/z.png" },
-    ]);
-    expect(merged[0]).toMatchObject({ selectable: true, laterPhase: false });
-    expect(merged[1]).toMatchObject({
-      selectable: false,
-      laterPhase: true,
-      disabled: true,
-      badge: "Later phase",
-    });
-  });
-
-  it("picks first selectable avatar for defaults", () => {
-    const id = firstSelectableAvatarId(
-      mergeApiAvatarsWithCopyPresets([
-        { id: "avatar_zytherian_01", label: "Z", imageUrl: "" },
-        { id: "avatar_dulo_04", label: "D", imageUrl: "" },
-      ]),
-    );
-    expect(id).toBe("avatar_dulo_04");
-  });
-
-  it("validateProfileForSubmit rejects later-phase race and avatar", () => {
-    expect(
-      validateProfileForSubmit({
-        displayName: "Test",
+  it("clears stored ids that are now disabled", () => {
+    const reconciled = reconcileProfileWithServerOptions(
+      {
+        displayName: "Player",
         race: "zytherian_shadow_reaper",
-        avatar: "avatar_dulo_01",
-      }).ok,
+        avatar: "avatar_preset_06",
+      },
+      SAMPLE_RACES,
+      SAMPLE_AVATARS,
+    );
+    expect(reconciled.savedRaceDisabled).toBe(true);
+    expect(reconciled.savedAvatarDisabled).toBe(true);
+    expect(reconciled.profile.race).toBe("dulo_rider");
+    expect(reconciled.profile.avatar).toBe("avatar_preset_01");
+  });
+
+  it("validateProfileForSubmit rejects disabled selections", () => {
+    expect(
+      validateProfileForSubmit(
+        { displayName: "A", race: "zytherian_shadow_reaper", avatar: "avatar_preset_01" },
+        SAMPLE_RACES,
+        SAMPLE_AVATARS,
+      ).ok,
     ).toBe(false);
     expect(
-      validateProfileForSubmit({
-        displayName: "Test",
-        race: "dulo_rider",
-        avatar: "avatar_zytherian_02",
-      }).ok,
+      validateProfileForSubmit(
+        { displayName: "A", race: "dulo_rider", avatar: "avatar_preset_06" },
+        SAMPLE_RACES,
+        SAMPLE_AVATARS,
+      ).ok,
     ).toBe(false);
-    const ok = validateProfileForSubmit({
-      displayName: "Test",
-      race: "dulo_rider",
-      avatar: "avatar_dulo_01",
-    });
+    const ok = validateProfileForSubmit(
+      { displayName: "A", race: "dulo_rider", avatar: "avatar_preset_01" },
+      SAMPLE_RACES,
+      SAMPLE_AVATARS,
+    );
     expect(ok.ok).toBe(true);
     if (ok.ok) {
-      expect(ok.profile.race).toBe("dulo_rider");
+      expect(ok.profile).toEqual({
+        displayName: "A",
+        race: "dulo_rider",
+        avatar: "avatar_preset_01",
+      });
     }
-  });
-});
-
-describe("saveActivationProfile", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("never PUTs zytherian race or later-phase avatar", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-
-    const blocked = await saveActivationProfile({
-      displayName: "Blocked",
-      race: "zytherian_shadow_reaper",
-      avatar: "avatar_dulo_01",
-    });
-    expect(blocked.status).toBe("error");
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: async () => "{}",
-    });
-    await saveActivationProfile({
-      displayName: "Ok",
-      race: "dulo_rider",
-      avatar: "avatar_dulo_01",
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({
-      displayName: "Ok",
-      race: "dulo_rider",
-      avatar: "avatar_dulo_01",
-    });
   });
 });

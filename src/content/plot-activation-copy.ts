@@ -55,6 +55,18 @@ export const ACTIVATION_PENDING_COPY = {
 
   walletNotLinked:
     "Link this wallet to your Sarakt account before activating. Complete wallet verification below, then try again.",
+
+  profileOptionsUnavailable:
+    "Profile options aren't available right now. Try again later.",
+
+  profileInvalidInput:
+    "Enter a display name and choose from the available race and avatar options.",
+
+  profileChoiceNoLongerAvailable:
+    "That option is no longer available. Pick again from the list.",
+
+  profileSavedChoiceDisabled:
+    "Your saved profile choice is no longer available. Select a new option.",
 } as const;
 
 /** Wave 1 permit sub-types (tests / fixtures only). */

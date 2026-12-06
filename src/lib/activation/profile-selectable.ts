@@ -1,102 +1,89 @@
-import { ACTIVATION_COPY } from "@/lib/activation-copy";
-import { ELIGIBILITY_COPY } from "@/lib/eligibility-copy";
-import type { ActivationProfile, ProfileAvatarPreset, ProfileRaceId } from "@/lib/activation/profile";
+import type {
+  ActivationProfile,
+  ActivationProfileSnapshot,
+  ProfileAvatarOption,
+  ProfileRaceOption,
+} from "@/lib/activation/profile";
 
-export const SELECTABLE_PROFILE_RACE_ID = "dulo_rider" as const satisfies ProfileRaceId;
-
-type AvatarPresetMeta = (typeof ACTIVATION_COPY.avatarPicker.presets)[number];
-
-const avatarPresetMetaById = new Map<string, AvatarPresetMeta>(
-  ACTIVATION_COPY.avatarPicker.presets.map((preset) => [preset.id, preset]),
-);
-
-export function raceOptionApiId(optionId: string): ProfileRaceId | null {
-  if (optionId === "duloRider") return "dulo_rider";
-  if (optionId === "zytherianShadowReaper") return "zytherian_shadow_reaper";
-  return null;
+export function isRaceEnabled(races: ProfileRaceOption[], id: string): boolean {
+  return races.find((r) => r.id === id)?.enabled === true;
 }
 
-export function isRaceSelectableForProfile(race: ProfileRaceId): boolean {
-  return race === SELECTABLE_PROFILE_RACE_ID;
+export function isAvatarEnabled(avatars: ProfileAvatarOption[], id: string): boolean {
+  return avatars.find((a) => a.id === id)?.enabled === true;
 }
 
-function avatarMetaBlocksSelection(meta: AvatarPresetMeta): boolean {
-  if (meta.laterPhase || meta.selectable === false) return true;
-  return "disabled" in meta && meta.disabled === true;
+export function firstEnabledRaceId(races: ProfileRaceOption[]): string | null {
+  return races.find((r) => r.enabled)?.id ?? null;
 }
 
-export function isAvatarPresetSelectable(avatarId: string): boolean {
-  const meta = avatarPresetMetaById.get(avatarId);
-  if (!meta) return true;
-  return !avatarMetaBlocksSelection(meta);
+export function firstEnabledAvatarId(avatars: ProfileAvatarOption[]): string | null {
+  return avatars.find((a) => a.enabled)?.id ?? null;
 }
 
-export function mergeApiAvatarsWithCopyPresets(apiAvatars: ProfileAvatarPreset[]): ProfileAvatarPreset[] {
-  return apiAvatars.map((row) => {
-    const meta = avatarPresetMetaById.get(row.id);
-    if (!meta) {
-      return {
-        ...row,
-        selectable: true,
-        laterPhase: false,
-        disabled: false,
-      };
-    }
-    return {
-      ...row,
-      label: row.label || meta.label,
-      selectable: meta.selectable,
-      laterPhase: meta.laterPhase,
-      disabled: "disabled" in meta ? meta.disabled : false,
-      badge: "badge" in meta ? meta.badge : undefined,
-    };
-  });
-}
+export type ReconciledProfileForm = {
+  profile: ActivationProfile;
+  savedRaceDisabled: boolean;
+  savedAvatarDisabled: boolean;
+};
 
-export function copyPresetsAsAvatarRows(): ProfileAvatarPreset[] {
-  return ACTIVATION_COPY.avatarPicker.presets.map((preset) => ({
-    id: preset.id,
-    label: preset.label,
-    imageUrl: "",
-    selectable: preset.selectable,
-    laterPhase: preset.laterPhase,
-    disabled: "disabled" in preset ? preset.disabled : false,
-    badge: "badge" in preset ? preset.badge : undefined,
-  }));
-}
+/** Align saved profile with current server lists (enabled ids only). */
+export function reconcileProfileWithServerOptions(
+  snapshot: ActivationProfileSnapshot | null,
+  races: ProfileRaceOption[],
+  avatars: ProfileAvatarOption[],
+): ReconciledProfileForm {
+  const displayName = snapshot?.displayName ?? "";
+  let race = snapshot?.race ?? "";
+  let avatar = snapshot?.avatar ?? "";
+  let savedRaceDisabled = false;
+  let savedAvatarDisabled = false;
 
-export function firstSelectableAvatarId(avatars: ProfileAvatarPreset[]): string | null {
-  const hit = avatars.find((a) => isAvatarPresetSelectable(a.id));
-  return hit?.id ?? null;
-}
+  if (race && !isRaceEnabled(races, race)) {
+    savedRaceDisabled = true;
+    race = "";
+  }
+  if (avatar && !isAvatarEnabled(avatars, avatar)) {
+    savedAvatarDisabled = true;
+    avatar = "";
+  }
+  if (!race) {
+    race = firstEnabledRaceId(races) ?? "";
+  }
+  if (!avatar) {
+    avatar = firstEnabledAvatarId(avatars) ?? "";
+  }
 
-export function normalizeProfileForForm(profile: ActivationProfile): ActivationProfile {
-  const race = isRaceSelectableForProfile(profile.race) ? profile.race : SELECTABLE_PROFILE_RACE_ID;
-  const avatar = isAvatarPresetSelectable(profile.avatar) ? profile.avatar : "";
   return {
-    ...profile,
-    race,
-    avatar,
+    profile: { displayName, race, avatar },
+    savedRaceDisabled,
+    savedAvatarDisabled,
   };
 }
 
 export type ProfileSubmitValidation =
   | { ok: true; profile: ActivationProfile }
-  | { ok: false; message: string };
+  | { ok: false; reason: "invalid_input" | "race_disabled" | "avatar_disabled" };
 
-/** PUT /api/profile accepts Dulo rider only and selectable avatars only. */
-export function validateProfileForSubmit(profile: ActivationProfile): ProfileSubmitValidation {
-  if (!isRaceSelectableForProfile(profile.race)) {
-    return { ok: false, message: ELIGIBILITY_COPY.races.laterPhaseHelper };
+export function validateProfileForSubmit(
+  profile: ActivationProfile,
+  races: ProfileRaceOption[],
+  avatars: ProfileAvatarOption[],
+): ProfileSubmitValidation {
+  if (!profile.displayName.trim()) {
+    return { ok: false, reason: "invalid_input" };
   }
-  if (!profile.avatar || !isAvatarPresetSelectable(profile.avatar)) {
-    return { ok: false, message: ACTIVATION_COPY.avatarPicker.laterPhaseHelper };
+  if (!profile.race || !isRaceEnabled(races, profile.race)) {
+    return { ok: false, reason: "race_disabled" };
+  }
+  if (!profile.avatar || !isAvatarEnabled(avatars, profile.avatar)) {
+    return { ok: false, reason: "avatar_disabled" };
   }
   return {
     ok: true,
     profile: {
       displayName: profile.displayName.trim(),
-      race: SELECTABLE_PROFILE_RACE_ID,
+      race: profile.race,
       avatar: profile.avatar,
     },
   };

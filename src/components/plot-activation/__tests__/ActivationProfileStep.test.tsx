@@ -1,61 +1,66 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { ActivationProfileStep } from "../ActivationOnboardingSteps";
-import { ELIGIBILITY_COPY } from "@/lib/eligibility-copy";
-import { ACTIVATION_COPY } from "@/lib/activation-copy";
-import { mergeApiAvatarsWithCopyPresets } from "@/lib/activation/profile-selectable";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
+import * as profileApi from "@/lib/activation/profile";
 
-vi.mock("@/lib/activation/profile", () => ({
-  fetchActivationProfile: vi.fn().mockResolvedValue({
-    status: "ok",
-    data: { displayName: null, race: null, avatar: null },
-  }),
-  fetchProfileAvatarPresets: vi.fn().mockResolvedValue({
-    status: "ok",
-    data: [
-      { id: "avatar_dulo_01", label: "Dulo rider 1", imageUrl: "https://example.com/d1.png" },
-      { id: "avatar_zytherian_01", label: "Zytherian Shadow Reaper 1", imageUrl: "https://example.com/z1.png" },
-    ],
-  }),
-  saveActivationProfile: vi.fn().mockResolvedValue({ status: "ok" }),
-  applyProfileSnapshotPrefill: (
-    current: { displayName: string; race: string; avatar: string },
-    snapshot: { displayName: string | null; race: string | null; avatar: string | null },
-  ) => ({
-    displayName: snapshot.displayName ?? current.displayName,
-    race: snapshot.race ?? current.race,
-    avatar: snapshot.avatar ?? current.avatar,
-  }),
-}));
+const races = [
+  { id: "dulo_rider", label: "Dulo rider", enabled: true },
+  { id: "zytherian_shadow_reaper", label: "Later phase", enabled: false },
+];
+
+const avatars = [
+  { id: "avatar_preset_01", label: "Preset 1", imageUrl: "https://example.com/1.png", enabled: true },
+  { id: "avatar_preset_06", label: "Later phase", imageUrl: "https://example.com/6.png", enabled: false },
+];
 
 describe("ActivationProfileStep", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("uses copy where Zytherian race is disabled for later phase", () => {
-    const shadow = ELIGIBILITY_COPY.races.options.find((o) => o.id === "zytherianShadowReaper");
-    expect(shadow?.selectable).toBe(false);
-    expect(shadow?.badge).toBe(ELIGIBILITY_COPY.races.laterPhaseLabel);
-  });
-
-  it("marks API Zytherian avatars disabled via copy merge", () => {
-    const merged = mergeApiAvatarsWithCopyPresets([
-      { id: "avatar_zytherian_01", label: "From API", imageUrl: "https://example.com/z.png" },
-    ]);
-    expect(merged[0]).toMatchObject({
-      selectable: false,
-      laterPhase: true,
-      disabled: true,
-      badge: ACTIVATION_COPY.avatarPicker.laterPhaseLabel,
+    vi.restoreAllMocks();
+    vi.spyOn(profileApi, "fetchProfileRaces").mockResolvedValue({ status: "ok", data: races });
+    vi.spyOn(profileApi, "fetchProfileAvatars").mockResolvedValue({ status: "ok", data: avatars });
+    vi.spyOn(profileApi, "fetchActivationProfile").mockResolvedValue({
+      status: "ok",
+      data: { displayName: "Tester", race: "zytherian_shadow_reaper", avatar: "avatar_preset_06" },
     });
+    vi.spyOn(profileApi, "saveActivationProfile").mockResolvedValue({ status: "ok" });
   });
 
-  it("shows later-phase helper for disabled avatars from API", async () => {
+  it("renders server races and avatars; disabled rows are not selectable", async () => {
     render(<ActivationProfileStep onProgress={vi.fn()} />);
     await waitFor(() => {
-      expect(screen.getByText(ACTIVATION_COPY.avatarPicker.laterPhaseHelper)).toBeInTheDocument();
-      expect(screen.getByText(ELIGIBILITY_COPY.races.finishHelper)).toBeInTheDocument();
+      expect(screen.getByText("Dulo rider")).toBeInTheDocument();
+      expect(screen.getAllByText("Later phase").length).toBeGreaterThan(0);
+    });
+    expect(document.querySelector('img[src="https://example.com/1.png"]')).toBeTruthy();
+    const laterPhaseButtons = screen.getAllByRole("button", { name: "Later phase" });
+    expect(laterPhaseButtons.length).toBeGreaterThan(0);
+    expect(laterPhaseButtons.every((button) => button.hasAttribute("disabled"))).toBe(true);
+    expect(screen.getByText(ACTIVATION_PENDING_COPY.profileSavedChoiceDisabled)).toBeInTheDocument();
+  });
+
+  it("shows retry when profile registry GET fails", async () => {
+    vi.spyOn(profileApi, "fetchProfileRaces").mockResolvedValue({
+      status: "registry_unconfigured",
+    });
+    vi.spyOn(profileApi, "fetchProfileAvatars").mockResolvedValue({ status: "ok", data: avatars });
+
+    render(<ActivationProfileStep onProgress={vi.fn()} />);
+    await waitFor(() => {
+      expect(screen.getByText(ACTIVATION_PENDING_COPY.profileOptionsUnavailable)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /Try again/i })).toBeInTheDocument();
+  });
+
+  it("refetches activation tasks after a successful save", async () => {
+    const onTasksRefetch = vi.fn();
+    render(<ActivationProfileStep onProgress={vi.fn()} onTasksRefetch={onTasksRefetch} />);
+    await waitFor(() => expect(screen.getByText("Dulo rider")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: /Save profile/i }));
+    await waitFor(() => {
+      expect(profileApi.saveActivationProfile).toHaveBeenCalled();
+      expect(onTasksRefetch).toHaveBeenCalled();
     });
   });
 });

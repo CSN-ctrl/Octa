@@ -6,6 +6,7 @@ export const ACTIVATION_API_PATHS = {
   walkthrough: "/api/activation/walkthrough",
   quiz: "/api/activation/quiz",
   profile: "/api/profile",
+  profileRaces: "/api/profile/races",
   profileAvatars: "/api/profile/avatars",
   terms: "/api/activation/terms",
   plotChallenge: "/api/plots/activation/challenge",

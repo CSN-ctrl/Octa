@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { ACTIVATION_COPY } from "@/lib/activation-copy";
 import { ELIGIBILITY_COPY } from "@/lib/eligibility-copy";
@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { completeActivationWalkthrough } from "@/lib/activation/walkthrough";
 import {
   fetchActivationQuiz,
@@ -23,22 +24,19 @@ import {
   type QuizAnswersMap,
 } from "@/lib/activation/quiz";
 import {
-  applyProfileSnapshotPrefill,
   fetchActivationProfile,
-  fetchProfileAvatarPresets,
+  fetchProfileAvatars,
+  fetchProfileRaces,
   saveActivationProfile,
   type ActivationProfile,
-  type ProfileAvatarPreset,
+  type ProfileAvatarOption,
+  type ProfileRaceOption,
 } from "@/lib/activation/profile";
 import {
-  SELECTABLE_PROFILE_RACE_ID,
-  copyPresetsAsAvatarRows,
-  firstSelectableAvatarId,
-  mergeApiAvatarsWithCopyPresets,
-  normalizeProfileForForm,
-  raceOptionApiId,
+  isAvatarEnabled,
+  isRaceEnabled,
+  reconcileProfileWithServerOptions,
 } from "@/lib/activation/profile-selectable";
-import { Badge } from "@/components/ui/badge";
 import {
   acceptActivationTerms,
   defaultActivationTermsVersion,
@@ -48,6 +46,7 @@ import {
 type StepProps = {
   onProgress: () => void;
   onWalkthroughBack?: () => void;
+  onTasksRefetch?: () => void;
 };
 
 const WALKTHROUGH_SECTIONS = [
@@ -212,52 +211,82 @@ export function ActivationWalkthroughQuizStep({ onProgress, onWalkthroughBack }:
 
 const EMPTY_PROFILE: ActivationProfile = {
   displayName: "",
-  race: SELECTABLE_PROFILE_RACE_ID,
+  race: "",
   avatar: "",
 };
 
-export function ActivationProfileStep({ onProgress }: StepProps) {
+type ProfileOptionsLoadState = "loading" | "ready" | "registry_unavailable";
+
+export function ActivationProfileStep({ onProgress, onTasksRefetch }: StepProps) {
   const [profile, setProfile] = useState<ActivationProfile>(EMPTY_PROFILE);
-  const [avatars, setAvatars] = useState<ProfileAvatarPreset[]>([]);
-  const [avatarsLoading, setAvatarsLoading] = useState(true);
+  const [races, setRaces] = useState<ProfileRaceOption[]>([]);
+  const [avatars, setAvatars] = useState<ProfileAvatarOption[]>([]);
+  const [optionsLoad, setOptionsLoad] = useState<ProfileOptionsLoadState>("loading");
+  const [savedChoiceDisabled, setSavedChoiceDisabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    void fetchActivationProfile().then((prof) => {
-      if (prof.status === "ok") {
-        setProfile((p) => normalizeProfileForForm(applyProfileSnapshotPrefill(p, prof.data)));
-      }
-    });
-    void fetchProfileAvatarPresets().then((av) => {
-      const merged =
-        av.status === "ok" && av.data.length > 0
-          ? mergeApiAvatarsWithCopyPresets(av.data)
-          : copyPresetsAsAvatarRows();
-      setAvatars(merged);
-      const defaultAvatar = firstSelectableAvatarId(merged);
-      setProfile((p) => {
-        const next = normalizeProfileForForm(p);
-        if (!next.avatar && defaultAvatar) {
-          return { ...next, avatar: defaultAvatar };
-        }
-        return next;
-      });
-      setAvatarsLoading(false);
-    });
+  const loadOptions = useCallback(async () => {
+    setOptionsLoad("loading");
+    setMessage(null);
+    const [racesRes, avatarsRes, profileRes] = await Promise.all([
+      fetchProfileRaces(),
+      fetchProfileAvatars(),
+      fetchActivationProfile(),
+    ]);
+
+    if (
+      racesRes.status === "registry_unconfigured" ||
+      avatarsRes.status === "registry_unconfigured" ||
+      racesRes.status === "unavailable" ||
+      avatarsRes.status === "unavailable"
+    ) {
+      setOptionsLoad("registry_unavailable");
+      setRaces([]);
+      setAvatars([]);
+      return;
+    }
+
+    setRaces(racesRes.data);
+    setAvatars(avatarsRes.data);
+    const snapshot = profileRes.status === "ok" ? profileRes.data : null;
+    const reconciled = reconcileProfileWithServerOptions(snapshot, racesRes.data, avatarsRes.data);
+    setSavedChoiceDisabled(reconciled.savedRaceDisabled || reconciled.savedAvatarDisabled);
+    setProfile(reconciled.profile);
+    setOptionsLoad("ready");
   }, []);
+
+  useEffect(() => {
+    void loadOptions();
+  }, [loadOptions]);
 
   const save = async () => {
     setBusy(true);
     setMessage(null);
-    const res = await saveActivationProfile(profile);
+    const res = await saveActivationProfile(profile, { races, avatars });
     setBusy(false);
-    if (res.status === "ok" || res.status === "unavailable") {
+    if (res.status === "registry_unconfigured" || res.status === "unavailable") {
+      setOptionsLoad("registry_unavailable");
+      setMessage(ACTIVATION_PENDING_COPY.profileOptionsUnavailable);
+      return;
+    }
+    if (res.status === "race_disabled" || res.status === "avatar_disabled") {
+      setMessage(res.message);
+      await loadOptions();
+      return;
+    }
+    if (res.status === "ok") {
+      onTasksRefetch?.();
       onProgress();
       return;
     }
     setMessage(res.message ?? "Could not save profile.");
   };
+
+  const formValid =
+    profile.displayName.trim().length > 0 &&
+    isRaceEnabled(races, profile.race) &&
+    isAvatarEnabled(avatars, profile.avatar);
 
   return (
     <Card>
@@ -266,106 +295,118 @@ export function ActivationProfileStep({ onProgress }: StepProps) {
         <CardDescription>{ELIGIBILITY_COPY.tasks.profile_complete.description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="displayName">Display name</Label>
-          <Input
-            id="displayName"
-            value={profile.displayName}
-            onChange={(e) => setProfile((p) => ({ ...p, displayName: e.target.value }))}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label>{ELIGIBILITY_COPY.races.label}</Label>
-          <p className="text-xs text-muted-foreground">{ELIGIBILITY_COPY.races.finishHelper}</p>
-          <Select
-            value={profile.race}
-            onValueChange={(v) => {
-              if (v !== SELECTABLE_PROFILE_RACE_ID) return;
-              setProfile((p) => ({ ...p, race: SELECTABLE_PROFILE_RACE_ID }));
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ELIGIBILITY_COPY.races.options.map((option) => {
-                const apiId = raceOptionApiId(option.id);
-                if (!apiId) return null;
-                const isDisabled =
-                  option.selectable === false ||
-                  ("disabled" in option && option.disabled === true);
-                return (
-                  <SelectItem key={option.id} value={apiId} disabled={isDisabled}>
-                    <span className="flex items-center gap-2">
-                      <span>{option.name}</span>
-                      {"badge" in option && option.badge ? (
-                        <Badge variant="secondary" className="text-[10px] font-normal">
-                          {option.badge}
-                        </Badge>
-                      ) : null}
-                    </span>
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label>{ACTIVATION_COPY.avatarPicker.title}</Label>
-          <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.avatarPicker.helper}</p>
-          {avatars.some((a) => a.laterPhase) && (
-            <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.avatarPicker.laterPhaseHelper}</p>
-          )}
-          {avatarsLoading ? (
-            <p className="text-sm text-muted-foreground">{ACTIVATION_COPY.avatarPicker.loading}</p>
-          ) : avatars.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{ACTIVATION_COPY.avatarPicker.empty}</p>
-          ) : (
-            <Select
-              value={profile.avatar}
-              onValueChange={(v) => {
-                const row = avatars.find((a) => a.id === v);
-                if (row?.laterPhase || row?.disabled || row?.selectable === false) return;
-                setProfile((p) => ({ ...p, avatar: v }));
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Choose avatar" />
-              </SelectTrigger>
-              <SelectContent>
-                {avatars.map((a) => {
-                  const isDisabled = a.laterPhase === true || a.disabled === true || a.selectable === false;
+        {optionsLoad === "registry_unavailable" && (
+          <Alert>
+            <AlertDescription>{ACTIVATION_PENDING_COPY.profileOptionsUnavailable}</AlertDescription>
+            <Button variant="outline" size="sm" className="mt-3" onClick={() => void loadOptions()}>
+              Try again
+            </Button>
+          </Alert>
+        )}
+
+        {optionsLoad === "loading" && (
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {ACTIVATION_COPY.avatarPicker.loading}
+          </p>
+        )}
+
+        {optionsLoad === "ready" && (
+          <>
+            {savedChoiceDisabled && (
+              <Alert>
+                <AlertDescription>{ACTIVATION_PENDING_COPY.profileSavedChoiceDisabled}</AlertDescription>
+              </Alert>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="displayName">Display name</Label>
+              <Input
+                id="displayName"
+                value={profile.displayName}
+                onChange={(e) => setProfile((p) => ({ ...p, displayName: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{ELIGIBILITY_COPY.races.label}</Label>
+              <p className="text-xs text-muted-foreground">{ELIGIBILITY_COPY.races.finishHelper}</p>
+              <ul className="space-y-2" role="listbox" aria-label={ELIGIBILITY_COPY.races.label}>
+                {races.map((race) => {
+                  const selected = profile.race === race.id && race.enabled;
                   return (
-                    <SelectItem key={a.id} value={a.id} disabled={isDisabled}>
-                      <span className="flex items-center gap-2">
-                        <span>{a.label}</span>
-                        {a.badge ? (
-                          <Badge variant="secondary" className="text-[10px] font-normal">
-                            {a.badge ?? ACTIVATION_COPY.avatarPicker.laterPhaseLabel}
-                          </Badge>
-                        ) : null}
-                      </span>
-                    </SelectItem>
+                    <li key={race.id}>
+                      <button
+                        type="button"
+                        disabled={!race.enabled}
+                        aria-selected={selected}
+                        onClick={() => {
+                          if (!race.enabled) return;
+                          setProfile((p) => ({ ...p, race: race.id }));
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-between gap-2 rounded-lg border p-3 text-left text-sm transition",
+                          !race.enabled && "cursor-not-allowed opacity-50 bg-muted/50",
+                          selected && "border-primary ring-1 ring-primary",
+                        )}
+                      >
+                        <span>{race.label}</span>
+                      </button>
+                    </li>
                   );
                 })}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <Label>{ACTIVATION_COPY.avatarPicker.title}</Label>
+              <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.avatarPicker.helper}</p>
+              {avatars.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{ACTIVATION_COPY.avatarPicker.empty}</p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {avatars.map((avatar) => {
+                    const selected = profile.avatar === avatar.id && avatar.enabled;
+                    return (
+                      <button
+                        key={avatar.id}
+                        type="button"
+                        disabled={!avatar.enabled}
+                        onClick={() => {
+                          if (!avatar.enabled) return;
+                          setProfile((p) => ({ ...p, avatar: avatar.id }));
+                        }}
+                        className={cn(
+                          "relative rounded-lg border overflow-hidden text-left transition aspect-square",
+                          !avatar.enabled && "cursor-not-allowed opacity-50",
+                          selected && "ring-2 ring-primary border-primary",
+                        )}
+                      >
+                        <img
+                          src={avatar.imageUrl}
+                          alt=""
+                          className={cn(
+                            "h-full w-full object-cover",
+                            !avatar.enabled && "grayscale",
+                          )}
+                        />
+                        {!avatar.enabled && (
+                          <span className="absolute inset-x-0 bottom-0 bg-background/90 px-2 py-1 text-[10px] text-center text-muted-foreground">
+                            {avatar.label}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
         {message && (
           <Alert variant="destructive">
             <AlertDescription>{message}</AlertDescription>
           </Alert>
         )}
-        <Button
-          disabled={
-            busy ||
-            !profile.displayName.trim() ||
-            profile.race !== SELECTABLE_PROFILE_RACE_ID ||
-            !profile.avatar
-          }
-          onClick={() => void save()}
-        >
+        <Button disabled={busy || optionsLoad !== "ready" || !formValid} onClick={() => void save()}>
           {busy ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
