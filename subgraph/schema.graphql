@@ -32,6 +32,19 @@ type PlotTransfer @entity {
 }
 
 """
+PlotNftTransfer — ERC-721 Transfer on Base for Sarakt Tribal Stage plot tokens.
+"""
+type PlotNftTransfer @entity {
+  id: ID!
+  tokenId: BigInt!
+  from: Bytes!
+  to: Bytes!
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+"""
 AvaxDeposit — emitted by SaraktTreasury when a user swaps AVAX for xBGL.
 """
 type AvaxDeposit @entity {

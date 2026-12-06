@@ -1,0 +1,17 @@
+{
+  "chainId": 8453,
+  "owner": "0x76aF8f7356c2ce9C8824c7C71C3c65130eBDEdaE",
+  "treasuryReserve": "0x76aF8f7356c2ce9C8824c7C71C3c65130eBDEdaE",
+  "treasuryOperational": "0x76aF8f7356c2ce9C8824c7C71C3c65130eBDEdaE",
+  "royaltyRecipient": "0x76aF8f7356c2ce9C8824c7C71C3c65130eBDEdaE",
+  "royaltyRecipientStatus": "pending-confirmation",
+  "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "waveConfigPath": "script/config/wave1.base-mainnet.json",
+  "salesActiveAfterDeploy": false,
+  "areaExtension": {
+    "pricePerStepUsdc": 21600000,
+    "stepM2": 100,
+    "maxAreaM2": 500,
+    "minAreaM2": 500
+  }
+}

@@ -1,15 +1,17 @@
 # ChaosStar Subgraph — Goldsky Deployment
 
-Indexes two contracts on **Avalanche Fuji (43113)**:
+Indexes contracts on **Avalanche Fuji (43113)** and **Base (8453)**:
 
-| Contract | Address | Events indexed |
-|---|---|---|
-| `SaraktLandV2` | `0xc34a5fcb5621b7755d66db5074069d0bbd68cd42` | `TransferSingle` |
-| `SaraktTreasury` | `0xee0ba6de15026d00a707a660123c93686c00df58` | `AvaxSwappedForXbgl` |
+| Contract | Network | Address | Events indexed |
+|---|---|---|---|
+| `SaraktLandV2` | Fuji | `0xc34a5fcb5621b7755d66db5074069d0bbd68cd42` | `TransferSingle` |
+| `SaraktTreasury` | Fuji | `0xee0ba6de15026d00a707a660123c93686c00df58` | `AvaxSwappedForXbgl` |
+| `SaraktTribalStage721` | Base | _configure before deploy_ (`0x0` placeholder in `subgraph.yaml`) | `Transfer` (ERC-721) |
 
 ## Entities
 
 - **PlotTransfer** — every ERC-1155 `TransferSingle` event (mints, transfers, burns)
+- **PlotNftTransfer** — ERC-721 `Transfer` on Base for Tribal Stage plot tokens
 - **AvaxDeposit** — every AVAX→xBGL swap through the treasury
 
 ---

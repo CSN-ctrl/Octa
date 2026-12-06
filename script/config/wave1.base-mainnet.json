@@ -1,0 +1,77 @@
+{
+  "plotTypeCount": 4,
+  "salesActive": true,
+  "waveStartTime": 0,
+  "waveEndTime": 0,
+  "perWalletLimit": 3,
+  "prerequisites": {
+    "buildingRequiresLand": true,
+    "buildingMinLand": 1,
+    "seatRequiresLand": true,
+    "seatMinLand": 3
+  },
+  "areaExtension": {
+    "pricePerStepUsdc": 21600000,
+    "stepM2": 100,
+    "maxAreaM2": 500,
+    "minAreaM2": 500
+  },
+  "metadata": {
+    "baseUri": "",
+    "uriSuffix": "/metadata",
+    "contractUri": ""
+  },
+  "plotTypes": [
+    {
+      "plotType": 0,
+      "subTypeCount": 1,
+      "typeCap": 999999,
+      "waveCap": 25,
+      "waveOpen": true,
+      "defaultPriceUsdc": 108000000,
+      "subTypes": [
+        { "subTypeId": 0, "serialStart": 1, "serialEnd": 250, "cap": 25, "priceUsdc": 0 }
+      ]
+    },
+    {
+      "plotType": 1,
+      "subTypeCount": 3,
+      "typeCap": 999999,
+      "waveCap": 25,
+      "waveOpen": true,
+      "defaultPriceUsdc": 0,
+      "subTypes": [
+        { "subTypeId": 0, "serialStart": 1, "serialEnd": 150, "cap": 15, "priceUsdc": 16200000 },
+        { "subTypeId": 1, "serialStart": 151, "serialEnd": 225, "cap": 8, "priceUsdc": 37800000 },
+        { "subTypeId": 2, "serialStart": 226, "serialEnd": 250, "cap": 2, "priceUsdc": 81000000 }
+      ]
+    },
+    {
+      "plotType": 2,
+      "subTypeCount": 8,
+      "typeCap": 999999,
+      "waveCap": 25,
+      "waveOpen": true,
+      "defaultPriceUsdc": 0,
+      "subTypes": [
+        { "subTypeId": 0, "serialStart": 1, "serialEnd": 70, "cap": 7, "priceUsdc": 37800000 },
+        { "subTypeId": 1, "serialStart": 71, "serialEnd": 120, "cap": 5, "priceUsdc": 59400000 },
+        { "subTypeId": 2, "serialStart": 121, "serialEnd": 160, "cap": 4, "priceUsdc": 91800000 },
+        { "subTypeId": 3, "serialStart": 161, "serialEnd": 190, "cap": 3, "priceUsdc": 124200000 },
+        { "subTypeId": 4, "serialStart": 191, "serialEnd": 215, "cap": 2, "priceUsdc": 162000000 },
+        { "subTypeId": 5, "serialStart": 216, "serialEnd": 233, "cap": 2, "priceUsdc": 226800000 },
+        { "subTypeId": 6, "serialStart": 234, "serialEnd": 243, "cap": 1, "priceUsdc": 259200000 },
+        { "subTypeId": 7, "serialStart": 244, "serialEnd": 250, "cap": 1, "priceUsdc": 297000000 }
+      ]
+    },
+    {
+      "plotType": 3,
+      "subTypeCount": 0,
+      "typeCap": 0,
+      "waveCap": 0,
+      "waveOpen": false,
+      "defaultPriceUsdc": 0,
+      "subTypes": []
+    }
+  ]
+}
