@@ -23,7 +23,13 @@ One-command Tribal Stage Wave 1 deploy for **Base Sepolia (chain id 84532)**. Th
 
 ## Config file
 
-`script/config/wave1.base-sepolia.json` — shared Wave 1 JSON (also referenced from `base-mainnet.json` via `waveConfigPath`). USDC amounts use 6 decimals.
+| Config | Use |
+|--------|-----|
+| `script/config/wave1.base-sepolia.json` | **Base Sepolia QA** — list prices are **1/100** of production (e.g. Land **1.08 USDC** vs mainnet **108 USDC**). Same caps and wide serial ranges. |
+| `script/config/wave1.base-mainnet.json` | **Production** Wave 1 prices and caps for Base mainnet deploy. |
+| `script/config/base-mainnet.json` | Mainnet manifest (`waveConfigPath` → `wave1.base-mainnet.json`, never the Sepolia wave file). |
+
+USDC amounts in JSON use **6 decimals**.
 
 | Type | Wave cap | Sub-type caps (serial ranges stay wide for later waves) |
 |------|----------|--------------------------------------------------------|
@@ -36,7 +42,7 @@ Wallet limit **3 per plot type**.
 
 **Area extension (Wave 1 off):** pricing stays **21.60 USDC per 100 m²** step (`pricePerStepUsdc` ≠ 0), but both `wave1.base-sepolia.json` and `base-mainnet.json` set `maxAreaM2 = minAreaM2 = 500`, so minted land starts at 500 m² and every `extendArea` reverts with `AreaCapExceeded`. Later waves can widen the band without zeroing price.
 
-Wave-1 gross at caps × list prices = **6,042.60 USDC** (see `Wave1CapGovernanceTest` in Foundry).
+Sepolia QA gross at caps × QA prices = **60.426 USDC** (`Wave1CapGovernanceTest`). Mainnet wave file gross = **6,042.60 USDC** (`Wave1MainnetWaveConfigTest`).
 
 Testnet deploy applies `salesActive: true` from the wave JSON. **Base mainnet (8453)** applies the same wave economics but **never** enables sales at deploy; owner runs `toggleSales(true)` when ready.
 
@@ -88,7 +94,7 @@ Only run after Octa Investment Group signs off. Requires:
 
 Native USDC on Base: **`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`** per [Circle USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) (Base mainnet row).
 
-Wave caps/prices: same file as Sepolia — `script/config/wave1.base-sepolia.json` (referenced from mainnet manifest `waveConfigPath`).
+Wave caps/prices: `script/config/wave1.base-mainnet.json` (via manifest `waveConfigPath`).
 
 ```bash
 export BASE_MAINNET_RPC="https://mainnet.base.org"

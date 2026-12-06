@@ -69,7 +69,7 @@ contract BaseMainnetConfigTest is Test {
       vm.toString(ownerAddr),
       '","royaltyRecipient":"',
       vm.toString(ownerAddr),
-      '","royaltyRecipientStatus":"pending-confirmation","usdc":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","waveConfigPath":"script/config/wave1.base-sepolia.json","salesActiveAfterDeploy":false,"areaExtension":{"pricePerStepUsdc":21600000,"stepM2":100,"maxAreaM2":500,"minAreaM2":500}}'
+      '","royaltyRecipientStatus":"pending-confirmation","usdc":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","waveConfigPath":"script/config/wave1.base-mainnet.json","salesActiveAfterDeploy":false,"areaExtension":{"pricePerStepUsdc":21600000,"stepM2":100,"maxAreaM2":500,"minAreaM2":500}}'
     );
     vm.writeFile("test/fixtures/base-mainnet-sim.json", json);
   }

@@ -28,7 +28,7 @@
       "typeCap": 999999,
       "waveCap": 25,
       "waveOpen": true,
-      "defaultPriceUsdc": 108000000,
+      "defaultPriceUsdc": 1080000,
       "subTypes": [
         { "subTypeId": 0, "serialStart": 1, "serialEnd": 250, "cap": 25, "priceUsdc": 0 }
       ]
@@ -41,9 +41,9 @@
       "waveOpen": true,
       "defaultPriceUsdc": 0,
       "subTypes": [
-        { "subTypeId": 0, "serialStart": 1, "serialEnd": 150, "cap": 15, "priceUsdc": 16200000 },
-        { "subTypeId": 1, "serialStart": 151, "serialEnd": 225, "cap": 8, "priceUsdc": 37800000 },
-        { "subTypeId": 2, "serialStart": 226, "serialEnd": 250, "cap": 2, "priceUsdc": 81000000 }
+        { "subTypeId": 0, "serialStart": 1, "serialEnd": 150, "cap": 15, "priceUsdc": 162000 },
+        { "subTypeId": 1, "serialStart": 151, "serialEnd": 225, "cap": 8, "priceUsdc": 378000 },
+        { "subTypeId": 2, "serialStart": 226, "serialEnd": 250, "cap": 2, "priceUsdc": 810000 }
       ]
     },
     {
@@ -54,14 +54,14 @@
       "waveOpen": true,
       "defaultPriceUsdc": 0,
       "subTypes": [
-        { "subTypeId": 0, "serialStart": 1, "serialEnd": 70, "cap": 7, "priceUsdc": 37800000 },
-        { "subTypeId": 1, "serialStart": 71, "serialEnd": 120, "cap": 5, "priceUsdc": 59400000 },
-        { "subTypeId": 2, "serialStart": 121, "serialEnd": 160, "cap": 4, "priceUsdc": 91800000 },
-        { "subTypeId": 3, "serialStart": 161, "serialEnd": 190, "cap": 3, "priceUsdc": 124200000 },
-        { "subTypeId": 4, "serialStart": 191, "serialEnd": 215, "cap": 2, "priceUsdc": 162000000 },
-        { "subTypeId": 5, "serialStart": 216, "serialEnd": 233, "cap": 2, "priceUsdc": 226800000 },
-        { "subTypeId": 6, "serialStart": 234, "serialEnd": 243, "cap": 1, "priceUsdc": 259200000 },
-        { "subTypeId": 7, "serialStart": 244, "serialEnd": 250, "cap": 1, "priceUsdc": 297000000 }
+        { "subTypeId": 0, "serialStart": 1, "serialEnd": 70, "cap": 7, "priceUsdc": 378000 },
+        { "subTypeId": 1, "serialStart": 71, "serialEnd": 120, "cap": 5, "priceUsdc": 594000 },
+        { "subTypeId": 2, "serialStart": 121, "serialEnd": 160, "cap": 4, "priceUsdc": 918000 },
+        { "subTypeId": 3, "serialStart": 161, "serialEnd": 190, "cap": 3, "priceUsdc": 1242000 },
+        { "subTypeId": 4, "serialStart": 191, "serialEnd": 215, "cap": 2, "priceUsdc": 1620000 },
+        { "subTypeId": 5, "serialStart": 216, "serialEnd": 233, "cap": 2, "priceUsdc": 2268000 },
+        { "subTypeId": 6, "serialStart": 234, "serialEnd": 243, "cap": 1, "priceUsdc": 2592000 },
+        { "subTypeId": 7, "serialStart": 244, "serialEnd": 250, "cap": 1, "priceUsdc": 2970000 }
       ]
     },
     {

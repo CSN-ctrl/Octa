@@ -12,7 +12,7 @@ contract Wave1CapGovernanceTest is Test {
   using stdJson for string;
 
   string internal constant CONFIG = "script/config/wave1.base-sepolia.json";
-  uint256 internal constant WAVE1_GROSS_USDC_6DP = 6_042_600_000;
+  uint256 internal constant WAVE1_QA_GROSS_USDC_6DP = 60_426_000;
 
   SaraktTribalStage721 internal c;
   MockUSDC6 internal usdc;
@@ -33,7 +33,7 @@ contract Wave1CapGovernanceTest is Test {
     usdc.mint(buyer, 10_000_000_000_000);
   }
 
-  function testWave1GrossAtWaveCapsEquals6042Point60Usdc() public view {
+  function testWave1QaGrossAtWaveCapsEquals60Point426Usdc() public view {
     string memory json = vm.readFile(CONFIG);
     uint256 total;
     uint256 typeCount = json.readUint(".plotTypeCount");
@@ -50,7 +50,7 @@ contract Wave1CapGovernanceTest is Test {
         total += cap * price;
       }
     }
-    assertEq(total, WAVE1_GROSS_USDC_6DP);
+    assertEq(total, WAVE1_QA_GROSS_USDC_6DP);
   }
 
   function testOwnerCanRaiseWaveAndSubTypeCapsWithoutChangingSerialRanges() public {
@@ -81,8 +81,8 @@ contract Wave1CapGovernanceTest is Test {
 
   function testLoweringSubTypeCapBelowMintedRevertsCapBelowMinted() public {
     vm.startPrank(buyer);
-    usdc.approve(address(c), 108_000_000);
-    c.buyWithUSDC(1, 0, 108_000_000, new uint256[](0));
+    usdc.approve(address(c), 1_080_000);
+    c.buyWithUSDC(1, 0, 1_080_000, new uint256[](0));
     vm.stopPrank();
 
     vm.startPrank(owner);

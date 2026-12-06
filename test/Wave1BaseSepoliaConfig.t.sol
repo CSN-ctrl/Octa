@@ -34,14 +34,16 @@ contract Wave1BaseSepoliaConfigTest is Test {
     (,, uint32 cap,, bool open) = c.saleWave(SaraktTribalStage721.PlotType.LandPlot);
     assertEq(cap, 25);
     assertTrue(open);
-    assertEq(c.quoteUsdcPrice(0, 0), 108_000_000);
+    assertEq(c.quoteUsdcPrice(0, 0), 1_080_000);
     assertEq(c.perWalletLimit(SaraktTribalStage721.PlotType.LandPlot), 3);
+    (,, uint32 landSubCap,,,) = c.subTypeConfigs(c.subTypeKey(0, 0));
+    assertEq(landSubCap, 25);
   }
 
   function testWave1PermitSubTypeCapsAndPrices() public view {
-    assertEq(c.quoteUsdcPrice(1, 0), 16_200_000);
-    assertEq(c.quoteUsdcPrice(1, 1), 37_800_000);
-    assertEq(c.quoteUsdcPrice(1, 2), 81_000_000);
+    assertEq(c.quoteUsdcPrice(1, 0), 162_000);
+    assertEq(c.quoteUsdcPrice(1, 1), 378_000);
+    assertEq(c.quoteUsdcPrice(1, 2), 810_000);
     (,, uint32 cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 0));
     assertEq(cap, 15);
     (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 1));
@@ -51,14 +53,14 @@ contract Wave1BaseSepoliaConfigTest is Test {
   }
 
   function testWave1BuildingSubTypePrices() public view {
-    assertEq(c.quoteUsdcPrice(2, 0), 37_800_000);
-    assertEq(c.quoteUsdcPrice(2, 1), 59_400_000);
-    assertEq(c.quoteUsdcPrice(2, 2), 91_800_000);
-    assertEq(c.quoteUsdcPrice(2, 3), 124_200_000);
-    assertEq(c.quoteUsdcPrice(2, 4), 162_000_000);
-    assertEq(c.quoteUsdcPrice(2, 5), 226_800_000);
-    assertEq(c.quoteUsdcPrice(2, 6), 259_200_000);
-    assertEq(c.quoteUsdcPrice(2, 7), 297_000_000);
+    assertEq(c.quoteUsdcPrice(2, 0), 378_000);
+    assertEq(c.quoteUsdcPrice(2, 1), 594_000);
+    assertEq(c.quoteUsdcPrice(2, 2), 918_000);
+    assertEq(c.quoteUsdcPrice(2, 3), 1_242_000);
+    assertEq(c.quoteUsdcPrice(2, 4), 1_620_000);
+    assertEq(c.quoteUsdcPrice(2, 5), 2_268_000);
+    assertEq(c.quoteUsdcPrice(2, 6), 2_592_000);
+    assertEq(c.quoteUsdcPrice(2, 7), 2_970_000);
     (,, uint32 cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 0));
     assertEq(cap, 7);
     (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 1));
@@ -88,7 +90,7 @@ contract Wave1BaseSepoliaConfigTest is Test {
 
     vm.startPrank(buyer);
     usdc.approve(address(c), 500_000_000);
-    c.buyWithUSDC(5, 0, 108_000_000, new uint256[](0));
+    c.buyWithUSDC(5, 0, 1_080_000, new uint256[](0));
     assertEq(c.areaOf(5), 500);
     vm.expectRevert(SaraktTribalStage721.AreaCapExceeded.selector);
     c.extendArea(5, 100);
@@ -106,21 +108,21 @@ contract Wave1BaseSepoliaConfigTest is Test {
 
   function testWave1WalletLimitThreePerType() public {
     vm.startPrank(buyer);
-    usdc.approve(address(c), 108_000_000 * 4);
-    c.buyWithUSDC(1, 0, 108_000_000, new uint256[](0));
-    c.buyWithUSDC(2, 0, 108_000_000, new uint256[](0));
-    c.buyWithUSDC(3, 0, 108_000_000, new uint256[](0));
+    usdc.approve(address(c), 1_080_000 * 4);
+    c.buyWithUSDC(1, 0, 1_080_000, new uint256[](0));
+    c.buyWithUSDC(2, 0, 1_080_000, new uint256[](0));
+    c.buyWithUSDC(3, 0, 1_080_000, new uint256[](0));
     vm.expectRevert(SaraktTribalStage721.WalletLimitExceeded.selector);
-    c.buyWithUSDC(4, 0, 108_000_000, new uint256[](0));
+    c.buyWithUSDC(4, 0, 1_080_000, new uint256[](0));
     vm.stopPrank();
   }
 
   function testWave1BuildingPrerequisiteStillOn() public {
     uint256 buildingTokenId = c.BUILDING_TYPE_BASE() + 1;
     vm.startPrank(buyer);
-    usdc.approve(address(c), 37_800_000);
+    usdc.approve(address(c), 378_000);
     vm.expectRevert(SaraktTribalStage721.PrerequisiteLand.selector);
-    c.buyWithUSDC(buildingTokenId, 0, 37_800_000, new uint256[](0));
+    c.buyWithUSDC(buildingTokenId, 0, 378_000, new uint256[](0));
     vm.stopPrank();
   }
 
