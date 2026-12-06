@@ -47,6 +47,10 @@
       "destination": "/api/misc?path=activation/$1"
     },
     {
+      "source": "/api/profile/avatars",
+      "destination": "/api/misc?path=profile/avatars"
+    },
+    {
       "source": "/api/permits",
       "destination": "/api/permits"
     },
