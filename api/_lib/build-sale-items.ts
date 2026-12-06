@@ -3,6 +3,7 @@ import { getSaleChainSnapshot } from "./sarakt-sale-contract";
 import { pickSuggestedTokenId } from "./sale-suggested-token-id";
 import { saleCatalogRows, type SaleCatalogRow } from "./sale-subtype-catalog";
 import type { SaraktTokenKind } from "./sarakt-tribal-token-catalog";
+import type { SaleWaveOnChain, SubTypeOnChain, TypeSupplyOnChain } from "./sarakt-sale-contract";
 
 export type SaleItemDto = {
   type: string;
@@ -54,6 +55,35 @@ async function mintedSerialsForKind(
   return minted;
 }
 
+/** Remaining inventory for checkout — all inputs from on-chain reads. */
+export function computeSaleRemaining(
+  wave: SaleWaveOnChain,
+  subType: SubTypeOnChain,
+  typeSupply: TypeSupplyOnChain,
+): number {
+  const subtypeRemaining = Math.max(0, subType.cap - subType.minted);
+  const waveRemaining = Math.max(0, wave.cap - wave.minted);
+  const typeRemaining =
+    typeSupply.cap === 0
+      ? Number.MAX_SAFE_INTEGER
+      : Math.max(0, typeSupply.cap - typeSupply.minted);
+  return Math.min(subtypeRemaining, waveRemaining, typeRemaining);
+}
+
+export function computeWaveOpen(
+  salesActive: boolean,
+  wave: SaleWaveOnChain,
+  subType: SubTypeOnChain,
+  typeSupply: TypeSupplyOnChain,
+  nowSec: number,
+  seatClosed: boolean,
+): boolean {
+  if (seatClosed) return false;
+  const windowOk = waveWindowOpen(wave.startTime, wave.endTime, nowSec);
+  const typeHasRoom = typeSupply.cap === 0 || typeSupply.minted < typeSupply.cap;
+  return salesActive && wave.open && windowOk && subType.active && typeHasRoom;
+}
+
 function waveWindowOpen(startTime: number, endTime: number, nowSec: number): boolean {
   if (startTime > 0 && nowSec < startTime) return false;
   if (endTime > 0 && nowSec > endTime) return false;
@@ -65,19 +95,22 @@ async function buildRow(
   chain: NonNullable<Awaited<ReturnType<typeof getSaleChainSnapshot>>>,
   nowSec: number,
 ): Promise<SaleItemDto> {
-  const [wave, subType, price] = await Promise.all([
+  const [wave, subType, typeSupply, price] = await Promise.all([
     chain.getWave(row.plotType),
     chain.getSubType(row.plotType, row.subTypeId),
+    chain.getTypeSupply(row.plotType),
     chain.quotePrice(row.plotType, row.subTypeId),
   ]);
 
-  const windowOk = waveWindowOpen(wave.startTime, wave.endTime, nowSec);
-  const waveOpen =
-    chain.salesActive && wave.open && windowOk && subType.active && row.kind !== "seat_of_power";
-
-  const subtypeRemaining = Math.max(0, subType.cap - subType.minted);
-  const waveRemaining = Math.max(0, wave.cap - wave.minted);
-  const remaining = Math.min(subtypeRemaining, waveRemaining);
+  const remaining = computeSaleRemaining(wave, subType, typeSupply);
+  const waveOpen = computeWaveOpen(
+    chain.salesActive,
+    wave,
+    subType,
+    typeSupply,
+    nowSec,
+    row.kind === "seat_of_power",
+  );
 
   const minted = await mintedSerialsForKind(
     row.kind,
