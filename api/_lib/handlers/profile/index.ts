@@ -3,7 +3,7 @@ import { methodNotAllowed, readJsonBody } from "../../http";
 import { requireBearerToken } from "../../auth";
 import { resolveSupabaseUser } from "../../node-auth";
 import { createServiceSupabaseClient } from "../../supabase-admin";
-import { isValidAvatarId, isValidRace } from "../../profile-wave1-config";
+import { loadProfileCatalog, validateProfilePutSelection } from "../../profile-registry";
 import { plotJsonError, plotUnauthorized } from "../../plot-http";
 
 function profileJson(row: { display_name: string; race: string; avatar_id: string }) {
@@ -70,12 +70,16 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     plotJsonError(res, 400, "invalid_input", "displayName is required");
     return;
   }
-  if (!isValidRace(race)) {
-    plotJsonError(res, 400, "invalid_input", "race must be dulo_rider or zytherian_shadow_reaper");
+
+  const catalog = await loadProfileCatalog(admin);
+  if (catalog.races.length === 0 || catalog.avatars.length === 0) {
+    plotJsonError(res, 503, "profile_registry_unconfigured", "Profile registry is not seeded");
     return;
   }
-  if (!isValidAvatarId(avatar)) {
-    plotJsonError(res, 400, "invalid_input", "avatar must be a preset from GET /api/profile/avatars");
+
+  const selection = validateProfilePutSelection(catalog.races, catalog.avatars, race, avatar);
+  if (!selection.ok) {
+    plotJsonError(res, 400, selection.error, selection.message);
     return;
   }
 

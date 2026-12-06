@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ApiResponse } from "./types";
 import { plotJsonError } from "./plot-http";
-import { isValidAvatarId, isValidRace } from "./profile-wave1-config";
+import { isStoredProfileComplete, loadProfileCatalog } from "./profile-registry";
 
 export type ActivationTaskRow = {
   task_key: string;
@@ -89,7 +89,8 @@ const AUTO_EVALUATORS: Record<string, AutoEvaluator> = {
     const name = (data.display_name as string)?.trim() ?? "";
     const race = (data.race as string)?.trim() ?? "";
     const avatar = (data.avatar_id as string)?.trim() ?? "";
-    return name.length > 0 && isValidRace(race) && isValidAvatarId(avatar);
+    const catalog = await loadProfileCatalog(admin);
+    return isStoredProfileComplete(name, race, avatar, catalog.races, catalog.avatars);
   },
 };
 

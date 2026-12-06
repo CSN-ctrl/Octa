@@ -1,28 +1,24 @@
 import { describe, expect, it } from "vitest";
-import {
-  isValidAvatarId,
-  listAvatarsForApi,
-  resolveAvatarImageUrl,
-} from "../profile-wave1-config";
+import { mapAvatarsForApi, type ProfileAvatarRow } from "../profile-registry";
 
-describe("GET /api/profile/avatars catalog", () => {
-  it("returns allowlisted avatars with id, label, and imageUrl", () => {
-    const avatars = listAvatarsForApi();
-    expect(avatars.length).toBeGreaterThanOrEqual(4);
-    for (const row of avatars) {
-      expect(row.id).toMatch(/^avatar_placeholder_/);
-      expect(row.label.length).toBeGreaterThan(0);
-      expect(row.imageUrl).toContain("/profile/avatars/");
-      expect(isValidAvatarId(row.id)).toBe(true);
-    }
-  });
-
-  it("uses CDN base when PROFILE_AVATAR_IMAGE_BASE_URL is set", () => {
-    const prev = process.env.PROFILE_AVATAR_IMAGE_BASE_URL;
-    process.env.PROFILE_AVATAR_IMAGE_BASE_URL = "https://cdn.example.com/avatars";
-    expect(resolveAvatarImageUrl("avatar-placeholder-01.png")).toBe(
-      "https://cdn.example.com/avatars/avatar-placeholder-01.png",
-    );
-    process.env.PROFILE_AVATAR_IMAGE_BASE_URL = prev;
+describe("profile avatars API mapping", () => {
+  it("returns enabled on every avatar entry", () => {
+    const rows: ProfileAvatarRow[] = [
+      {
+        avatar_id: "avatar_preset_01",
+        label: "Preset 01",
+        image_path: "avatar-preset-01.png",
+        enabled_default: true,
+        sort_order: 1,
+      },
+    ];
+    const avatars = mapAvatarsForApi(rows, null);
+    expect(avatars).toHaveLength(1);
+    expect(avatars[0]).toEqual({
+      id: "avatar_preset_01",
+      label: "Preset 01",
+      imageUrl: expect.stringContaining("avatar-preset-01.png"),
+      enabled: true,
+    });
   });
 });

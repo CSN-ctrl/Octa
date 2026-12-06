@@ -29,6 +29,20 @@ const CATALOG: ActivationTaskRow[] = [
   },
 ];
 
+const REGISTRY_RACES = [
+  { race_id: "dulo_rider", label: "Dulo Rider", enabled_default: true, sort_order: 1 },
+];
+
+const REGISTRY_AVATARS = [
+  {
+    avatar_id: "avatar_preset_01",
+    label: "Preset 01",
+    image_path: "a.png",
+    enabled_default: true,
+    sort_order: 1,
+  },
+];
+
 function buildMockAdmin(state: { walletLinked: boolean; profileComplete: boolean }) {
   return {
     from(table: string) {
@@ -51,6 +65,20 @@ function buildMockAdmin(state: { walletLinked: boolean; profileComplete: boolean
           }),
         };
       }
+      if (table === "profile_races") {
+        return {
+          select: () => ({
+            order: async () => ({ data: REGISTRY_RACES, error: null }),
+          }),
+        };
+      }
+      if (table === "profile_avatars") {
+        return {
+          select: () => ({
+            order: async () => ({ data: REGISTRY_AVATARS, error: null }),
+          }),
+        };
+      }
       if (table === "user_game_profiles") {
         return {
           select: () => ({
@@ -60,7 +88,7 @@ function buildMockAdmin(state: { walletLinked: boolean; profileComplete: boolean
                   ? {
                       display_name: "Ada",
                       race: "dulo_rider",
-                      avatar_id: "avatar_placeholder_01",
+                      avatar_id: "avatar_preset_01",
                     }
                   : null,
                 error: null,
@@ -97,6 +125,32 @@ describe("activation eligibility", () => {
     expect(result.missingRequired).toEqual(
       expect.arrayContaining(["wallet_linked", "profile_complete"]),
     );
+  });
+
+  it("profile_complete false when stored avatar preset is disabled in registry", async () => {
+    const admin = buildMockAdmin({ walletLinked: true, profileComplete: true });
+    const disabledAvatars = [
+      {
+        avatar_id: "avatar_preset_01",
+        label: "Preset 01",
+        image_path: "a.png",
+        enabled_default: false,
+        sort_order: 1,
+      },
+    ];
+    const originalFrom = admin.from.bind(admin);
+    admin.from = (table: string) => {
+      if (table === "profile_avatars") {
+        return {
+          select: () => ({
+            order: async () => ({ data: disabledAvatars, error: null }),
+          }),
+        };
+      }
+      return originalFrom(table);
+    };
+    const result = await evaluateActivationTasks(admin as never, "user-1");
+    expect(result.tasks.find((t) => t.key === "profile_complete")?.completed).toBe(false);
   });
 
   it("requireActivationEligible returns 403 tasks_incomplete with missing keys", async () => {

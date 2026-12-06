@@ -19,6 +19,7 @@ import { handler as activationWalkthrough } from "./handlers/activation/walkthro
 import { handler as activationTerms } from "./handlers/activation/terms";
 import { handler as profileIndex } from "./handlers/profile/index";
 import { handler as profileAvatars } from "./handlers/profile/avatars";
+import { handler as profileRaces } from "./handlers/profile/races";
 import { handler as indexerSync } from "./handlers/indexer/sync";
 import { handler as metadataContract } from "./handlers/metadata/contract";
 import { handler as metadataToken } from "./handlers/metadata/_id";
@@ -45,8 +46,9 @@ export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
   { pattern: "activation/quiz", handler: activationQuiz },
   { pattern: "activation/walkthrough", handler: activationWalkthrough },
   { pattern: "activation/terms", handler: activationTerms },
-  { pattern: "profile", handler: profileIndex },
   { pattern: "profile/avatars", handler: profileAvatars },
+  { pattern: "profile/races", handler: profileRaces },
+  { pattern: "profile", handler: profileIndex },
   { pattern: "indexer/sync", handler: indexerSync },
   { pattern: "metadata/contract", handler: metadataContract },
   { pattern: "metadata/:id", handler: metadataToken },

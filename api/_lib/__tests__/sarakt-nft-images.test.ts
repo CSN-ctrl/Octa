@@ -12,9 +12,9 @@ describe("sarakt wave1 nft images", () => {
     expect(manifestKeyForToken("building", "felt_yurt")).toBe("building.felt_yurt");
   });
 
-  it("falls back to placeholder when asset file is absent", () => {
-    expect(resolveManifestImageUrl("land")).toBe("/plot-preview.png");
-    expect(resolveTokenImageForKind("land_plot", null)).toBe("/plot-preview.png");
+  it("resolves wave1 land art when present in public/nft/wave1", () => {
+    expect(resolveManifestImageUrl("land")).toBe("/nft/wave1/land.png");
+    expect(resolveTokenImageForKind("land_plot", null)).toBe("/nft/wave1/land.png");
   });
 
   it("uses NFT_IMAGE_BASE_URL when set", () => {
