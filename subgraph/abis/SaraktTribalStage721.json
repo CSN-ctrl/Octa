@@ -193,6 +193,19 @@
   },
   {
     "type": "function",
+    "name": "areaExtensionStepM2",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "areaOf",
     "inputs": [
       {
@@ -212,7 +225,7 @@
   },
   {
     "type": "function",
-    "name": "areaPricePerM2Usdc",
+    "name": "areaPricePerStepUsdc",
     "inputs": [],
     "outputs": [
       {
@@ -923,10 +936,15 @@
   },
   {
     "type": "function",
-    "name": "setAreaPricing",
+    "name": "setAreaExtensionPricing",
     "inputs": [
       {
-        "name": "pricePerM2Usdc",
+        "name": "pricePerStepUsdc",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "extensionStepM2",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -1542,10 +1560,16 @@
   },
   {
     "type": "event",
-    "name": "AreaPricingUpdated",
+    "name": "AreaExtensionPricingUpdated",
     "inputs": [
       {
-        "name": "pricePerM2Usdc",
+        "name": "pricePerStepUsdc",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "stepM2",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -1994,6 +2018,11 @@
   {
     "type": "error",
     "name": "AreaCapExceeded",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "AreaExtensionStepInvalid",
     "inputs": []
   },
   {

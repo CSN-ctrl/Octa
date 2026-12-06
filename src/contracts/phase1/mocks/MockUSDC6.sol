@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import "lib/openzeppelin-contracts/contracts/token/ERC20/ERC20.sol";
 
-/// @dev Six-decimal USDC stand-in for Foundry tests only.
+/// @dev Six-decimal USDC stand-in for testnet deploy scripts and Foundry tests.
 contract MockUSDC6 is ERC20 {
   constructor() ERC20("Mock USDC", "USDC") {}
 

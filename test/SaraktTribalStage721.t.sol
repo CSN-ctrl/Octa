@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import "forge-std/Test.sol";
 import "../src/contracts/phase1/SaraktTribalStage721.sol";
-import "./mocks/MockUSDC6.sol";
+import "../src/contracts/phase1/mocks/MockUSDC6.sol";
 import "./mocks/MockTransferValidator.sol";
 
 contract SaraktTribalStage721Test is Test {
@@ -38,7 +38,7 @@ contract SaraktTribalStage721Test is Test {
     c.configureSaleWave(uint8(SaraktTribalStage721.PlotType.LandPlot), 0, 0, 0, true);
     c.configureSaleWave(uint8(SaraktTribalStage721.PlotType.Building), 0, 0, 0, true);
     c.setPrerequisiteConfig(true, 1, true, 3);
-    c.setAreaPricing(1_000_000, 10_000, 500); // 1 USDC per m2, max 10k m2
+    c.setAreaExtensionPricing(1_000_000, 100, 10_000, 500); // 1 USDC per 100 m² step
     c.setBaseURI("https://example.test/api/plots/", "/metadata");
     c.setContractURI("https://example.test/api/plots/contract-metadata");
     c.toggleSales(true);
@@ -187,7 +187,7 @@ contract SaraktTribalStage721Test is Test {
     c.buyWithUSDC(10, 0, LAND_PRICE, new uint256[](0));
 
     uint256 addM2 = 100;
-    uint256 cost = addM2 * 1_000_000;
+    uint256 cost = 1_000_000; // one 100 m² step
     uint256 rBefore = usdc.balanceOf(reserve);
     vm.expectEmit(true, true, false, true);
     emit IERC4906.MetadataUpdate(10);
@@ -220,10 +220,10 @@ contract SaraktTribalStage721Test is Test {
     vm.startPrank(buyer);
     usdc.approve(address(c), LAND_PRICE + 100_000_000);
     c.buyWithUSDC(12, 0, LAND_PRICE, new uint256[](0));
-    c.extendArea(12, 50);
+    c.extendArea(12, 100);
     c.transferFrom(buyer, buyer2, 12);
     vm.stopPrank();
-    assertEq(c.areaOf(12), 550);
+    assertEq(c.areaOf(12), 600);
     assertEq(c.landPlotsHeld(buyer), 0);
     assertEq(c.landPlotsHeld(buyer2), 1);
   }

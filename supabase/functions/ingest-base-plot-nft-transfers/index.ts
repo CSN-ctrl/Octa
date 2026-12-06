@@ -6,7 +6,8 @@
  * For each transfer, calls Supabase RPC `apply_plot_nft_transfer` (signature pending backend PR).
  * Isolate updates in `applyPlotNftTransfer` below.
  *
- * Checkpoint: treasury_ingest_checkpoints.chain_id = configurable (default `base-plot-nft`)
+ * Checkpoint: treasury_ingest_checkpoints.chain_id = configurable (default `base-plot-nft`;
+ *   Base Sepolia testnet: see env.base-sepolia.example → `base-sepolia-plot-nft`)
  * Recommended cron: every 3–5 minutes (never every minute on free-tier DB).
  *
  * Env:

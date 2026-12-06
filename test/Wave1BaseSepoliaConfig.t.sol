@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import "forge-std/Test.sol";
+import "../script/WaveConfigApplicator.sol";
+import "../script/DeployWave1.s.sol";
+import "../src/contracts/phase1/SaraktTribalStage721.sol";
+import "../src/contracts/phase1/mocks/MockUSDC6.sol";
+
+contract Wave1BaseSepoliaConfigTest is Test {
+  string internal constant CONFIG = "script/config/wave1.base-sepolia.json";
+
+  SaraktTribalStage721 internal c;
+  MockUSDC6 internal usdc;
+  address internal owner = address(0xA11CE);
+  address internal buyer = address(0xCAFE);
+
+  function setUp() public {
+    vm.startPrank(owner);
+    usdc = new MockUSDC6();
+    c = new SaraktTribalStage721(owner);
+    c.setUsdc(address(usdc));
+    c.setTreasuryRouting(payable(owner), payable(owner));
+    c.initializeDefaultRoyalty(owner);
+    WaveConfigApplicator.applyWaveConfig(CONFIG, c);
+    vm.stopPrank();
+
+    usdc.mint(buyer, 1_000_000_000_000);
+  }
+
+  function testWave1LandPriceAndCap() public view {
+    (,, uint32 cap,, bool open) = c.saleWave(SaraktTribalStage721.PlotType.LandPlot);
+    assertEq(cap, 250);
+    assertTrue(open);
+    assertEq(c.quoteUsdcPrice(0, 0), 108_000_000);
+    assertEq(c.perWalletLimit(SaraktTribalStage721.PlotType.LandPlot), 3);
+  }
+
+  function testWave1PermitSubTypeCapsAndPrices() public view {
+    assertEq(c.quoteUsdcPrice(1, 0), 16_200_000);
+    assertEq(c.quoteUsdcPrice(1, 1), 37_800_000);
+    assertEq(c.quoteUsdcPrice(1, 2), 81_000_000);
+    (,, uint32 cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 0));
+    assertEq(cap, 150);
+    (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 1));
+    assertEq(cap, 75);
+    (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 2));
+    assertEq(cap, 25);
+  }
+
+  function testWave1BuildingSubTypePrices() public view {
+    assertEq(c.quoteUsdcPrice(2, 0), 37_800_000);
+    assertEq(c.quoteUsdcPrice(2, 1), 59_400_000);
+    assertEq(c.quoteUsdcPrice(2, 2), 91_800_000);
+    assertEq(c.quoteUsdcPrice(2, 3), 124_200_000);
+    assertEq(c.quoteUsdcPrice(2, 4), 162_000_000);
+    assertEq(c.quoteUsdcPrice(2, 5), 226_800_000);
+    assertEq(c.quoteUsdcPrice(2, 6), 259_200_000);
+    assertEq(c.quoteUsdcPrice(2, 7), 297_000_000);
+    (,, uint32 cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 0));
+    assertEq(cap, 70);
+    (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 7));
+    assertEq(cap, 7);
+  }
+
+  function testWave1SeatsClosed() public {
+    uint256 seatTokenId = c.SEAT_TYPE_BASE() + 1;
+    (,, uint32 cap,, bool open) = c.saleWave(SaraktTribalStage721.PlotType.SeatOfPower);
+    assertEq(cap, 0);
+    assertFalse(open);
+
+    vm.startPrank(buyer);
+    usdc.approve(address(c), 1_000_000);
+    vm.expectRevert(SaraktTribalStage721.WaveClosed.selector);
+    c.buyWithUSDC(seatTokenId, 0, 1_000_000, new uint256[](0));
+    vm.stopPrank();
+  }
+
+  function testWave1AreaExtensionStepPriceAndMax() public {
+    assertEq(c.areaExtensionStepM2(), 100);
+    assertEq(c.areaPricePerStepUsdc(), 21_600_000);
+    assertEq(c.maxLandAreaM2(), 2_500);
+
+    vm.startPrank(buyer);
+    usdc.approve(address(c), 500_000_000);
+    c.buyWithUSDC(5, 0, 108_000_000, new uint256[](0));
+    c.extendArea(5, 100);
+    assertEq(c.areaOf(5), 600);
+    vm.expectRevert(SaraktTribalStage721.AreaExtensionStepInvalid.selector);
+    c.extendArea(5, 50);
+    vm.stopPrank();
+  }
+
+  function testWave1WalletLimitThreePerType() public {
+    vm.startPrank(buyer);
+    usdc.approve(address(c), 108_000_000 * 4);
+    c.buyWithUSDC(1, 0, 108_000_000, new uint256[](0));
+    c.buyWithUSDC(2, 0, 108_000_000, new uint256[](0));
+    c.buyWithUSDC(3, 0, 108_000_000, new uint256[](0));
+    vm.expectRevert(SaraktTribalStage721.WalletLimitExceeded.selector);
+    c.buyWithUSDC(4, 0, 108_000_000, new uint256[](0));
+    vm.stopPrank();
+  }
+
+  function testWave1BuildingPrerequisiteStillOn() public {
+    uint256 buildingTokenId = c.BUILDING_TYPE_BASE() + 1;
+    vm.startPrank(buyer);
+    usdc.approve(address(c), 37_800_000);
+    vm.expectRevert(SaraktTribalStage721.PrerequisiteLand.selector);
+    c.buyWithUSDC(buildingTokenId, 0, 37_800_000, new uint256[](0));
+    vm.stopPrank();
+  }
+
+  function testDeployScriptRejectsBaseMainnetChain() public {
+    vm.chainId(8453);
+    DeployWave1 deployer = new DeployWave1();
+    vm.expectRevert(abi.encodeWithSelector(DeployWave1.UnsupportedChain.selector, 8453));
+    deployer.run();
+  }
+
+  function testDeployScriptAcceptsBaseSepoliaChainWithEnv() public {
+    vm.chainId(84_532);
+    uint256 pk = 0xA11CE;
+    vm.addr(pk);
+    vm.setEnv("PRIVATE_KEY", vm.toString(pk));
+    vm.setEnv("TREASURY_RESERVE", vm.toString(owner));
+    vm.setEnv("TREASURY_OPERATIONAL", vm.toString(owner));
+    vm.setEnv("ROYALTY_RECIPIENT", vm.toString(owner));
+    vm.setEnv("USE_MOCK_USDC", "true");
+
+    DeployWave1 deployer = new DeployWave1();
+    deployer.run();
+  }
+}

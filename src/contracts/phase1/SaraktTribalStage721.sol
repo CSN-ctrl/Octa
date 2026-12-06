@@ -98,7 +98,8 @@ contract SaraktTribalStage721 is
   string private _contractMetadataURI;
 
   uint256 public minLandAreaM2;
-  uint256 public areaPricePerM2Usdc;
+  uint256 public areaPricePerStepUsdc;
+  uint256 public areaExtensionStepM2;
   uint256 public maxLandAreaM2;
 
   mapping(PlotType => uint256) public typeCap;
@@ -139,7 +140,7 @@ contract SaraktTribalStage721 is
   event ContractURIUpdated(string uri);
   event UsdcTokenUpdated(address indexed token);
   event UsdcPriceUpdated(uint8 indexed plotType, uint256 priceUsdc);
-  event AreaPricingUpdated(uint256 pricePerM2Usdc, uint256 maxAreaM2, uint256 minAreaM2);
+  event AreaExtensionPricingUpdated(uint256 pricePerStepUsdc, uint256 stepM2, uint256 maxAreaM2, uint256 minAreaM2);
 
   // ─── Errors ────────────────────────────────────────────────────────────────
 
@@ -162,6 +163,7 @@ contract SaraktTribalStage721 is
   error NotLandPlot();
   error AreaCapExceeded();
   error AreaExtensionTooSmall();
+  error AreaExtensionStepInvalid();
   error ExtendAreaNotOwner();
   error InvalidCap();
   error CapBelowMinted();
@@ -295,12 +297,13 @@ contract SaraktTribalStage721 is
     if (typeOf(tokenId) != PlotType.LandPlot) revert NotLandPlot();
     if (ownerOf(tokenId) != msg.sender) revert ExtendAreaNotOwner();
     if (addedM2 == 0) revert AreaExtensionTooSmall();
-    if (areaPricePerM2Usdc == 0) revert UsdcNotConfigured();
+    if (areaPricePerStepUsdc == 0 || areaExtensionStepM2 == 0) revert UsdcNotConfigured();
+    if (addedM2 % areaExtensionStepM2 != 0) revert AreaExtensionStepInvalid();
 
     uint256 newArea = areaOf[tokenId] + addedM2;
     if (newArea > maxLandAreaM2) revert AreaCapExceeded();
 
-    uint256 cost = addedM2 * areaPricePerM2Usdc;
+    uint256 cost = (addedM2 / areaExtensionStepM2) * areaPricePerStepUsdc;
     usdc.safeTransferFrom(msg.sender, address(this), cost);
     _splitUsdcHeld(cost);
 
@@ -421,11 +424,18 @@ contract SaraktTribalStage721 is
     emit PrerequisiteConfigUpdated(buildingRequiresLand, buildingMinLand, seatRequiresLand, seatMinLand);
   }
 
-  function setAreaPricing(uint256 pricePerM2Usdc, uint256 maxAreaM2, uint256 minAreaM2_) external onlyOwner {
-    areaPricePerM2Usdc = pricePerM2Usdc;
+  function setAreaExtensionPricing(
+    uint256 pricePerStepUsdc,
+    uint256 extensionStepM2,
+    uint256 maxAreaM2,
+    uint256 minAreaM2_
+  ) external onlyOwner {
+    require(extensionStepM2 > 0, "step=0");
+    areaPricePerStepUsdc = pricePerStepUsdc;
+    areaExtensionStepM2 = extensionStepM2;
     maxLandAreaM2 = maxAreaM2;
     minLandAreaM2 = minAreaM2_;
-    emit AreaPricingUpdated(pricePerM2Usdc, maxAreaM2, minAreaM2_);
+    emit AreaExtensionPricingUpdated(pricePerStepUsdc, extensionStepM2, maxAreaM2, minAreaM2_);
   }
 
   function setBaseURI(string calldata baseURI_, string calldata suffix_) external onlyOwner {
