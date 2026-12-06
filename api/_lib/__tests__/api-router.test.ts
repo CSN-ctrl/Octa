@@ -22,6 +22,7 @@ const EXPECTED_ROUTES: { path: string; sampleId?: string }[] = [
   { path: "expat/availability" },
   { path: "sale/items" },
   { path: "sale/consent" },
+  { path: "activation/tasks" },
   { path: "nodes/app-release" },
   { path: "nodes/by-wallet" },
   { path: "nodes/challenge" },
