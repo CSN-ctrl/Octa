@@ -1,6 +1,7 @@
 /**
  * Sarakt Wave 1 checkout copy (sarakt.com). Docs Messaging, 2026-12-06. DRAFT: not approved.
- * Drop-in for Frontend (PR CSN-ctrl/Octa#31). Plain strings; {placeholders} and [price] are filled by the UI.
+ * Drop-in for Frontend (PR CSN-ctrl/Octa#31). Plain strings; {placeholders} are filled by the UI.
+ * Price labels use the format "{price} USDC on Base". Fill {price} from WAVE1_PRICES.usdc.
  *
  * Final model (Georgi, relayed by the CEO): this checkout sells digital collectibles
  * only (Plot, Permit and Building collectibles). It is not a sale of land, plots,
@@ -46,6 +47,38 @@ export const CHECKOUT_BENEFIT_NOTE =
 export const CHECKOUT_TRANSFER_LINE =
   "If you transfer this collectible, your activated item ends and the new holder can activate it.";
 
+
+/**
+ * Wave 1 list prices, confirmed against release-plan.md and the CEO's relayed figures.
+ * Euro amounts match the CEO's list. USDC amounts are taken only where
+ * release-plan.md already states them. Do not compute an exchange rate here.
+ * The plan notes that its USDC figures use €1 = 1.08 USDC and should be
+ * rechecked at launch. Checkout fills {price} from the usdc field.
+ */
+export type Wave1Price = {
+  label: string;
+  eur: number;
+  /** USDC from release-plan.md, or null if that document has no USDC figure. */
+  usdc: number | null;
+};
+
+export const WAVE1_PRICES = {
+  plot: { label: "Plot collectible", eur: 100, usdc: 108 },
+  "permit.freedman_seal": { label: "Freedman Seal", eur: 15, usdc: 16.2 },
+  "permit.artisan_tamga": { label: "Artisan Tamga", eur: 35, usdc: 37.8 },
+  "permit.bagatur_noble_charter": { label: "Bagatur Noble Charter", eur: 75, usdc: 81 },
+  "building.felt_yurt": { label: "Felt Yurt", eur: 35, usdc: 37.8 },
+  "building.horse_corral": { label: "Horse Corral", eur: 55, usdc: 59.4 },
+  "building.kurgan_granary": { label: "Kurgan Granary", eur: 85, usdc: 91.8 },
+  "building.tannery": { label: "Tannery", eur: 115, usdc: 124.2 },
+  "building.steppe_forge": { label: "Steppe Forge", eur: 150, usdc: 162 },
+  "building.bagatur_barracks": { label: "Bagatur Barracks", eur: 210, usdc: 226.8 },
+  "building.aul_palisade": { label: "Aul Palisade", eur: 240, usdc: 259.2 },
+  "building.caravan_waystation": { label: "Caravan Waystation", eur: 275, usdc: 297 },
+} as const satisfies Record<string, Wave1Price>;
+
+export type Wave1PriceKey = keyof typeof WAVE1_PRICES;
+
 export const CHECKOUT_COPY = {
   sellerDisclosure:
     "You're buying from Georgi [Seller full legal name].",
@@ -70,7 +103,7 @@ export const CHECKOUT_COPY = {
 
   price: {
     label: "Price",
-    amount: "[price] USDC on Base",
+    amount: "{price} USDC on Base",
   },
 
   benefitNote: CHECKOUT_BENEFIT_NOTE,
@@ -98,7 +131,7 @@ export const CHECKOUT_COPY = {
     priceLabel: "Price",
     totalCostLabel: "Total cost",
     totalCostBody:
-      "[price] USDC on Base, plus any network (gas) fee your wallet pays on Base. We do not control the network fee.",
+      "{price} USDC on Base, plus any network (gas) fee your wallet pays on Base. We do not control the network fee.",
     paymentLabel: "Payment",
     paymentBody: "You pay in USDC on Base from your own wallet, through this checkout on sarakt.com.",
     deliveryLabel: "Delivery",
@@ -141,8 +174,8 @@ export const CHECKOUT_COPY = {
   },
 
   pay: {
-    cta: "Pay [price] USDC",
-    disabledCta: "Pay [price] USDC",
+    cta: "Pay {price} USDC",
+    disabledCta: "Pay {price} USDC",
     disabledHelper:
       "The Pay button stays off until you tick both boxes. They confirm immediate delivery and that you lose the 14-day right of withdrawal once the NFT is delivered to your wallet.",
   },
@@ -187,7 +220,7 @@ export const CHECKOUT_COPY = {
       "This is your confirmation of the contract and of the withdrawal statements you gave before payment. Keep this message.",
     sellerLine: CHECKOUT_SELLER_LINE,
     purchaseLine:
-      "You bought a digital collectible ([item]) for [price] USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia]. This is not a sale of a plot, permit or building, and not ownership of land.",
+      "You bought a digital collectible ([item]) for {price} USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia]. This is not a sale of a plot, permit or building, and not ownership of land.",
     benefitLine: CHECKOUT_BENEFIT_NOTE,
     transferLine: CHECKOUT_TRANSFER_LINE,
     termsLine: "This purchase is governed by the Terms of Sale.",
@@ -211,7 +244,7 @@ export const CHECKOUT_COPY = {
       "This email is your confirmation, on a durable medium, of the contract and of the withdrawal statements you gave before payment. Keep this email.",
     sellerLine: CHECKOUT_SELLER_LINE,
     purchaseLine:
-      "You bought a digital collectible ([item]) for [price] USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia]. This is not a sale of a plot, permit or building, and not ownership of land.",
+      "You bought a digital collectible ([item]) for {price} USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia]. This is not a sale of a plot, permit or building, and not ownership of land.",
     benefitLine: CHECKOUT_BENEFIT_NOTE,
     transferLine: CHECKOUT_TRANSFER_LINE,
     termsLine: "This purchase is governed by the Terms of Sale.",
@@ -310,11 +343,29 @@ export const CHECKOUT_UI = {
   traitsHeading: "Collectible traits",
 } as const;
 
-export function payButtonLabel(priceFormatted: string, enabled: boolean): string {
-  const template = enabled ? CHECKOUT_COPY.pay.cta : CHECKOUT_COPY.pay.disabledCta;
-  return template.replace("[price]", priceFormatted);
-}
+export const PRICE_TOKEN = "{price}" as const;
 
 export function fillPriceTemplate(template: string, priceFormatted: string): string {
-  return template.replace("[price]", priceFormatted);
+  return template.replaceAll(PRICE_TOKEN, priceFormatted);
+}
+
+export function payButtonLabel(priceFormatted: string, enabled: boolean): string {
+  const template = enabled ? CHECKOUT_COPY.pay.cta : CHECKOUT_COPY.pay.disabledCta;
+  return fillPriceTemplate(template, priceFormatted);
+}
+
+/** Walk a copy tree and return every string value containing `{price}`. */
+export function collectCopyStringsWithPrice(root: unknown): string[] {
+  const out: string[] = [];
+  const walk = (value: unknown) => {
+    if (typeof value === "string") {
+      if (value.includes(PRICE_TOKEN)) out.push(value);
+      return;
+    }
+    if (value && typeof value === "object") {
+      for (const child of Object.values(value)) walk(child);
+    }
+  };
+  walk(root);
+  return out;
 }

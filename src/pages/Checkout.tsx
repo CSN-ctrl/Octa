@@ -164,7 +164,32 @@ export default function Checkout() {
     walletLinked,
   });
 
-  const priceFormatted = selectedItem ? formatUsdc6(selectedItem.priceUsdc) : "";
+  const [checkoutPriceRaw, setCheckoutPriceRaw] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedItem) {
+      setCheckoutPriceRaw(null);
+      return;
+    }
+    if (!chainConfig || !signer) {
+      setCheckoutPriceRaw(selectedItem.priceUsdc);
+      return;
+    }
+    let cancelled = false;
+    void quoteOnChainPrice(chainConfig, signer, selectedItem)
+      .then((quoted) => {
+        if (!cancelled) setCheckoutPriceRaw(quoted.toString());
+      })
+      .catch(() => {
+        if (!cancelled) setCheckoutPriceRaw(selectedItem.priceUsdc);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedItem, chainConfig, signer]);
+
+  const priceFormatted =
+    checkoutPriceRaw != null ? formatUsdc6(checkoutPriceRaw) : "";
 
   const loadSale = useCallback(async () => {
     setSaleLoading(true);
@@ -722,7 +747,8 @@ function SaleItemDetails({
     <div className="flex-1 space-y-1">
       <div className="font-medium">{formatCollectibleTitle(item)}</div>
       <div className="text-sm text-muted-foreground">
-        {formatUsdc6(item.priceUsdc)} USDC · {item.remaining} {CHECKOUT_UI.remainingSuffix}
+        {fillPriceTemplate(CHECKOUT_COPY.price.amount, formatUsdc6(item.priceUsdc))} ·{" "}
+        {item.remaining} {CHECKOUT_UI.remainingSuffix}
       </div>
       {disabled ? (
         <div className="text-xs text-muted-foreground">{CHECKOUT_UI.remainingUnavailable}</div>
@@ -1003,7 +1029,8 @@ function PaySummary(props: {
           <div className="rounded-md border p-3 text-sm space-y-1">
             <div className="font-medium">{formatCollectibleTitle(props.item)}</div>
             <div className="text-muted-foreground">
-              {CHECKOUT_COPY.orderSummary.priceLabel}: {props.priceFormatted} USDC
+              {CHECKOUT_COPY.orderSummary.priceLabel}:{" "}
+              {fillPriceTemplate(CHECKOUT_COPY.price.amount, props.priceFormatted || "—")}
             </div>
             <div className="text-muted-foreground">
               {CHECKOUT_COPY.orderSummary.networkLabel}: {CHECKOUT_COPY.orderSummary.networkValue}
