@@ -1,4 +1,3 @@
-import { keccak256, toUtf8Bytes } from "ethers";
 import type { ApiRequest, ApiResponse } from "../../../types";
 import { readJsonBody, methodNotAllowed } from "../../../http";
 import { requireBearerToken } from "../../../auth";
@@ -33,8 +32,13 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  const body = readJsonBody<{ plotId?: number; message?: string; signature?: string }>(req);
-  const plotId = body.plotId;
+  const body = readJsonBody<{ plotId?: number | string; message?: string; signature?: string }>(req);
+  const plotId =
+    typeof body.plotId === "number" && Number.isInteger(body.plotId)
+      ? body.plotId
+      : typeof body.plotId === "string" && /^\d+$/.test(body.plotId.trim())
+        ? Number.parseInt(body.plotId.trim(), 10)
+        : null;
   const message = body.message?.trim();
   const signature = body.signature?.trim();
 
@@ -130,17 +134,27 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  const sigHash = keccak256(toUtf8Bytes(signature));
+  const { data: walletLink, error: linkLookupErr } = await admin
+    .from("wallet_links")
+    .select("wallet_address")
+    .eq("user_id", auth.userId)
+    .eq("wallet_address", verified.address)
+    .maybeSingle();
 
-  await admin.from("wallet_links").upsert(
-    {
-      user_id: auth.userId,
-      wallet_address: verified.address,
-      signature_hash: sigHash,
-      verified_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,wallet_address" },
-  );
+  if (linkLookupErr) {
+    plotJsonError(res, 500, "internal_error", linkLookupErr.message);
+    return;
+  }
+
+  if (!walletLink) {
+    plotJsonError(
+      res,
+      409,
+      "wallet_not_linked",
+      "Link this wallet via POST /api/wallet/verify before plot activation",
+    );
+    return;
+  }
 
   const { data: priorActive } = await admin
     .from("plot_activations")

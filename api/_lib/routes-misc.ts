@@ -15,6 +15,8 @@ import { handler as saleConsent } from "./handlers/sale/consent";
 import { handler as saleItems } from "./handlers/sale/items";
 import { handler as activationTasks } from "./handlers/activation/tasks";
 import { handler as profileAvatars } from "./handlers/profile/avatars";
+import { handler as walletChallenge } from "./handlers/wallet/challenge";
+import { handler as walletVerify } from "./handlers/wallet/verify";
 
 /** Patterns relative to `/api/` for misc routes (rewrite sets `path=` query). */
 export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
@@ -34,4 +36,6 @@ export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
   { pattern: "sale/consent", handler: saleConsent },
   { pattern: "activation/tasks", handler: activationTasks },
   { pattern: "profile/avatars", handler: profileAvatars },
+  { pattern: "wallet/challenge", handler: walletChallenge },
+  { pattern: "wallet/verify", handler: walletVerify },
 ];

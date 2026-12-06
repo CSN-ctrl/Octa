@@ -51,6 +51,10 @@
       "destination": "/api/misc?path=profile/avatars"
     },
     {
+      "source": "/api/wallet/(.*)",
+      "destination": "/api/misc?path=wallet/$1"
+    },
+    {
       "source": "/api/permits",
       "destination": "/api/permits"
     },

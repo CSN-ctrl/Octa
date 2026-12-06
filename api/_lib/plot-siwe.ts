@@ -1,6 +1,7 @@
 import { getAddress, verifyMessage } from "ethers";
 import { SiweMessage } from "siwe";
 import { validateSiweClock } from "./node-siwe";
+import { validateSiweDomainAndUri } from "./siwe-sarakt-allowlist";
 
 export const PLOT_ACTIVATE_PURPOSE = "plot-activate";
 
@@ -59,6 +60,11 @@ export async function verifyPlotActivateSiwe(
     parsed = new SiweMessage(preparedMessage);
   } catch {
     return { ok: false, error: "invalid_input", message: "Invalid SIWE message" };
+  }
+
+  const domainOk = validateSiweDomainAndUri(parsed, expected.joinDomain);
+  if (!domainOk.ok) {
+    return { ok: false, error: "invalid_input", message: domainOk.message };
   }
 
   if (parsed.nonce !== expected.nonce) {
