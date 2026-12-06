@@ -39,7 +39,6 @@ const NanofiberResearch = lazy(() => import("./pages/NanofiberResearch"));
 const DigitalID = lazy(() => import("./pages/DigitalID"));
 const QuickActions = lazy(() => import("./pages/QuickActions"));
 const LandTest = lazy(() => import("./pages/LandTest"));
-const PurchaseConfirmation = lazy(() => import("./pages/PurchaseConfirmation"));
 const Lore = lazy(() => import("./pages/Lore"));
 const EmailVerified = lazy(() => import("./pages/EmailVerified"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -262,12 +261,6 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     title: "Quick Actions - Chaos Star Universe",
     description: "Perform fast account actions across Chaos Star workflows.",
     canonicalPath: "/quick-actions",
-    indexable: false,
-  },
-  "/purchase-confirmation": {
-    title: "Purchase Confirmation - Chaos Star Universe",
-    description: "Review your latest purchase confirmation in Chaos Star Universe.",
-    canonicalPath: "/purchase-confirmation",
     indexable: false,
   },
   "/land-title": {
@@ -559,7 +552,10 @@ function AppContent() {
                           </RouteErrorBoundary>
                         } />
                       ) : null}
-                      <Route path="/purchase-confirmation" element={<PurchaseConfirmation />} />
+                      <Route
+                        path="/purchase-confirmation"
+                        element={<Navigate to="/checkout" replace />}
+                      />
                       <Route path="/lore" element={<Lore />} />
                       <Route path="/support" element={<Support />} />
                       <Route path="/faq" element={<FAQ />} />
