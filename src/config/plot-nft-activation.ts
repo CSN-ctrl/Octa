@@ -1,5 +1,5 @@
 import { getNetworkByChainId } from "@/lib/networks";
-import { readPlotNftChainIdFromViteEnv } from "@/lib/plot-nft-env";
+import { parsePlotNftChainId } from "@/lib/plot-nft-env";
 
 export type PlotNftChainConfig =
   | { configured: false }
@@ -7,7 +7,7 @@ export type PlotNftChainConfig =
 
 /** Static env read — no runtime default; preview builds inject 84532 via Vite when unset. */
 export function getPlotNftChainConfig(): PlotNftChainConfig {
-  const chainId = readPlotNftChainIdFromViteEnv();
+  const chainId = parsePlotNftChainId(import.meta.env.VITE_PLOT_NFT_CHAIN_ID as string | undefined);
   if (chainId === null) {
     return { configured: false };
   }

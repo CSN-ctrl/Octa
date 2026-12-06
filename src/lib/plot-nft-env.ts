@@ -35,7 +35,3 @@ export function resolveVitePlotNftChainIdForDefine(options: {
   }
   return undefined;
 }
-
-export function readPlotNftChainIdFromViteEnv(): number | null {
-  return parsePlotNftChainId(import.meta.env.VITE_PLOT_NFT_CHAIN_ID as string | undefined);
-}
