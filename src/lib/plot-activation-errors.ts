@@ -1,4 +1,5 @@
-import { ACTIVATION_COPY, ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
 import { PlotActivationApiError } from "@/lib/plot-activation-api";
 
 export type PlotActivationErrorPhase =
@@ -22,7 +23,6 @@ export type PlotActivationErrorUi = {
   title: string;
   description: string;
   action?: "sign_in" | "check_plot_id" | "retry_challenge" | "switch_wallet" | "try_later" | "retry";
-  /** Block activation retry (e.g. 503 ownership check). */
   blockRetry?: boolean;
 };
 
@@ -77,25 +77,31 @@ export function resolvePlotActivationError(err: unknown): PlotActivationErrorUi 
         action: "switch_wallet",
       };
     case "already_active":
+      return {
+        phase: "already_active",
+        title: ACTIVATION_COPY.states.alreadyActivated.title,
+        description: ACTIVATION_COPY.errors.alreadyActive,
+        action: "retry",
+      };
     case "already_activated":
       return {
         phase: "already_active",
         title: ACTIVATION_COPY.states.alreadyActivated.title,
-        description: ACTIVATION_COPY.errors.alreadyActivated,
+        description: ACTIVATION_COPY.errors.alreadyClaimed,
         action: "retry",
       };
     case "plot_not_activated":
       return {
         phase: "plot_not_activated",
         title: "",
-        description: ACTIVATION_COPY.errors.plotNotActivated,
+        description: ACTIVATION_COPY.buildingPicker.emptyBody,
         action: "retry",
       };
     case "ownership_check_unavailable":
       return {
         phase: "ownership_check_unavailable",
         title: "",
-        description: ACTIVATION_COPY.errors.ownershipCheckUnavailable,
+        description: ACTIVATION_COPY.errors.ownership_check_unavailable,
         action: "try_later",
         blockRetry: true,
       };
@@ -124,14 +130,14 @@ export function resolvePlotActivationError(err: unknown): PlotActivationErrorUi 
       return {
         phase: "tasks_incomplete",
         title: "",
-        description: ACTIVATION_COPY.errors.tasksIncomplete,
+        description: ACTIVATION_COPY.errors.tasks_incomplete,
         action: "retry",
       };
     case "wallet_not_linked":
       return {
         phase: "wallet_not_linked",
         title: "",
-        description: ACTIVATION_COPY.errors.walletNotLinked,
+        description: ACTIVATION_PENDING_COPY.walletNotLinked,
         action: "retry_challenge",
       };
     default:

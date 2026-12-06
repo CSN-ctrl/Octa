@@ -1,5 +1,5 @@
 import { CheckCircle2, Circle, Loader2 } from "lucide-react";
-import { ACTIVATION_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
 import type { ActivationTask } from "@/lib/activation/tasks";
 import { requiredTaskProgress } from "@/lib/activation/tasks";
 import { Badge } from "@/components/ui/badge";
@@ -11,30 +11,26 @@ type ActivationTasksPanelProps = {
   unavailable: boolean;
   tasks: ActivationTask[];
   highlightedIds: ReadonlySet<string>;
+  eligible?: boolean;
 };
-
-function verificationLabel(verification: ActivationTask["verification"]): string {
-  return verification === "auto"
-    ? ACTIVATION_COPY.tasks.verificationAuto
-    : ACTIVATION_COPY.tasks.verificationManual;
-}
 
 export function ActivationTasksPanel({
   loading,
   unavailable,
   tasks,
   highlightedIds,
+  eligible = true,
 }: ActivationTasksPanelProps) {
   const progress = requiredTaskProgress(tasks);
-  const progressText = ACTIVATION_COPY.tasks.progressRequired
-    .replace("{completed}", String(progress.completed))
+  const progressText = ACTIVATION_COPY.taskChecklist.progress
+    .replace("{done}", String(progress.completed))
     .replace("{total}", String(progress.total));
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{ACTIVATION_COPY.tasks.sectionTitle}</CardTitle>
-        <CardDescription>{ACTIVATION_COPY.tasks.sectionBody}</CardDescription>
+        <CardTitle className="text-lg">{ACTIVATION_COPY.taskChecklist.title}</CardTitle>
+        <CardDescription>{ACTIVATION_COPY.steps.tasks.body}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading && (
@@ -44,11 +40,21 @@ export function ActivationTasksPanel({
           </p>
         )}
         {unavailable && !loading && (
-          <p className="text-sm text-muted-foreground">{ACTIVATION_COPY.tasks.unavailable}</p>
+          <p className="text-sm text-muted-foreground">
+            {ACTIVATION_COPY.taskChecklist.progressUnavailable}
+          </p>
         )}
         {!unavailable && !loading && tasks.length > 0 && (
           <>
             <p className="text-sm font-medium">{progressText}</p>
+            {!eligible && (
+              <p className="text-sm text-muted-foreground">
+                {ACTIVATION_COPY.taskChecklist.notEligible.replace(
+                  "{item}",
+                  ACTIVATION_COPY.taskChecklist.item.plot,
+                )}
+              </p>
+            )}
             <ul className="space-y-3">
               {tasks.map((task) => {
                 const highlighted = highlightedIds.has(task.id);
@@ -74,22 +80,8 @@ export function ActivationTasksPanel({
                           </p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-1.5 shrink-0">
-                        <Badge variant={task.required ? "default" : "secondary"}>
-                          {task.required
-                            ? ACTIVATION_COPY.tasks.requiredLabel
-                            : ACTIVATION_COPY.tasks.optionalLabel}
-                        </Badge>
-                        <Badge variant="outline">
-                          {task.done
-                            ? ACTIVATION_COPY.tasks.statusDone
-                            : ACTIVATION_COPY.tasks.statusNotDone}
-                        </Badge>
-                      </div>
+                      <Badge variant="outline">{task.done ? "Done" : "Not done"}</Badge>
                     </div>
-                    <p className="text-xs text-muted-foreground pl-7">
-                      {verificationLabel(task.verification)}
-                    </p>
                   </li>
                 );
               })}

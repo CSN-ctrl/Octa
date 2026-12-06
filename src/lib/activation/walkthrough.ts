@@ -2,11 +2,11 @@ import { activationApiUrl } from "@/lib/activation/endpoints";
 import { activationAuthHeaders, readJsonBody } from "@/lib/activation/http";
 
 export type CompleteWalkthroughResult =
-  | { status: "ok" }
+  | { status: "ok"; completed: true }
   | { status: "unavailable" }
   | { status: "error"; message?: string };
 
-/** Call when the user finishes reading the static walkthrough (required before quiz submit). */
+/** POST /api/activation/walkthrough {} → { completed: true } */
 export async function completeActivationWalkthrough(): Promise<CompleteWalkthroughResult> {
   let res: Response;
   try {
@@ -20,9 +20,12 @@ export async function completeActivationWalkthrough(): Promise<CompleteWalkthrou
     return { status: "unavailable" };
   }
   if (res.status === 404) return { status: "unavailable" };
+  const body = (await readJsonBody(res)) as { completed?: boolean; message?: string; error?: string } | null;
   if (!res.ok) {
-    const body = (await readJsonBody(res)) as { message?: string; error?: string } | null;
     return { status: "error", message: body?.message ?? body?.error };
   }
-  return { status: "ok" };
+  if (body?.completed === true) {
+    return { status: "ok", completed: true };
+  }
+  return { status: "unavailable" };
 }

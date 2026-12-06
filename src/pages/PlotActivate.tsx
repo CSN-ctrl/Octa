@@ -3,18 +3,33 @@ import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { AppPageShell } from "@/components/layout/AppPageShell";
 import { WalletConnectButton } from "@/components/WalletConnectButton";
+import {
+  ActivationProfileStep,
+  ActivationTermsStep,
+  ActivationWalkthroughQuizStep,
+} from "@/components/plot-activation/ActivationOnboardingSteps";
 import { ActivationTasksPanel } from "@/components/plot-activation/ActivationTasksPanel";
 import { OwnedTokenCard } from "@/components/plot-activation/OwnedTokenCard";
 import { PlotActivationDisclosures } from "@/components/plot-activation/PlotActivationDisclosures";
+import {
+  collectibleNeedsAttachPlot,
+  type ActivationFlowStepId,
+} from "@/lib/activation/flow";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useWallet } from "@/contexts/WalletContext";
 import { getPlotNftChainConfig } from "@/config/plot-nft-activation";
-import {
-  ACTIVATION_COPY,
-  ACTIVATION_PENDING_COPY,
-} from "@/content/plot-activation-copy";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
 import {
   fetchActivationTasks,
   findTask,
@@ -22,10 +37,12 @@ import {
 } from "@/lib/activation/tasks";
 import {
   PlotActivationApiError,
+  fetchMyPlotActivations,
   fetchWalletOwnedTokensEnriched,
   postPlotActivationChallenge,
   postPlotActivationVerify,
   type EnrichedOwnedToken,
+  type MyPlotActivation,
   type PlotActivationRecord,
 } from "@/lib/plot-activation-api";
 import { resolvePlotActivationError, type PlotActivationErrorUi } from "@/lib/plot-activation-errors";
@@ -48,6 +65,7 @@ type PagePhase =
   | "inventory_loading"
   | "inventory_ready"
   | "inventory_error"
+  | "onboarding"
   | "confirm_activate"
   | "success";
 
@@ -82,7 +100,14 @@ export default function PlotActivate() {
   const [highlightedTaskIds, setHighlightedTaskIds] = useState<Set<string>>(() => new Set());
   const [phase, setPhase] = useState<PagePhase>("connect");
   const [errorUi, setErrorUi] = useState<PlotActivationErrorUi | null>(null);
-  const [pendingPlotId, setPendingPlotId] = useState<number | null>(null);
+  const [flowStep, setFlowStep] = useState<ActivationFlowStepId>("walkthrough");
+  const [pendingTokenId, setPendingTokenId] = useState<number | null>(null);
+  const [pendingAttachPlotId, setPendingAttachPlotId] = useState<number | null>(null);
+  const [activatedPlots, setActivatedPlots] = useState<MyPlotActivation[]>([]);
+  const [activatedPlotsState, setActivatedPlotsState] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  const [activatedPlotsError, setActivatedPlotsError] = useState<PlotActivationErrorUi | null>(null);
   const [legalChecked, setLegalChecked] = useState(false);
   const [activateBusy, setActivateBusy] = useState(false);
   const [activation, setActivation] = useState<PlotActivationRecord | null>(null);
@@ -110,20 +135,6 @@ export default function PlotActivate() {
     void getCurrentChainId(eip).then(setWalletChainId).catch(() => setWalletChainId(null));
   }, [provider, isConnected, address]);
 
-  const loadTasks = useCallback(async () => {
-    setTasksLoadState("loading");
-    const result = await fetchActivationTasks();
-    if (result.status === "unavailable") {
-      setTasksLoadState("unavailable");
-      setTasks([]);
-      setTasksEligible(false);
-      return;
-    }
-    setTasksLoadState("ok");
-    setTasks(result.data.tasks);
-    setTasksEligible(result.data.eligible);
-  }, []);
-
   const loadInventory = useCallback(async () => {
     setInventoryLoadState("loading");
     setInventoryError(null);
@@ -138,6 +149,26 @@ export default function PlotActivate() {
       setInventoryLoadState("error");
     }
   }, []);
+
+  const loadTasks = useCallback(async () => {
+    setTasksLoadState("loading");
+    const result = await fetchActivationTasks();
+    if (result.status === "unavailable") {
+      setTasksLoadState("unavailable");
+      setTasks([]);
+      setTasksEligible(false);
+      return;
+    }
+    setTasksLoadState("ok");
+    setTasks(result.data.tasks);
+    setTasksEligible(result.data.eligible);
+    const linked = findTask(result.data.tasks, "wallet_linked")?.done === true;
+    const quizDone = findTask(result.data.tasks, "walkthrough_quiz_passed")?.done === true;
+    if (linked && quizDone) {
+      setFlowStep("items");
+      void loadInventory();
+    }
+  }, [loadInventory]);
 
   const loadInventoryAndTasks = useCallback(async () => {
     await Promise.all([loadInventory(), loadTasks()]);
@@ -161,6 +192,15 @@ export default function PlotActivate() {
     if (wrongNetwork) return "network";
     if (!sessionReady) return "account";
     if (!walletLinked) return "wallet_siwe";
+    if (
+      flowStep === "walkthrough" ||
+      flowStep === "profile" ||
+      flowStep === "terms" ||
+      flowStep === "account" ||
+      flowStep === "wallet"
+    ) {
+      return "onboarding";
+    }
     if (phase === "confirm_activate") return "confirm_activate";
     if (phase === "success") return "success";
     if (inventoryLoadState === "loading") return "inventory_loading";
@@ -173,6 +213,7 @@ export default function PlotActivate() {
     wrongNetwork,
     sessionReady,
     walletLinked,
+    flowStep,
     phase,
     inventoryLoadState,
   ]);
@@ -184,6 +225,8 @@ export default function PlotActivate() {
       !wrongNetwork &&
       sessionReady &&
       walletLinked &&
+      tasksLoadState === "ok" &&
+      flowStep === "items" &&
       phase !== "success" &&
       phase !== "confirm_activate"
     ) {
@@ -195,15 +238,37 @@ export default function PlotActivate() {
     wrongNetwork,
     sessionReady,
     walletLinked,
+    tasksLoadState,
+    flowStep,
     loadInventory,
     phase,
   ]);
+
+  const loadActivatedPlots = useCallback(async () => {
+    setActivatedPlotsState("loading");
+    setActivatedPlotsError(null);
+    try {
+      const rows = await fetchMyPlotActivations();
+      setActivatedPlots(rows);
+      setActivatedPlotsState("ready");
+    } catch (err) {
+      const ui = resolvePlotActivationError(err);
+      setActivatedPlotsError(ui);
+      setActivatedPlots([]);
+      setActivatedPlotsState("error");
+    }
+  }, []);
+
+  const afterOnboardingStep = useCallback(async () => {
+    await loadTasks();
+  }, [loadTasks]);
 
   const handleTasksIncomplete = useCallback(
     async (err: PlotActivationApiError) => {
       setErrorUi(resolvePlotActivationError(err));
       setHighlightedTaskIds(new Set(err.missingKeys));
-      setPendingPlotId(null);
+      setPendingTokenId(null);
+      setPendingAttachPlotId(null);
       setPhase("connect");
       await loadTasks();
     },
@@ -211,7 +276,9 @@ export default function PlotActivate() {
   );
 
   const handleWalletNotLinked = useCallback(async () => {
-    setPendingPlotId(null);
+    setPendingTokenId(null);
+    setPendingAttachPlotId(null);
+    setFlowStep("wallet");
     setPhase("connect");
     setErrorUi(
       resolvePlotActivationError(new PlotActivationApiError(409, "wallet_not_linked")),
@@ -251,6 +318,7 @@ export default function PlotActivate() {
         signMessage: (message) => personalSignRawMessage(eip, address, message),
       });
       await loadTasks();
+      setFlowStep("walkthrough");
       toast.success(ACTIVATION_COPY.steps.signIn.title);
     } catch (err) {
       if (err instanceof OnboardingApiError) {
@@ -265,7 +333,7 @@ export default function PlotActivate() {
     }
   };
 
-  const runPlotActivation = async (plotId: number) => {
+  const runPlotActivation = async (tokenId: number) => {
     if (!legalChecked || !activationAllowed) {
       return;
     }
@@ -274,6 +342,12 @@ export default function PlotActivate() {
       return;
     }
     if (!address) return;
+    const item = items.find((i) => i.tokenId === tokenId);
+    const needsAttach = item ? collectibleNeedsAttachPlot(item.type) : false;
+    if (needsAttach && pendingAttachPlotId == null) {
+      setErrorUi(resolvePlotActivationError(new PlotActivationApiError(400, "plot_not_activated")));
+      return;
+    }
     setErrorUi(null);
     setHighlightedTaskIds(new Set());
     setActivateBusy(true);
@@ -284,19 +358,39 @@ export default function PlotActivate() {
       return;
     }
     try {
-      const challenge = await postPlotActivationChallenge(plotId, address);
+      const challenge = await postPlotActivationChallenge({
+        address,
+        tokenId,
+        plotId: needsAttach ? (pendingAttachPlotId ?? undefined) : undefined,
+      });
       const signature = await personalSignRawMessage(eip, address, challenge.message);
-      const result = await postPlotActivationVerify(plotId, challenge.message, signature);
+      const result = await postPlotActivationVerify({
+        tokenId,
+        message: challenge.message,
+        signature,
+        plotId: needsAttach ? (pendingAttachPlotId ?? undefined) : undefined,
+      });
       setActivation(result);
-      setPendingPlotId(null);
+      setPendingTokenId(null);
+      setPendingAttachPlotId(null);
       setLegalChecked(false);
       setPhase("success");
+      setFlowStep("done");
       toast.success(ACTIVATION_COPY.success.title);
     } catch (err) {
       if (err instanceof PlotActivationApiError && err.code === "tasks_incomplete") {
         await handleTasksIncomplete(err);
       } else if (err instanceof PlotActivationApiError && err.code === "wallet_not_linked") {
         await handleWalletNotLinked();
+      } else if (err instanceof PlotActivationApiError && err.code === "plot_not_activated") {
+        setErrorUi(resolvePlotActivationError(err));
+        setFlowStep("items");
+        setPhase("connect");
+      } else if (
+        err instanceof PlotActivationApiError &&
+        err.code === "ownership_check_unavailable"
+      ) {
+        setErrorUi(resolvePlotActivationError(err));
       } else {
         setErrorUi(resolvePlotActivationError(err));
       }
@@ -313,8 +407,9 @@ export default function PlotActivate() {
       unavailable: tasksLoadState === "unavailable",
       tasks,
       highlightedIds: highlightedTaskIds,
+      eligible: tasksEligible,
     }),
-    [tasksLoadState, tasks, highlightedTaskIds],
+    [tasksLoadState, tasks, highlightedTaskIds, tasksEligible],
   );
 
   if (currentPhase === "success" && activation) {
@@ -451,10 +546,38 @@ export default function PlotActivate() {
 
         {errorUi && <ErrorAlert ui={errorUi} />}
 
-        {sessionReady &&
-          chainConfig.configured &&
-          !wrongNetwork &&
-          isConnected && <ActivationTasksPanel {...tasksPanelProps} />}
+        {sessionReady && isConnected && <ActivationTasksPanel {...tasksPanelProps} />}
+
+        {currentPhase === "onboarding" && walletLinked && (
+          <div className="space-y-4">
+            {flowStep === "walkthrough" && (
+              <ActivationWalkthroughQuizStep
+                onProgress={() => {
+                  void afterOnboardingStep();
+                  setFlowStep("profile");
+                }}
+                onWalkthroughBack={() => setFlowStep("walkthrough")}
+              />
+            )}
+            {flowStep === "profile" && (
+              <ActivationProfileStep
+                onProgress={() => {
+                  void afterOnboardingStep();
+                  setFlowStep("terms");
+                }}
+              />
+            )}
+            {flowStep === "terms" && (
+              <ActivationTermsStep
+                onProgress={() => {
+                  void afterOnboardingStep();
+                  setFlowStep("items");
+                }}
+                onTermsRefetch={() => void loadTasks()}
+              />
+            )}
+          </div>
+        )}
 
         {(currentPhase === "inventory_loading" ||
           currentPhase === "inventory_ready" ||
@@ -484,7 +607,7 @@ export default function PlotActivate() {
                 <AlertDescription>{ACTIVATION_COPY.steps.ownedItems.empty}</AlertDescription>
               </Alert>
             )}
-            {currentPhase === "inventory_ready" && items.length > 0 && pendingPlotId === null && (
+            {currentPhase === "inventory_ready" && items.length > 0 && pendingTokenId === null && (
               <ul className="grid gap-4 sm:grid-cols-2">
                 {items.map((item) => (
                   <li key={item.tokenId}>
@@ -493,10 +616,15 @@ export default function PlotActivate() {
                       activationAllowed={activationAllowed}
                       activating={activateBusy}
                       onActivate={(id) => {
-                        setPendingPlotId(id);
+                        setPendingTokenId(id);
+                        setPendingAttachPlotId(null);
                         setLegalChecked(false);
                         setPhase("confirm_activate");
+                        setFlowStep("activate");
                         setInventoryLoadState("ready");
+                        if (collectibleNeedsAttachPlot(item.type)) {
+                          void loadActivatedPlots();
+                        }
                       }}
                     />
                   </li>
@@ -506,7 +634,7 @@ export default function PlotActivate() {
           </div>
         )}
 
-        {currentPhase === "confirm_activate" && pendingPlotId && (
+        {currentPhase === "confirm_activate" && pendingTokenId && (
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">{ACTIVATION_COPY.steps.activate.title}</CardTitle>
@@ -517,7 +645,7 @@ export default function PlotActivate() {
                 <p className="text-sm text-muted-foreground">{ACTIVATION_COPY.states.activating.body}</p>
               )}
               {items
-                .filter((i) => i.tokenId === pendingPlotId)
+                .filter((i) => i.tokenId === pendingTokenId)
                 .map((item) => (
                   <OwnedTokenCard
                     key={item.tokenId}
@@ -526,6 +654,59 @@ export default function PlotActivate() {
                     showActivateAction={false}
                   />
                 ))}
+              {items
+                .filter((i) => i.tokenId === pendingTokenId)
+                .some((i) => collectibleNeedsAttachPlot(i.type)) && (
+                <div className="space-y-2">
+                  {(() => {
+                    const attachItem = items.find((i) => i.tokenId === pendingTokenId);
+                    const isPermit = attachItem?.type.toLowerCase().includes("permit");
+                    const picker = isPermit ? ACTIVATION_COPY.permitPicker : ACTIVATION_COPY.buildingPicker;
+                    return (
+                      <>
+                  <Label>{picker.label}</Label>
+                  {activatedPlotsState === "loading" && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      {ACTIVATION_PENDING_COPY.inventoryLoading}
+                    </p>
+                  )}
+                  {activatedPlotsState === "error" && activatedPlotsError && (
+                    <div className="space-y-2">
+                      <ErrorAlert ui={activatedPlotsError} />
+                      <Button variant="outline" size="sm" onClick={() => void loadActivatedPlots()}>
+                        Try again
+                      </Button>
+                    </div>
+                  )}
+                  {activatedPlotsState === "ready" && activatedPlots.length === 0 && (
+                    <Alert>
+                      <AlertTitle>{picker.empty}</AlertTitle>
+                      <AlertDescription>{picker.emptyBody}</AlertDescription>
+                    </Alert>
+                  )}
+                  {activatedPlotsState === "ready" && activatedPlots.length > 0 && (
+                    <Select
+                      value={pendingAttachPlotId != null ? String(pendingAttachPlotId) : ""}
+                      onValueChange={(v) => setPendingAttachPlotId(Number.parseInt(v, 10))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={picker.label} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activatedPlots.map((p) => (
+                          <SelectItem key={p.tokenId} value={String(p.tokenId)}>
+                            Land plot #{p.tokenId}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
               <PlotActivationDisclosures
                 checked={legalChecked}
                 onCheckedChange={setLegalChecked}
@@ -534,7 +715,7 @@ export default function PlotActivate() {
               <div className="flex flex-wrap gap-3">
                 <Button
                   disabled={!legalChecked || activateBusy || !activationAllowed}
-                  onClick={() => void runPlotActivation(pendingPlotId)}
+                  onClick={() => void runPlotActivation(pendingTokenId)}
                 >
                   {activateBusy
                     ? ACTIVATION_COPY.states.activating.title
@@ -544,8 +725,10 @@ export default function PlotActivate() {
                   variant="ghost"
                   disabled={activateBusy}
                   onClick={() => {
-                    setPendingPlotId(null);
+                    setPendingTokenId(null);
+                    setPendingAttachPlotId(null);
                     setPhase("connect");
+                    setFlowStep("items");
                   }}
                 >
                   Cancel

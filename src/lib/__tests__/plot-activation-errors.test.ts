@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlotActivationApiError } from "@/lib/plot-activation-api";
 import { resolvePlotActivationError } from "@/lib/plot-activation-errors";
-import { ACTIVATION_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
 
 describe("resolvePlotActivationError", () => {
   it("maps unauthorized", () => {

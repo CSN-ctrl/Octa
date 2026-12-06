@@ -4,6 +4,13 @@ import { activationAuthHeaders, readJsonBody, type AdapterResult } from "@/lib/a
 export const PROFILE_RACE_IDS = ["dulo_rider", "zytherian_shadow_reaper"] as const;
 export type ProfileRaceId = (typeof PROFILE_RACE_IDS)[number];
 
+/** GET /api/profile — null fields when unset. */
+export type ActivationProfileSnapshot = {
+  displayName: string | null;
+  race: ProfileRaceId | null;
+  avatar: string | null;
+};
+
 export type ActivationProfile = {
   displayName: string;
   race: ProfileRaceId;
@@ -21,15 +28,17 @@ function parseRace(value: unknown): ProfileRaceId | null {
   return null;
 }
 
-export function parseActivationProfile(body: unknown): ActivationProfile | null {
+export function parseActivationProfileSnapshot(body: unknown): ActivationProfileSnapshot | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
-  const race = parseRace(b.race);
-  if (typeof b.displayName !== "string" || typeof b.avatar !== "string" || !race) return null;
-  return { displayName: b.displayName, race, avatar: b.avatar };
+  const displayName = b.displayName === null ? null : typeof b.displayName === "string" ? b.displayName : null;
+  const avatar = b.avatar === null ? null : typeof b.avatar === "string" ? b.avatar : null;
+  const race = b.race === null ? null : parseRace(b.race);
+  if (displayName === undefined || avatar === undefined || race === undefined) return null;
+  return { displayName, race, avatar };
 }
 
-export async function fetchActivationProfile(): Promise<AdapterResult<ActivationProfile>> {
+export async function fetchActivationProfile(): Promise<AdapterResult<ActivationProfileSnapshot>> {
   let res: Response;
   try {
     res = await fetch(activationApiUrl("profile"), {
@@ -41,7 +50,7 @@ export async function fetchActivationProfile(): Promise<AdapterResult<Activation
     return { status: "unavailable" };
   }
   if (!res.ok) return { status: "unavailable" };
-  const data = parseActivationProfile(await readJsonBody(res));
+  const data = parseActivationProfileSnapshot(await readJsonBody(res));
   return data ? { status: "ok", data } : { status: "unavailable" };
 }
 
@@ -101,4 +110,16 @@ export async function fetchProfileAvatarPresets(): Promise<AdapterResult<Profile
   if (!res.ok) return { status: "unavailable" };
   const data = parseProfileAvatars(await readJsonBody(res));
   return data ? { status: "ok", data } : { status: "unavailable" };
+}
+
+/** Merge server snapshot into form state — only overwrite non-null server values. */
+export function applyProfileSnapshotPrefill(
+  current: ActivationProfile,
+  snapshot: ActivationProfileSnapshot,
+): ActivationProfile {
+  return {
+    displayName: snapshot.displayName ?? current.displayName,
+    race: snapshot.race ?? current.race,
+    avatar: snapshot.avatar ?? current.avatar,
+  };
 }

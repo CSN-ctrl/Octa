@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import MyPlots from "../MyPlots";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
 
 const mockGetSession = vi.fn();
 
@@ -38,45 +39,56 @@ describe("MyPlots", () => {
   });
 
   it("shows activated collectibles without area", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({
-          items: [
-            {
-              tokenId: "7",
-              type: "Land Plot",
-              areaM2: 750,
-              active: true,
-            },
-            {
-              tokenId: "8",
-              type: "Land Plot",
-              areaM2: 500,
-              active: false,
-            },
-            {
-              tokenId: "1000001",
-              type: "Permit",
-              active: true,
-            },
-          ],
-        }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({
-          name: "Sarakt Land Plot #7",
-          image: "https://example.com/7.png",
-          attributes: [{ trait_type: "Sub-Type", value: "Octavia fringe" }],
-        }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({
-          name: "Sarakt Permit #1",
-          image: "https://example.com/p.png",
-          attributes: [],
-        }),
-      );
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/tokens/mine")) {
+        return Promise.resolve(
+          jsonResponse({
+            items: [
+              {
+                tokenId: "7",
+                type: "Land Plot",
+                areaM2: 750,
+                active: true,
+              },
+              {
+                tokenId: "8",
+                type: "Land Plot",
+                areaM2: 500,
+                active: false,
+              },
+              {
+                tokenId: "1000001",
+                type: "Permit",
+                active: true,
+              },
+            ],
+          }),
+        );
+      }
+      if (url.includes("/metadata")) {
+        if (url.includes("7")) {
+          return Promise.resolve(
+            jsonResponse({
+              name: "Sarakt Land Plot #7",
+              image: "https://example.com/7.png",
+              attributes: [{ trait_type: "Sub-Type", value: "Octavia fringe" }],
+            }),
+          );
+        }
+        if (url.includes("1000001")) {
+          return Promise.resolve(
+            jsonResponse({
+              name: "Sarakt Permit #1",
+              image: "https://example.com/p.png",
+              attributes: [],
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({ name: "Inactive", attributes: [] }));
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     renderPage();
@@ -92,15 +104,24 @@ describe("MyPlots", () => {
   it("shows empty when no activated collectibles", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        jsonResponse({
-          items: [{ tokenId: "9", type: "Land Plot", active: false, areaM2: 500 }],
-        }),
-      ),
+      vi.fn().mockImplementation((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/tokens/mine")) {
+          return Promise.resolve(
+            jsonResponse({
+              items: [{ tokenId: "9", type: "Land Plot", active: false, areaM2: 500 }],
+            }),
+          );
+        }
+        if (url.includes("/metadata")) {
+          return Promise.resolve(jsonResponse({ name: "Collectible #9", attributes: [] }));
+        }
+        return Promise.resolve(jsonResponse({}));
+      }),
     );
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText(/No activated collectibles yet/i)).toBeInTheDocument();
+      expect(screen.getByText(ACTIVATION_PENDING_COPY.myPlotsEmpty)).toBeInTheDocument();
     });
   });
 

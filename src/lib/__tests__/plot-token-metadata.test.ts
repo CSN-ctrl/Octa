@@ -9,7 +9,7 @@ describe("plot token metadata attributes", () => {
   const attributes = [
     { trait_type: "Type", value: "Land Plot" },
     { trait_type: "Sub-Type", value: "Frontier" },
-    { trait_type: "Activation reward", value: "Free Land Plot on Sarakt" },
+    { trait_type: "Holder benefit", value: "Matching plot on Sarakt" },
   ];
 
   it("reads Type and Sub-Type", () => {

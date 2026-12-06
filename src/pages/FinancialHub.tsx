@@ -116,18 +116,17 @@ export default function FinancialHub() {
 
       <Card variant="elevated" className="border-primary/15">
         <CardHeader>
-          <CardTitle className="text-xl font-semibold">Plot title activation (Base)</CardTitle>
+          <CardTitle className="text-xl font-semibold">Sarakt activation (Base)</CardTitle>
           <CardDescription>
-            Plot titles in the fictional Sarakt universe, issued by Octa Investment Group. Activation is
-            optional and links your wallet for platform access tied to a Land Plot token.
+            Complete account tasks to unlock activation, then link your collectible to Sarakt. Optional.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Button asChild>
-            <Link to="/plots/activate">Activate a title</Link>
+            <Link to="/plots/activate">Activate</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link to="/plots/mine">My activated titles</Link>
+            <Link to="/plots/mine">My activated collectibles</Link>
           </Button>
         </CardContent>
       </Card>

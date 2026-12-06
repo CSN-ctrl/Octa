@@ -2,8 +2,10 @@
 
 export const TOKEN_ATTR_TYPE = "Type";
 export const TOKEN_ATTR_SUB_TYPE = "Sub-Type";
-/** Wave 1 metadata: free activation match (no area trait). */
-export const TOKEN_ATTR_ACTIVATION_REWARD = "Activation reward";
+/** Wave 1 metadata: holder-benefit trait (no area trait). */
+export const TOKEN_ATTR_HOLDER_BENEFIT = "Holder benefit";
+/** @deprecated Use TOKEN_ATTR_HOLDER_BENEFIT */
+export const TOKEN_ATTR_ACTIVATION_REWARD = TOKEN_ATTR_HOLDER_BENEFIT;
 
 export type TokenMetadataAttribute = {
   trait_type?: string;

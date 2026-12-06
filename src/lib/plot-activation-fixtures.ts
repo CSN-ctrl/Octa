@@ -16,7 +16,7 @@ export const PLOT_ACTIVATION_TEST_FIXTURES = {
       image: "https://example.com/plot-42.png",
       attributes: [
         { trait_type: "Type", value: "Land Plot" },
-        { trait_type: TOKEN_ATTR_ACTIVATION_REWARD, value: "Free Land Plot on Sarakt" },
+        { trait_type: TOKEN_ATTR_ACTIVATION_REWARD, value: "Matching plot on Sarakt" },
       ],
     },
   },
@@ -30,7 +30,7 @@ export const PLOT_ACTIVATION_TEST_FIXTURES = {
       attributes: [
         { trait_type: "Type", value: "Permit" },
         { trait_type: "Sub-Type", value: WAVE1_PERMIT_SUBTYPES[0] },
-        { trait_type: TOKEN_ATTR_ACTIVATION_REWARD, value: "Free Permit on Sarakt" },
+        { trait_type: TOKEN_ATTR_ACTIVATION_REWARD, value: "Matching permit on Sarakt" },
       ],
     },
   },
@@ -44,7 +44,7 @@ export const PLOT_ACTIVATION_TEST_FIXTURES = {
       attributes: [
         { trait_type: "Type", value: "Building" },
         { trait_type: "Sub-Type", value: WAVE1_BUILDING_SUBTYPES[0] },
-        { trait_type: TOKEN_ATTR_ACTIVATION_REWARD, value: "Free Building on Sarakt" },
+        { trait_type: TOKEN_ATTR_ACTIVATION_REWARD, value: "Matching building on Sarakt" },
       ],
     },
   },

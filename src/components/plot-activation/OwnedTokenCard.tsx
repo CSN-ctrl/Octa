@@ -1,7 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ACTIVATION_COPY, ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
 import type { EnrichedOwnedToken } from "@/lib/plot-activation-api";
 import { isActivatableCollectibleType } from "@/lib/plot-activation-display";
 import { tokenDisplaySubType } from "@/lib/plot-token-metadata";
@@ -62,7 +63,7 @@ export function OwnedTokenCard({
           </p>
         )}
         {activatable && !activationAllowed && item.active !== true && (
-          <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.tasks.notEligibleYet}</p>
+          <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.errors.notEligible}</p>
         )}
         {item.metadataError && (
           <p className="text-xs text-muted-foreground">

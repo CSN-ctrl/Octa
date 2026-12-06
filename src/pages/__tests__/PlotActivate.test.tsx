@@ -2,8 +2,10 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PlotActivate from "../PlotActivate";
+import { buildActivationTasksFixture } from "@/lib/activation/fixtures";
 import { PLOT_ACTIVATION_TEST_FIXTURES } from "@/lib/plot-activation-fixtures";
-import { ACTIVATION_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
+import { ELIGIBILITY_COPY } from "@/lib/eligibility-copy";
 
 const TEST_ADDRESS = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 const SIWE_MESSAGE = "example.com wants you to sign in with your Ethereum account:\n" + TEST_ADDRESS;
@@ -62,30 +64,19 @@ function jsonResponse(body: unknown, ok = true, status = 200) {
   };
 }
 
-const defaultTasks = {
-  eligible: true,
-  tasks: [
-    {
-      key: "wallet_linked",
-      title: "Link wallet",
-      description: "Verify wallet",
-      required: true,
-      completed: true,
-      verification: "auto" as const,
-    },
-    {
-      key: "task_a",
-      title: "Task A",
-      description: "Do A",
-      required: true,
-      completed: true,
-      verification: "auto" as const,
-    },
-  ],
-};
-
 function tasksResponse(eligible = true) {
-  return jsonResponse({ ...defaultTasks, eligible });
+  return jsonResponse(
+    buildActivationTasksFixture({
+      eligible,
+      completedKeys: [
+        "email_verified",
+        "wallet_linked",
+        "walkthrough_quiz_passed",
+        "profile_complete",
+        "activation_terms_accepted",
+      ],
+    }),
+  );
 }
 
 function renderPage() {
@@ -137,11 +128,11 @@ describe("PlotActivate", () => {
 
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText("Task A")).toBeInTheDocument();
+      expect(screen.getAllByText(ELIGIBILITY_COPY.tasks.walkthrough_quiz_passed.name).length).toBeGreaterThan(0);
       expect(screen.getByText(land.metadata.name)).toBeInTheDocument();
       expect(screen.getByText(permit.metadata.name)).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: /^Activate$/i }).length).toBeGreaterThan(0);
     });
-    expect(screen.getAllByRole("button", { name: /Activate on Sarakt/i }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Area \(m²\)/i)).not.toBeInTheDocument();
   });
 
@@ -168,21 +159,22 @@ describe("PlotActivate", () => {
 
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText(ACTIVATION_COPY.tasks.unavailable)).toBeInTheDocument();
+      expect(screen.getByText(ACTIVATION_COPY.taskChecklist.progressUnavailable)).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: /Activate on Sarakt/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Activate$/i })).not.toBeInTheDocument();
   });
 
   async function openConfirmAndActivate(fetchMock: ReturnType<typeof vi.fn>) {
     renderPage();
     await waitFor(() =>
-      expect(screen.getAllByRole("button", { name: /Activate on Sarakt/i }).length).toBeGreaterThan(0),
+      expect(screen.getAllByRole("button", { name: /^Activate$/i }).length).toBeGreaterThan(0),
     );
-    const activateButtons = screen.getAllByRole("button", { name: /Activate on Sarakt/i });
+    // skip optional onboarding UI when tasks already complete
+    const activateButtons = screen.getAllByRole("button", { name: /^Activate$/i });
     fireEvent.click(activateButtons[0]!);
     await waitFor(() => screen.getByText(/Before you activate, please read our/i));
     fireEvent.click(screen.getByRole("checkbox"));
-    const confirmActivate = screen.getAllByRole("button", { name: /Activate on Sarakt/i });
+    const confirmActivate = screen.getAllByRole("button", { name: /^Activate$/i });
     fireEvent.click(confirmActivate[confirmActivate.length - 1]!);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   }
@@ -229,7 +221,7 @@ describe("PlotActivate", () => {
     vi.stubGlobal("fetch", fetchMock);
     await openConfirmAndActivate(fetchMock);
     await waitFor(() => {
-      expect(screen.getByText(/Activated on Sarakt/i)).toBeInTheDocument();
+      expect(screen.getByText(ACTIVATION_COPY.success.title)).toBeInTheDocument();
     });
   });
 
@@ -241,52 +233,15 @@ describe("PlotActivate", () => {
       if (url.includes("/api/activation/tasks")) {
         tasksCalls += 1;
         if (tasksCalls === 1) {
-          return Promise.resolve(
-            jsonResponse({
-              eligible: true,
-              tasks: [
-                {
-                  key: "wallet_linked",
-                  title: "Link wallet",
-                  description: "Verify wallet",
-                  required: true,
-                  completed: true,
-                  verification: "auto",
-                },
-                {
-                  key: "task_a",
-                  title: "Task A",
-                  description: "Do A",
-                  required: true,
-                  completed: true,
-                  verification: "auto",
-                },
-              ],
-            }),
-          );
+          return Promise.resolve(tasksResponse(true));
         }
         return Promise.resolve(
-          jsonResponse({
-            eligible: false,
-            tasks: [
-              {
-                key: "wallet_linked",
-                title: "Link wallet",
-                description: "Verify wallet",
-                required: true,
-                completed: true,
-                verification: "auto",
-              },
-              {
-                key: "task_b",
-                title: "Task B",
-                description: "Do B",
-                required: true,
-                completed: false,
-                verification: "manual",
-              },
-            ],
-          }),
+          jsonResponse(
+            buildActivationTasksFixture({
+              eligible: false,
+              completedKeys: ["email_verified", "wallet_linked"],
+            }),
+          ),
         );
       }
       if (url.includes("/api/tokens/mine")) {
@@ -301,7 +256,11 @@ describe("PlotActivate", () => {
       }
       if (url.includes("/activation/challenge")) {
         return Promise.resolve(
-          jsonResponse({ error: "tasks_incomplete", missing: ["task_b"] }, false, 403),
+          jsonResponse(
+            { error: "tasks_incomplete", missing: ["walkthrough_quiz_passed"] },
+            false,
+            403,
+          ),
         );
       }
       return Promise.resolve(jsonResponse({}));
@@ -309,8 +268,8 @@ describe("PlotActivate", () => {
     vi.stubGlobal("fetch", fetchMock);
     await openConfirmAndActivate(fetchMock);
     await waitFor(() => {
-      expect(screen.getByText(ACTIVATION_COPY.errors.tasksIncomplete)).toBeInTheDocument();
-      expect(screen.getByText("Task B")).toBeInTheDocument();
+      expect(screen.getByText(ACTIVATION_COPY.errors.tasks_incomplete)).toBeInTheDocument();
+      expect(screen.getAllByText(ELIGIBILITY_COPY.tasks.walkthrough_quiz_passed.name).length).toBeGreaterThan(0);
     });
     expect(tasksCalls).toBeGreaterThanOrEqual(2);
   });
@@ -409,7 +368,7 @@ describe("PlotActivate", () => {
     vi.stubGlobal("fetch", fetchMock);
     await openConfirmAndActivate(fetchMock);
     await waitFor(() => {
-      expect(screen.getByText(ACTIVATION_COPY.errors.walletNotLinked)).toBeInTheDocument();
+      expect(screen.getByText(/Link this wallet/i)).toBeInTheDocument();
       expect(screen.getByText(ACTIVATION_COPY.steps.signIn.title)).toBeInTheDocument();
     });
     expect(tasksCalls).toBeGreaterThanOrEqual(2);

@@ -6,10 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  ACTIVATION_COPY,
-  ACTIVATION_PENDING_COPY,
-} from "@/content/plot-activation-copy";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
 import {
   fetchWalletOwnedTokensEnriched,
   type EnrichedOwnedToken,

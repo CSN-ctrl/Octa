@@ -67,6 +67,7 @@ export type QuizAnswersMap = Record<string, string>;
 export type SubmitQuizResult =
   | { status: "ok"; passed: boolean; correctCount: number; total: number }
   | { status: "unavailable" }
+  | { status: "walkthrough_required" }
   | { status: "error"; message?: string };
 
 export async function submitActivationQuiz(answers: QuizAnswersMap): Promise<SubmitQuizResult> {
@@ -90,6 +91,9 @@ export async function submitActivationQuiz(answers: QuizAnswersMap): Promise<Sub
     message?: string;
   } | null;
   if (!res.ok) {
+    if (res.status === 409 && body?.error === "walkthrough_required") {
+      return { status: "walkthrough_required" };
+    }
     return { status: "error", message: body?.message ?? body?.error };
   }
   if (

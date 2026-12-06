@@ -1,3 +1,4 @@
+import { ACTIVATION_TERMS_VERSION } from "@/lib/activation-copy";
 import { activationApiUrl } from "@/lib/activation/endpoints";
 import { activationAuthHeaders, readJsonBody, type AdapterResult } from "@/lib/activation/http";
 
@@ -5,35 +6,22 @@ export type ActivationTermsVersion = {
   termsVersion: string;
 };
 
-export function parseTermsVersion(body: unknown): ActivationTermsVersion | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, unknown>;
-  if (typeof b.termsVersion !== "string" || !b.termsVersion.trim()) return null;
-  return { termsVersion: b.termsVersion.trim() };
+export function defaultActivationTermsVersion(): string {
+  return ACTIVATION_TERMS_VERSION;
 }
 
+/** No GET on backend #29 — UI uses configured default until POST succeeds or tasks refetch updates copy. */
 export async function fetchActivationTermsVersion(): Promise<AdapterResult<ActivationTermsVersion>> {
-  let res: Response;
-  try {
-    res = await fetch(activationApiUrl("terms"), {
-      method: "GET",
-      headers: await activationAuthHeaders(),
-      cache: "no-store",
-    });
-  } catch {
-    return { status: "unavailable" };
-  }
-  if (!res.ok) return { status: "unavailable" };
-  const data = parseTermsVersion(await readJsonBody(res));
-  return data ? { status: "ok", data } : { status: "unavailable" };
+  return { status: "ok", data: { termsVersion: defaultActivationTermsVersion() } };
 }
 
 export type AcceptTermsResult =
-  | { status: "ok" }
+  | { status: "ok"; accepted: true; termsVersion: string }
   | { status: "unavailable" }
-  | { status: "version_conflict" }
+  | { status: "terms_version_mismatch" }
   | { status: "error"; message?: string };
 
+/** POST /api/activation/terms { termsVersion } → { accepted, termsVersion } */
 export async function acceptActivationTerms(termsVersion: string): Promise<AcceptTermsResult> {
   let res: Response;
   try {
@@ -47,10 +35,20 @@ export async function acceptActivationTerms(termsVersion: string): Promise<Accep
     return { status: "unavailable" };
   }
   if (res.status === 404) return { status: "unavailable" };
-  if (res.status === 409) return { status: "version_conflict" };
+  const body = (await readJsonBody(res)) as {
+    accepted?: boolean;
+    termsVersion?: string;
+    error?: string;
+    message?: string;
+  } | null;
+  if (res.status === 409 && body?.error === "terms_version_mismatch") {
+    return { status: "terms_version_mismatch" };
+  }
   if (!res.ok) {
-    const body = (await readJsonBody(res)) as { message?: string; error?: string } | null;
     return { status: "error", message: body?.message ?? body?.error };
   }
-  return { status: "ok" };
+  if (body?.accepted === true && typeof body.termsVersion === "string") {
+    return { status: "ok", accepted: true, termsVersion: body.termsVersion };
+  }
+  return { status: "unavailable" };
 }

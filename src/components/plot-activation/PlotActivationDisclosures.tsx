@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
-import {
-  ACTIVATION_COPY,
-  ACTIVATION_LEGAL_HREFS,
-} from "@/content/plot-activation-copy";
+import { ACTIVATION_COPY } from "@/lib/activation-copy";
+import { ACTIVATION_LEGAL_HREFS } from "@/content/plot-activation-copy";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
@@ -23,8 +21,12 @@ export function PlotActivationDisclosures({
     <div className="space-y-3 rounded-lg border p-4 bg-muted/30">
       <p className="text-sm text-muted-foreground leading-relaxed">
         {links.lead}{" "}
-        <Link to={ACTIVATION_LEGAL_HREFS.terms} className="text-primary hover:underline">
-          {links.terms}
+        <Link to={ACTIVATION_LEGAL_HREFS.activationTerms} className="text-primary hover:underline">
+          {links.activationTerms}
+        </Link>
+        ,{" "}
+        <Link to={ACTIVATION_LEGAL_HREFS.termsOfSale} className="text-primary hover:underline">
+          {links.termsOfSale}
         </Link>
         ,{" "}
         <Link to={ACTIVATION_LEGAL_HREFS.privacy} className="text-primary hover:underline">
