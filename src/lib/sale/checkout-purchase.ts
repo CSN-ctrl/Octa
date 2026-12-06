@@ -2,8 +2,8 @@ import { ethers } from "ethers";
 import { ERC20_ABI } from "@/lib/contracts";
 import { SARAKT_TRIBAL_STAGE721_ABI } from "@/contracts/abi/saraktTribalStage721";
 import type { PlotNftEnvConfig } from "@/lib/sale/plot-nft-env";
-import type { SaleCatalogItem } from "@/lib/sale/sale-api";
-import { plotTypeFromSaleItem } from "@/lib/sale/sale-api";
+import type { SaleCatalogItem } from "@/lib/sale/sale-types";
+import { plotTypeFromSaleItem } from "@/lib/sale/plot-type";
 import { decodeSaleContractRevert, isAlreadyMintedError } from "@/lib/sale/sale-errors";
 
 export type PurchaseStep = "idle" | "approving" | "buying" | "success" | "error";

@@ -22,6 +22,7 @@ import { initSupabaseAuthRecovery, isStaleSupabaseRefreshError } from "@/lib/sup
 import { getAppOrigin } from "@/lib/app-origin";
 import { isTestRoutesEnabled } from "@/env";
 import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
+import { CHECKOUT_UI } from "@/lib/sale/checkout-copy";
 
 // Lazy load all pages for code splitting
 const UnifiedUniverse = lazy(() => import("./pages/UnifiedUniverse"));
@@ -210,9 +211,8 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     indexable: false,
   },
   "/checkout": {
-    title: "Sarakt Wave 1 checkout | Sarakt",
-    description:
-      "Testnet checkout for Sarakt Wave 1 plot titles, permits and buildings on Base Sepolia. Digital items in the fictional Sarakt universe.",
+    title: CHECKOUT_UI.seoTitle,
+    description: CHECKOUT_UI.seoDescription,
     canonicalPath: "/checkout",
     indexable: false,
   },

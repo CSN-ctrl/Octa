@@ -10,26 +10,30 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useWallet } from "@/contexts/WalletContext";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveWalletProvider } from "@/lib/node-approve-wallet";
-import {
-  BASE_SEPOLIA_CHAIN_ID,
-  baseSepoliaTxUrl,
-  ensureBaseSepoliaChain,
-} from "@/lib/wallet/base-sepolia";
-import { getCurrentChainId } from "@/lib/wallet";
+import { formatCollectibleTitle } from "@/lib/sale/collectible-labels";
 import {
   CHECKOUT_COPY,
   CHECKOUT_SELLER_LINE,
-  CHECKOUT_TERMS_VERSION,
+  CHECKOUT_UI,
+  TERMS_VERSION,
+  fillPriceTemplate,
+  payButtonLabel,
 } from "@/lib/sale/checkout-copy";
 import {
   canEnablePay,
   isCheckoutConsentComplete,
   type CheckoutConsentChecks,
 } from "@/lib/sale/consent-gate";
-import type { PlotNftEnvConfig } from "@/lib/sale/plot-nft-env";
 import {
   buySaleItem,
   ensureExactUsdcAllowance,
@@ -37,8 +41,9 @@ import {
   quoteOnChainPrice,
   readUsdcBalance,
 } from "@/lib/sale/checkout-purchase";
+import type { PlotNftEnvConfig } from "@/lib/sale/plot-nft-env";
+import { isSeatOfPowerItem } from "@/lib/sale/plot-type";
 import {
-  SARAKT_DISPLAY_TYPES,
   SaleAddressNotLinkedError,
   fetchMyTokens,
   fetchSaleCatalog,
@@ -50,7 +55,30 @@ import {
   wave1ImageUrl,
   type SaleCatalogItem,
 } from "@/lib/sale/sale-api";
+import {
+  fetchTokenMetadata,
+  type NftMetadataAttribute,
+  type NftTokenMetadata,
+} from "@/lib/sale/token-metadata";
 import { resolveWalletOrRpcError } from "@/lib/sale/sale-errors";
+import {
+  isCheckoutNotYetOnSale,
+  isSellerReadyForCheckout,
+} from "@/lib/sale/seller-guard";
+import {
+  BASE_SEPOLIA_CHAIN_ID,
+  baseSepoliaTxUrl,
+  ensureBaseSepoliaChain,
+} from "@/lib/wallet/base-sepolia";
+import { getCurrentChainId } from "@/lib/wallet";
+
+const BUYER_COUNTRY_OPTIONS = [
+  { value: "BG", label: "Bulgaria" },
+  { value: "AT", label: "Austria" },
+  { value: "DE", label: "Germany" },
+  { value: "FR", label: "France" },
+  { value: "OTHER", label: "Other" },
+] as const;
 
 function formatUsdc6(raw: string | bigint): string {
   const v = typeof raw === "string" ? BigInt(raw) : raw;
@@ -73,10 +101,10 @@ export default function Checkout() {
   const [chainConfig, setChainConfig] = useState<PlotNftEnvConfig | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
+  const [buyerCountry, setBuyerCountry] = useState<string>("");
   const [consentChecks, setConsentChecks] = useState<CheckoutConsentChecks>({
     waiverExpress: false,
     waiverAck: false,
-    termsAccepted: false,
   });
   const [consentId, setConsentId] = useState<string | null>(null);
   const [consentBusy, setConsentBusy] = useState(false);
@@ -91,13 +119,17 @@ export default function Checkout() {
   const [approveTxHash, setApproveTxHash] = useState<string | null>(null);
   const [buyTxHash, setBuyTxHash] = useState<string | null>(null);
   const [mintedTokenId, setMintedTokenId] = useState<string | null>(null);
+  const [previewMetadata, setPreviewMetadata] = useState<NftTokenMetadata | null>(null);
+  const [successMetadata, setSuccessMetadata] = useState<NftTokenMetadata | null>(null);
 
   const selectedItem = useMemo(
     () => items.find((i) => i.key === selectedKey) ?? null,
     [items, selectedKey],
   );
 
-  const wrongNetwork = chainId != null && chainConfig != null && chainId !== chainConfig.chainId;
+  const effectiveChainId = chainConfig?.chainId ?? chainId;
+  const wrongNetwork =
+    chainId != null && chainConfig != null && chainId !== chainConfig.chainId;
 
   const backingOk = useMemo(() => {
     if (!selectedItem) return false;
@@ -105,13 +137,20 @@ export default function Checkout() {
     return landTokenIds.length > 0 && backingPlotId.length > 0;
   }, [selectedItem, landTokenIds.length, backingPlotId]);
 
+  const sellerReady = isSellerReadyForCheckout(effectiveChainId);
+  const notYetOnSale = isCheckoutNotYetOnSale(effectiveChainId);
+
   const payEnabled = canEnablePay({
     consentChecks,
     consentId,
     selectedItemId: selectedKey,
     wrongNetwork: Boolean(wrongNetwork),
     backingOk,
+    sellerReady,
+    buyerCountrySet: buyerCountry.length > 0,
   });
+
+  const priceFormatted = selectedItem ? formatUsdc6(selectedItem.priceUsdc) : "";
 
   const loadSale = useCallback(async () => {
     setSaleLoading(true);
@@ -139,6 +178,35 @@ export default function Checkout() {
   }, [loadSale]);
 
   useEffect(() => {
+    const tokenId = selectedItem?.suggestedTokenId;
+    if (!tokenId) {
+      setPreviewMetadata(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchTokenMetadata(tokenId).then((meta) => {
+      if (!cancelled) setPreviewMetadata(meta);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedItem?.suggestedTokenId, selectedItem?.key]);
+
+  useEffect(() => {
+    if (!mintedTokenId) {
+      setSuccessMetadata(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchTokenMetadata(mintedTokenId).then((meta) => {
+      if (!cancelled) setSuccessMetadata(meta);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mintedTokenId]);
+
+  useEffect(() => {
     const syncChain = async () => {
       const p = resolveWalletProvider(provider);
       const id = await getCurrentChainId(p ?? undefined);
@@ -161,7 +229,7 @@ export default function Checkout() {
     setConsentId(null);
     setConsentError(null);
     setWalletLinkNeeded(false);
-  }, [consentChecks.waiverExpress, consentChecks.waiverAck, consentChecks.termsAccepted, address]);
+  }, [consentChecks.waiverExpress, consentChecks.waiverAck, address]);
 
   useEffect(() => {
     if (!sessionReady || !selectedItem || !itemNeedsBackingPlot(selectedItem)) {
@@ -207,7 +275,7 @@ export default function Checkout() {
     try {
       const res = await postSaleConsent({
         address,
-        termsVersion: CHECKOUT_TERMS_VERSION,
+        termsVersion: TERMS_VERSION,
         waiverAccepted: true,
       });
       setConsentId(res.consentId);
@@ -234,14 +302,14 @@ export default function Checkout() {
       const p = resolveWalletProvider(provider);
       const onChain = await ensureBaseSepoliaChain(p ?? undefined);
       if (!onChain) {
-        setPayError("Could not switch to Base Sepolia. Try manually in your wallet.");
+        setPayError(CHECKOUT_UI.switchNetworkFailed);
         return;
       }
 
       const price = await quoteOnChainPrice(chainConfig, signer, selectedItem);
       const balance = await readUsdcBalance(chainConfig, signer, address);
       if (balance < price) {
-        setPayError("Insufficient USDC in your wallet for this purchase.");
+        setPayError(CHECKOUT_UI.insufficientUsdc);
         return;
       }
 
@@ -255,9 +323,7 @@ export default function Checkout() {
       );
       if (approveHash) setApproveTxHash(approveHash);
 
-      const backing = itemNeedsBackingPlot(selectedItem)
-        ? [BigInt(backingPlotId)]
-        : [];
+      const backing = itemNeedsBackingPlot(selectedItem) ? [BigInt(backingPlotId)] : [];
 
       const attemptBuy = async (item: SaleCatalogItem) => {
         const livePrice = await quoteOnChainPrice(chainConfig!, signer, item);
@@ -310,14 +376,14 @@ export default function Checkout() {
       <AppPageShell
         banner={
           <div className="mb-6 flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{CHECKOUT_COPY.testnetBadge}</Badge>
+            <Badge variant="secondary">{CHECKOUT_UI.testnetBadge}</Badge>
           </div>
         }
       >
         <Card>
           <CardHeader>
-            <CardTitle>{CHECKOUT_COPY.saleUnavailable}</CardTitle>
-            <CardDescription>{CHECKOUT_COPY.saleUnavailableDetail}</CardDescription>
+            <CardTitle>{CHECKOUT_UI.saleUnavailable}</CardTitle>
+            <CardDescription>{CHECKOUT_UI.saleUnavailableDetail}</CardDescription>
           </CardHeader>
         </Card>
       </AppPageShell>
@@ -328,15 +394,22 @@ export default function Checkout() {
     <AppPageShell
       banner={
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{CHECKOUT_COPY.testnetBadge}</Badge>
+          <Badge variant="secondary">{CHECKOUT_UI.testnetBadge}</Badge>
           <span className="text-sm text-muted-foreground">{CHECKOUT_SELLER_LINE}</span>
         </div>
       }
     >
       <div className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">{CHECKOUT_COPY.pageTitle}</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">{CHECKOUT_COPY.pageLead}</p>
+        <h1 className="text-3xl font-semibold tracking-tight">{CHECKOUT_UI.pageTitle}</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">{CHECKOUT_UI.pageLead}</p>
       </div>
+      {notYetOnSale ? (
+        <Alert className="mb-6" variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>{CHECKOUT_UI.notYetOnSale}</AlertTitle>
+          <AlertDescription>{CHECKOUT_UI.notYetOnSaleDetail}</AlertDescription>
+        </Alert>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <ConnectStep connected={isConnected} address={address} wrongNetwork={Boolean(wrongNetwork)} onSwitch={handleSwitchNetwork} />
@@ -346,9 +419,17 @@ export default function Checkout() {
             error={saleError}
             items={items}
             selectedKey={selectedKey}
+            previewMetadata={previewMetadata}
             onSelect={setSelectedKey}
             onRetry={loadSale}
           />
+          {selectedItem ? (
+            <PreContractStep
+              item={selectedItem}
+              priceFormatted={priceFormatted}
+              traits={previewMetadata?.attributes}
+            />
+          ) : null}
           {selectedItem && itemNeedsBackingPlot(selectedItem) ? (
             <BackingStep
               loading={landLoading}
@@ -364,12 +445,15 @@ export default function Checkout() {
             consentError={consentError}
             walletLinkNeeded={walletLinkNeeded}
             consentBusy={consentBusy}
+            buyerCountry={buyerCountry}
+            onBuyerCountryChange={setBuyerCountry}
             onSubmit={submitConsent}
             disabled={!sessionReady || !isConnected || Boolean(wrongNetwork)}
           />
         </div>
         <PaySummary
           item={selectedItem}
+          priceFormatted={priceFormatted}
           payEnabled={payEnabled}
           payBusy={payBusy}
           payPhase={payPhase}
@@ -377,7 +461,13 @@ export default function Checkout() {
           approveTxHash={approveTxHash}
           buyTxHash={buyTxHash}
           mintedTokenId={mintedTokenId}
+          previewTraits={previewMetadata?.attributes}
+          successTraits={successMetadata?.attributes}
           onPay={() => void handlePay()}
+          onRetryPay={() => {
+            setPayError(null);
+            void handlePay();
+          }}
         />
       </div>
     </AppPageShell>
@@ -393,22 +483,24 @@ function ConnectStep(props: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{CHECKOUT_COPY.connectWallet}</CardTitle>
-        <CardDescription>{CHECKOUT_COPY.safetyNotice}</CardDescription>
+        <CardTitle>{CHECKOUT_UI.connectWallet}</CardTitle>
+        <CardDescription>{CHECKOUT_UI.safetyNotice}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <WalletConnectButton />
         {props.connected && props.address ? (
-          <p className="text-sm text-muted-foreground">Connected: {shortenAddress(props.address)}</p>
+          <p className="text-sm text-muted-foreground">
+            {CHECKOUT_UI.connectedWalletPrefix} {shortenAddress(props.address)}
+          </p>
         ) : null}
         {props.wrongNetwork ? (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>{CHECKOUT_COPY.wrongNetworkTitle}</AlertTitle>
+            <AlertTitle>{CHECKOUT_UI.wrongNetworkTitle}</AlertTitle>
             <AlertDescription className="flex flex-col gap-3">
-              {CHECKOUT_COPY.wrongNetworkBody}
+              {CHECKOUT_UI.wrongNetworkBody}
               <Button type="button" variant="outline" size="sm" onClick={props.onSwitch}>
-                {CHECKOUT_COPY.switchNetworkCta}
+                {CHECKOUT_UI.switchNetworkCta}
               </Button>
             </AlertDescription>
           </Alert>
@@ -422,17 +514,17 @@ function SignInStep({ ready }: { ready: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{CHECKOUT_COPY.signInTitle}</CardTitle>
-        <CardDescription>{CHECKOUT_COPY.signInBody}</CardDescription>
+        <CardTitle>{CHECKOUT_UI.signInTitle}</CardTitle>
+        <CardDescription>{CHECKOUT_UI.signInBody}</CardDescription>
       </CardHeader>
       <CardContent>
         {ready ? (
           <p className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
-            <CheckCircle2 className="h-4 w-4" /> Signed in to Sarakt
+            <CheckCircle2 className="h-4 w-4" /> {CHECKOUT_UI.signedInLabel}
           </p>
         ) : (
           <Button asChild variant="outline">
-            <Link to="/login?redirect=/checkout">{CHECKOUT_COPY.signInCta}</Link>
+            <Link to="/login?redirect=/checkout">{CHECKOUT_UI.signInCta}</Link>
           </Button>
         )}
       </CardContent>
@@ -445,6 +537,7 @@ function ItemStep(props: {
   error: string | null;
   items: SaleCatalogItem[];
   selectedKey: string | null;
+  previewMetadata: NftTokenMetadata | null;
   onSelect: (key: string) => void;
   onRetry: () => void;
 }) {
@@ -452,7 +545,7 @@ function ItemStep(props: {
     return (
       <Card>
         <CardContent className="flex items-center gap-2 py-10 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" /> Loading Wave 1 items…
+          <Loader2 className="h-5 w-5 animate-spin" /> {CHECKOUT_UI.catalogLoading}
         </CardContent>
       </Card>
     );
@@ -461,15 +554,15 @@ function ItemStep(props: {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{CHECKOUT_COPY.pickItemTitle}</CardTitle>
+          <CardTitle>{CHECKOUT_UI.pickCollectibleTitle}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert>
-            <AlertTitle>Could not load catalog</AlertTitle>
+            <AlertTitle>{CHECKOUT_UI.catalogErrorTitle}</AlertTitle>
             <AlertDescription>{props.error}</AlertDescription>
           </Alert>
           <Button type="button" variant="outline" onClick={props.onRetry}>
-            Retry
+            {CHECKOUT_UI.retryCta}
           </Button>
         </CardContent>
       </Card>
@@ -478,13 +571,14 @@ function ItemStep(props: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{CHECKOUT_COPY.pickItemTitle}</CardTitle>
-        <CardDescription>Prices are in USDC (6 decimals) on Base Sepolia.</CardDescription>
+        <CardTitle>{CHECKOUT_UI.pickCollectibleTitle}</CardTitle>
+        <CardDescription>{CHECKOUT_UI.catalogPriceNote}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">{CHECKOUT_UI.collectibleEligibility}</p>
         <RadioGroup value={props.selectedKey ?? ""} onValueChange={props.onSelect} className="grid gap-3">
           {props.items.map((item) => {
-            const disabled = !isSaleItemSelectable(item) || item.type === SARAKT_DISPLAY_TYPES.seatOfPower;
+            const disabled = !isSaleItemSelectable(item) || isSeatOfPowerItem(item);
             const art = wave1ImageUrl(item.key);
             return (
               <Label
@@ -500,7 +594,13 @@ function ItemStep(props: {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
                 />
-                <SaleItemDetails item={item} disabled={disabled} />
+                <SaleItemDetails
+                  item={item}
+                  disabled={disabled}
+                  traits={
+                    props.selectedKey === item.key ? props.previewMetadata?.attributes : undefined
+                  }
+                />
               </Label>
             );
           })}
@@ -510,23 +610,73 @@ function ItemStep(props: {
   );
 }
 
-function SaleItemDetails({ item, disabled }: { item: SaleCatalogItem; disabled: boolean }) {
+function SaleItemDetails({
+  item,
+  disabled,
+  traits,
+}: {
+  item: SaleCatalogItem;
+  disabled: boolean;
+  traits?: NftMetadataAttribute[];
+}) {
   return (
     <div className="flex-1 space-y-1">
-      <div className="font-medium">{item.name}</div>
+      <div className="font-medium">{formatCollectibleTitle(item)}</div>
       <div className="text-sm text-muted-foreground">
-        {formatUsdc6(item.priceUsdc)} USDC · {item.remaining} remaining
+        {formatUsdc6(item.priceUsdc)} USDC · {item.remaining} {CHECKOUT_UI.remainingSuffix}
       </div>
       {disabled ? (
-        <div className="text-xs text-muted-foreground">
-          {item.type === SARAKT_DISPLAY_TYPES.seatOfPower
-            ? CHECKOUT_COPY.waveClosed
-            : item.remaining <= 0
-              ? CHECKOUT_COPY.soldOut
-              : CHECKOUT_COPY.waveClosed}
-        </div>
+        <div className="text-xs text-muted-foreground">{CHECKOUT_UI.remainingUnavailable}</div>
       ) : null}
+      <CollectibleTraitsList traits={traits} />
     </div>
+  );
+}
+
+function PreContractStep({
+  item,
+  priceFormatted,
+  traits,
+}: {
+  item: SaleCatalogItem;
+  priceFormatted: string;
+  traits?: NftMetadataAttribute[];
+}) {
+  const pc = CHECKOUT_COPY.preContract;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{pc.title}</CardTitle>
+        <CardDescription>{pc.intro}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <p>
+          <span className="font-medium">{pc.sellerLabel}: </span>
+          {pc.sellerValue}
+        </p>
+        <p>
+          <span className="font-medium">{pc.characteristicsLabel}: </span>
+          {pc.characteristicsBody}
+        </p>
+        <p>
+          <span className="font-medium">{pc.totalCostLabel}: </span>
+          {fillPriceTemplate(pc.totalCostBody, priceFormatted)}
+        </p>
+        <p className="text-muted-foreground">{CHECKOUT_COPY.vatNote}</p>
+        <p className="text-muted-foreground">{CHECKOUT_UI.collectibleEligibility}</p>
+        <p>
+          {CHECKOUT_COPY.termsLink.prefix}{" "}
+          <Link to={CHECKOUT_UI.termsPath} className="underline" target="_blank" rel="noreferrer">
+            {CHECKOUT_COPY.termsLink.label}
+          </Link>
+          {CHECKOUT_COPY.termsLink.suffix}
+        </p>
+        <p className="text-muted-foreground">
+          {CHECKOUT_COPY.orderSummary.itemLabel}: {formatCollectibleTitle(item)}
+        </p>
+        <CollectibleTraitsList traits={traits} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -539,25 +689,25 @@ function BackingStep(props: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Backing plot title</CardTitle>
-        <CardDescription>{CHECKOUT_COPY.buildingsNeedPlot}</CardDescription>
+        <CardTitle>{CHECKOUT_UI.backingTitle}</CardTitle>
+        <CardDescription>{CHECKOUT_UI.backingBody}</CardDescription>
       </CardHeader>
       <CardContent>
         {props.loading ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading your plot titles…
+            <Loader2 className="h-4 w-4 animate-spin" /> {CHECKOUT_UI.loadingBackingCollectibles}
           </p>
         ) : props.tokenIds.length === 0 ? (
           <Alert>
-            <AlertTitle>No plot titles</AlertTitle>
-            <AlertDescription>{CHECKOUT_COPY.noLandPlots}</AlertDescription>
+            <AlertDescription>{CHECKOUT_UI.backingEmpty}</AlertDescription>
           </Alert>
         ) : (
           <RadioGroup value={props.value} onValueChange={props.onChange} className="grid gap-2">
             {props.tokenIds.map((id) => (
               <Label key={id} className="flex items-center gap-2 rounded-md border px-3 py-2">
                 <RadioGroupItem value={id} />
-                Plot title #{id}
+                {CHECKOUT_UI.backingTokenLabel}
+                {id}
               </Label>
             ))}
           </RadioGroup>
@@ -574,15 +724,35 @@ function ConsentStep(props: {
   walletLinkNeeded: boolean;
   consentBusy: boolean;
   disabled: boolean;
+  buyerCountry: string;
+  onBuyerCountryChange: (v: string) => void;
   onChange: (c: CheckoutConsentChecks) => void;
   onSubmit: () => void;
 }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{CHECKOUT_COPY.consentTitle}</CardTitle>
+        <CardTitle>{CHECKOUT_COPY.preContract.withdrawalLabel}</CardTitle>
+        <CardDescription>{CHECKOUT_COPY.waivers.intro}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">{CHECKOUT_UI.collectibleEligibility}</p>
+        <div className="space-y-2">
+          <Label>{CHECKOUT_COPY.buyerCountry.label}</Label>
+          <Select value={props.buyerCountry} onValueChange={props.onBuyerCountryChange} disabled={props.disabled}>
+            <SelectTrigger>
+              <SelectValue placeholder={CHECKOUT_COPY.buyerCountry.label} />
+            </SelectTrigger>
+            <SelectContent>
+              {BUYER_COUNTRY_OPTIONS.map((c) => (
+                <SelectItem key={c.value} value={c.value}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{CHECKOUT_COPY.buyerCountry.helper}</p>
+        </div>
         <div className="flex items-start gap-3">
           <Checkbox
             id="waiver-express"
@@ -593,7 +763,8 @@ function ConsentStep(props: {
             }
           />
           <Label htmlFor="waiver-express" className="text-sm leading-snug">
-            {CHECKOUT_COPY.waiverExpress}
+            <span className="font-medium">{CHECKOUT_COPY.waivers.consent.label}: </span>
+            {CHECKOUT_COPY.waivers.consent.text}
           </Label>
         </div>
         <div className="flex items-start gap-3">
@@ -604,32 +775,18 @@ function ConsentStep(props: {
             onCheckedChange={(v) => props.onChange({ ...props.checks, waiverAck: v === true })}
           />
           <Label htmlFor="waiver-ack" className="text-sm leading-snug">
-            {CHECKOUT_COPY.waiverAck}
+            <span className="font-medium">{CHECKOUT_COPY.waivers.acknowledgement.label}: </span>
+            {CHECKOUT_COPY.waivers.acknowledgement.text}
           </Label>
         </div>
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="terms"
-            checked={props.checks.termsAccepted}
-            disabled={props.disabled}
-            onCheckedChange={(v) =>
-              props.onChange({ ...props.checks, termsAccepted: v === true })
-            }
-          />
-          <Label htmlFor="terms" className="text-sm leading-snug">
-            {CHECKOUT_COPY.termsAcceptLabel}{" "}
-            <Link to={CHECKOUT_COPY.termsPath} className="underline" target="_blank" rel="noreferrer">
-              {CHECKOUT_COPY.termsLinkLabel}
-            </Link>
-          </Label>
-        </div>
+        <p className="text-xs text-muted-foreground">{CHECKOUT_COPY.pay.disabledHelper}</p>
         {props.walletLinkNeeded ? (
           <Alert variant="destructive">
-            <AlertTitle>{CHECKOUT_COPY.walletLinkTitle}</AlertTitle>
+            <AlertTitle>{CHECKOUT_UI.walletLinkTitle}</AlertTitle>
             <AlertDescription className="space-y-3">
-              <p>{CHECKOUT_COPY.walletLinkBody}</p>
+              <p>{CHECKOUT_UI.walletLinkBody}</p>
               <Button asChild variant="outline" size="sm">
-                <Link to={CHECKOUT_COPY.activateLandPath}>{CHECKOUT_COPY.walletLinkCta}</Link>
+                <Link to={CHECKOUT_UI.activatePath}>{CHECKOUT_UI.walletLinkCta}</Link>
               </Button>
             </AlertDescription>
           </Alert>
@@ -641,18 +798,18 @@ function ConsentStep(props: {
         ) : null}
         {props.consentId ? (
           <p className="text-sm text-green-600 dark:text-green-400 flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" /> Consent recorded
+            <CheckCircle2 className="h-4 w-4" /> {CHECKOUT_UI.consentRecorded}
           </p>
         ) : (
           <Button
             type="button"
             variant="outline"
             disabled={
-              props.disabled || props.consentBusy || !isCheckoutConsentComplete(props.checks)
+              props.disabled || props.consentBusy || !isCheckoutConsentComplete(props.checks) || !props.buyerCountry
             }
             onClick={props.onSubmit}
           >
-            {props.consentBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : CHECKOUT_COPY.consentSubmit}
+            {props.consentBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : CHECKOUT_UI.consentSubmit}
           </Button>
         )}
       </CardContent>
@@ -662,6 +819,7 @@ function ConsentStep(props: {
 
 function PaySummary(props: {
   item: SaleCatalogItem | null;
+  priceFormatted: string;
   payEnabled: boolean;
   payBusy: boolean;
   payPhase: "idle" | "approving" | "buying";
@@ -669,60 +827,109 @@ function PaySummary(props: {
   approveTxHash: string | null;
   buyTxHash: string | null;
   mintedTokenId: string | null;
+  previewTraits?: NftMetadataAttribute[];
+  successTraits?: NftMetadataAttribute[];
   onPay: () => void;
+  onRetryPay: () => void;
 }) {
+  const success = Boolean(props.mintedTokenId && props.buyTxHash);
   return (
     <Card className="h-fit lg:sticky lg:top-24">
       <CardHeader>
-        <CardTitle>Payment</CardTitle>
-        <CardDescription>USDC on Base Sepolia only. Never share your seed phrase.</CardDescription>
+        <CardTitle>{CHECKOUT_COPY.orderSummary.title}</CardTitle>
+        <CardDescription>{CHECKOUT_UI.payNeverShareSeed}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {props.item ? (
-          <div className="rounded-md border p-3 text-sm">
-            <div className="font-medium">{props.item.name}</div>
-            <div className="text-muted-foreground">{formatUsdc6(props.item.priceUsdc)} USDC</div>
+          <div className="rounded-md border p-3 text-sm space-y-1">
+            <div className="font-medium">{formatCollectibleTitle(props.item)}</div>
+            <div className="text-muted-foreground">
+              {CHECKOUT_COPY.orderSummary.priceLabel}: {props.priceFormatted} USDC
+            </div>
+            <div className="text-muted-foreground">
+              {CHECKOUT_COPY.orderSummary.networkLabel}: {CHECKOUT_COPY.orderSummary.networkValue}
+            </div>
+            <CollectibleTraitsList traits={props.previewTraits} compact />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Select an item to continue.</p>
+          <p className="text-sm text-muted-foreground">{CHECKOUT_UI.selectCollectiblePrompt}</p>
         )}
-        <Button type="button" className="w-full" disabled={!props.payEnabled || props.payBusy} onClick={props.onPay}>
-          {props.payBusy ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {props.payPhase === "approving" ? "Approving USDC…" : props.payPhase === "buying" ? "Purchasing…" : "Processing…"}
-            </>
-          ) : (
-            CHECKOUT_COPY.payCta
-          )}
-        </Button>
-        {props.approveTxHash ? (
-          <TxLink label="Approve" hash={props.approveTxHash} />
+        {props.payBusy && !success ? (
+          <Alert>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <AlertTitle>{CHECKOUT_COPY.states.pending.title}</AlertTitle>
+            <AlertDescription>{CHECKOUT_COPY.states.pending.body}</AlertDescription>
+          </Alert>
         ) : null}
-        {props.buyTxHash ? <TxLink label="Purchase" hash={props.buyTxHash} /> : null}
-        {props.mintedTokenId ? (
+        {!success ? (
+          <Button type="button" className="w-full" disabled={!props.payEnabled || props.payBusy} onClick={props.onPay}>
+            {props.payBusy ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {props.payPhase === "approving"
+                  ? CHECKOUT_UI.approvingUsdc
+                  : props.payPhase === "buying"
+                    ? CHECKOUT_UI.purchasingCollectible
+                    : CHECKOUT_UI.processing}
+              </>
+            ) : (
+              payButtonLabel(props.priceFormatted || "—", props.payEnabled)
+            )}
+          </Button>
+        ) : null}
+        {props.approveTxHash ? <TxLink label={CHECKOUT_UI.approveTxLabel} hash={props.approveTxHash} /> : null}
+        {props.buyTxHash ? <TxLink label={CHECKOUT_UI.purchaseTxLabel} hash={props.buyTxHash} /> : null}
+        {success ? (
           <Alert>
             <CheckCircle2 className="h-4 w-4" />
-            <AlertTitle>Purchase complete</AlertTitle>
+            <AlertTitle>{CHECKOUT_COPY.states.success.title}</AlertTitle>
             <AlertDescription className="space-y-2">
-              <div>Token ID: {props.mintedTokenId}</div>
-              {props.item?.type === SARAKT_DISPLAY_TYPES.landPlot ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link to={`${CHECKOUT_COPY.activateLandPath}?tokenId=${encodeURIComponent(props.mintedTokenId)}`}>
-                    {CHECKOUT_COPY.activateLandCta}
-                  </Link>
-                </Button>
-              ) : null}
+              <p>{CHECKOUT_COPY.states.success.body}</p>
+              <p>
+                {CHECKOUT_UI.tokenIdLabel} {props.mintedTokenId}
+              </p>
+              <CollectibleTraitsList traits={props.successTraits} />
+              <Button asChild variant="outline" size="sm">
+                <Link to={CHECKOUT_UI.myItemsPath}>{CHECKOUT_COPY.states.success.cta}</Link>
+              </Button>
             </AlertDescription>
           </Alert>
         ) : null}
         {props.payError ? (
           <Alert variant="destructive">
-            <AlertDescription>{props.payError}</AlertDescription>
+            <AlertTitle>{CHECKOUT_COPY.states.failed.title}</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>{props.payError || CHECKOUT_COPY.states.failed.body}</p>
+              <Button type="button" variant="outline" size="sm" onClick={props.onRetryPay}>
+                {CHECKOUT_COPY.states.failed.cta}
+              </Button>
+            </AlertDescription>
           </Alert>
         ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+function CollectibleTraitsList({
+  traits,
+  compact,
+}: {
+  traits?: NftMetadataAttribute[];
+  compact?: boolean;
+}) {
+  if (!traits?.length) return null;
+  return (
+    <div className={compact ? "pt-2 space-y-1" : "pt-2 space-y-1.5"}>
+      <div className="text-xs font-medium text-muted-foreground">{CHECKOUT_UI.traitsHeading}</div>
+      <ul className={`${compact ? "text-xs" : "text-sm"} space-y-0.5 text-muted-foreground`}>
+        {traits.map((trait) => (
+          <li key={`${trait.trait_type}:${String(trait.value)}`}>
+            {trait.trait_type}: {String(trait.value)}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

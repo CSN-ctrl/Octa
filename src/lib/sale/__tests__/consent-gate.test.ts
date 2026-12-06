@@ -2,32 +2,43 @@ import { describe, expect, it } from "vitest";
 import { canEnablePay, isCheckoutConsentComplete } from "@/lib/sale/consent-gate";
 
 describe("consent-gate", () => {
-  it("requires all three consent checkboxes", () => {
-    expect(
-      isCheckoutConsentComplete({ waiverExpress: true, waiverAck: true, termsAccepted: true }),
-    ).toBe(true);
-    expect(
-      isCheckoutConsentComplete({ waiverExpress: true, waiverAck: false, termsAccepted: true }),
-    ).toBe(false);
+  it("requires both Art. 16(m) waiver boxes", () => {
+    expect(isCheckoutConsentComplete({ waiverExpress: true, waiverAck: true })).toBe(true);
+    expect(isCheckoutConsentComplete({ waiverExpress: true, waiverAck: false })).toBe(false);
   });
 
-  it("keeps Pay disabled until consent is recorded on the server", () => {
+  it("keeps Pay disabled until consent is recorded and seller is ready", () => {
     expect(
       canEnablePay({
-        consentChecks: { waiverExpress: true, waiverAck: true, termsAccepted: true },
+        consentChecks: { waiverExpress: true, waiverAck: true },
         consentId: null,
-        selectedItemId: "felt-yurt",
+        selectedItemId: "felt_yurt",
         wrongNetwork: false,
         backingOk: true,
+        sellerReady: true,
+        buyerCountrySet: true,
       }),
     ).toBe(false);
     expect(
       canEnablePay({
-        consentChecks: { waiverExpress: true, waiverAck: true, termsAccepted: true },
+        consentChecks: { waiverExpress: true, waiverAck: true },
         consentId: "c_123",
-        selectedItemId: "felt-yurt",
+        selectedItemId: "felt_yurt",
         wrongNetwork: false,
         backingOk: true,
+        sellerReady: false,
+        buyerCountrySet: true,
+      }),
+    ).toBe(false);
+    expect(
+      canEnablePay({
+        consentChecks: { waiverExpress: true, waiverAck: true },
+        consentId: "c_123",
+        selectedItemId: "felt_yurt",
+        wrongNetwork: false,
+        backingOk: true,
+        sellerReady: true,
+        buyerCountrySet: true,
       }),
     ).toBe(true);
   });

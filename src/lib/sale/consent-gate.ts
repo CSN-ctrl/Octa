@@ -1,11 +1,10 @@
 export type CheckoutConsentChecks = {
   waiverExpress: boolean;
   waiverAck: boolean;
-  termsAccepted: boolean;
 };
 
 export function isCheckoutConsentComplete(checks: CheckoutConsentChecks): boolean {
-  return checks.waiverExpress && checks.waiverAck && checks.termsAccepted;
+  return checks.waiverExpress && checks.waiverAck;
 }
 
 export function canEnablePay(opts: {
@@ -14,7 +13,11 @@ export function canEnablePay(opts: {
   selectedItemId: string | null;
   wrongNetwork: boolean;
   backingOk: boolean;
+  sellerReady?: boolean;
+  buyerCountrySet?: boolean;
 }): boolean {
+  if (opts.sellerReady === false) return false;
+  if (opts.buyerCountrySet === false) return false;
   if (opts.wrongNetwork || !opts.selectedItemId || !opts.backingOk) return false;
   if (!isCheckoutConsentComplete(opts.consentChecks)) return false;
   return Boolean(opts.consentId);

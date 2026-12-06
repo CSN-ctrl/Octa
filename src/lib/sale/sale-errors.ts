@@ -4,23 +4,23 @@ import { SARAKT_TRIBAL_STAGE721_ABI } from "@/contracts/abi/saraktTribalStage721
 const saleIface = new ethers.Interface([...SARAKT_TRIBAL_STAGE721_ABI]);
 
 const CONTRACT_ERROR_MESSAGES: Record<string, string> = {
-  WalletLimitExceeded: "This wallet already holds the maximum number of items of this type (3 per type).",
+  WalletLimitExceeded: "This wallet already holds the maximum number of collectibles of this type (3 per type).",
   SalesInactive: "Primary sale is not active right now. Please try again later.",
   WaveClosed: "This wave is closed for this item type.",
   WaveWindow: "This wave is not open at the current time.",
   WaveCapExceeded: "This wave has reached its cap for this item type.",
-  TypeCapExceeded: "This item type has sold out on-chain.",
+  TypeCapExceeded: "This collectible type has sold out on-chain.",
   SubTypeCapExceeded: "This variant has sold out.",
   SubTypeInactive: "This variant is not available for sale.",
   SerialOutOfSubTypeRange: "The suggested item number is not valid for this variant. Refresh and try again.",
   AlreadyMinted: "Someone else just bought this item number. Refreshing the catalog…",
   InvalidUsdcAmount: "The USDC amount does not match the current price. Refresh and try again.",
-  PrerequisiteLand: "You need a plot title in this wallet before buying this item.",
-  InvalidBackingPlots: "The selected backing plot title is not valid for this purchase.",
-  AreaCapExceeded: "Area limit exceeded for this plot title.",
-  AreaExtensionTooSmall: "Area extension is below the minimum step.",
-  ExtendAreaNotOwner: "Only the plot title holder can extend area.",
-  NotLandPlot: "The selected token is not a plot title.",
+  PrerequisiteLand: "You need a Land Plot collectible in this wallet before minting this collectible.",
+  InvalidBackingPlots: "The selected Land Plot collectible is not valid for this mint.",
+  AreaCapExceeded: "This action is not available for Wave 1 checkout.",
+  AreaExtensionTooSmall: "This action is not available for Wave 1 checkout.",
+  ExtendAreaNotOwner: "This action is not available for Wave 1 checkout.",
+  NotLandPlot: "The selected token is not a Land Plot collectible.",
 };
 
 export function friendlySaleContractErrorName(name: string): string {

@@ -2,13 +2,8 @@ import { OnboardingApiError, onboardingFetch } from "@/lib/onboarding-api-reques
 import type { PlotNftEnvConfig } from "@/lib/sale/plot-nft-env";
 import { parsePlotNftAddress, parsePlotNftChainId } from "@/lib/sale/plot-nft-env";
 
-/** Mirrors `displayTypeForKind` in shared sarakt-tribal-token-catalog.json (PR #29). */
-export const SARAKT_DISPLAY_TYPES = {
-  landPlot: "Land Plot",
-  permitCharter: "Permit/Charter",
-  building: "Building",
-  seatOfPower: "Seat of Power",
-} as const;
+export { SARAKT_DISPLAY_TYPES } from "@/lib/sale/sarakt-display-types";
+import { SARAKT_DISPLAY_TYPES } from "@/lib/sale/sarakt-display-types";
 
 /** Raw GET /api/sale/items payload (PR #29 @ 609ca76). */
 export type SaleItemsApiResponse = {
@@ -18,16 +13,8 @@ export type SaleItemsApiResponse = {
   items: SaleCatalogItem[];
 };
 
-export type SaleCatalogItem = {
-  type: string;
-  subTypeId: number;
-  key: string;
-  name: string;
-  priceUsdc: string;
-  remaining: number;
-  waveOpen: boolean;
-  suggestedTokenId: string | null;
-};
+export type { SaleCatalogItem } from "@/lib/sale/sale-types";
+import type { SaleCatalogItem } from "@/lib/sale/sale-types";
 
 export type SaleCatalogLoaded = {
   config: PlotNftEnvConfig;
@@ -48,7 +35,6 @@ export type MineTokenItem = {
   tokenId: string;
   type: string;
   subType: string | null;
-  areaM2?: number;
   active?: boolean;
 };
 
@@ -136,17 +122,7 @@ export function saleApiErrorMessage(err: unknown): string {
   return body?.message ?? code ?? `Request failed (${err.status})`;
 }
 
-export function plotTypeFromSaleItem(item: SaleCatalogItem): number {
-  if (item.key === "land" || item.type === SARAKT_DISPLAY_TYPES.landPlot) return 0;
-  if (item.type === SARAKT_DISPLAY_TYPES.permitCharter) return 1;
-  if (item.type === SARAKT_DISPLAY_TYPES.building) return 2;
-  if (item.type === SARAKT_DISPLAY_TYPES.seatOfPower) return 3;
-  return 0;
-}
-
-export function itemNeedsBackingPlot(item: SaleCatalogItem): boolean {
-  return item.type === SARAKT_DISPLAY_TYPES.building;
-}
+export { plotTypeFromSaleItem, itemNeedsBackingPlot, isSeatOfPowerItem } from "@/lib/sale/plot-type";
 
 export function isSaleItemSelectable(item: SaleCatalogItem): boolean {
   return item.waveOpen && item.remaining > 0 && item.suggestedTokenId != null;

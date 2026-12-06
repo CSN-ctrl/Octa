@@ -12,7 +12,7 @@ const iface = new ethers.Interface([...SARAKT_TRIBAL_STAGE721_ABI]);
 describe("sale-errors", () => {
   it("maps known custom error names to friendly copy", () => {
     expect(friendlySaleContractErrorName("WalletLimitExceeded")).toMatch(/maximum/);
-    expect(friendlySaleContractErrorName("PrerequisiteLand")).toMatch(/plot title/);
+    expect(friendlySaleContractErrorName("PrerequisiteLand")).toMatch(/Land Plot collectible/);
   });
 
   it("decodes custom revert data", () => {
