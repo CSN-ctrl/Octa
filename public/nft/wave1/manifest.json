@@ -22,7 +22,7 @@
   "copy": {
     "collectionName": "Sarakt Tribal Stage Titles",
     "collectionDescription":
-      "Collectible title tokens for the fictional Sarakt universe, issued by Octa Investment Group. Tribal Stage mints on Base in USDC per collection terms. Not a financial product.",
+      "Collectible title tokens for the fictional Sarakt universe, issued by Octa Investment Group. USDC checkout on Base purchases the collectible only; after required platform tasks, holders may activate a free Sarakt platform plot, permit, or building. Not a financial product.",
     "externalUrlBase": "https://www.sarakt.com/tokens"
   }
 }

@@ -1,12 +1,16 @@
 import { calculatePlotCoordinates, getPlotZoneType } from "./plot-geometry";
 import {
+  ACTIVATION_REWARD_TRAIT_TYPE,
+  ACTIVATION_REWARD_TRAIT_VALUE,
+  COLLECTIBLE_FOOTER,
+} from "./sarakt-collectible-copy";
+import {
   governanceCopyFromManifest,
   resolveManifestImageUrl,
   resolveTokenImageForKind,
   wave1MarketingCopy,
 } from "./sarakt-nft-images";
 import {
-  DEFAULT_LAND_AREA_M2,
   descriptionForKind,
   displayTypeForKind,
   isWave1OpenKind,
@@ -23,7 +27,6 @@ export type PlotRow = {
   coord_y?: number | string | null;
   zone_type?: string | null;
   display_label?: string | null;
-  area_m2?: number | string | null;
 };
 
 export type NftTokenRow = {
@@ -40,7 +43,7 @@ export type PermitState = {
 const DEFAULT_PLANET = "Sarakt Prime";
 
 const LAND_PERMIT_RULES =
-  "Residential and other permits follow platform terms. An approved permit on this plot applies to the current verified title holder after activation. Permits do not convey income or financial rights.";
+  "Platform permits on Sarakt follow separate terms. Approved permits attach to the verified account holder after activation. Permits do not convey income or financial rights.";
 
 function tokenExternalUrl(tokenId: number): string {
   const base = process.env.SARAKT_NFT_EXTERNAL_URL_BASE?.trim() || wave1MarketingCopy().externalUrlBase;
@@ -62,6 +65,10 @@ function resolveSubtypeLabel(
   if (!subtypeKey) return null;
   const defs = subtypeDefsForKind(kind);
   return defs.find((d) => d.subtypeKey === subtypeKey)?.displayLabel ?? null;
+}
+
+function descriptionForCollectible(kind: SaraktTokenKind): string {
+  return `${descriptionForKind(kind)} ${COLLECTIBLE_FOOTER} ${ACTIVATION_REWARD_TRAIT_VALUE}`;
 }
 
 export function buildLandPermitState(hasApproved: boolean): PermitState {
@@ -89,9 +96,10 @@ export function buildTokenMetadata(
   const nameSuffix = subLabel ?? typeLabel;
 
   const attributes: { trait_type: string; value: string | number }[] = [
-    { trait_type: "Type", value: typeLabel },
+    { trait_type: "Collectible type", value: typeLabel },
     { trait_type: "Stage", value: SARAKT_TRIBAL_STAGE },
     { trait_type: "Issuer", value: SARAKT_ISSUER },
+    { trait_type: ACTIVATION_REWARD_TRAIT_TYPE, value: ACTIVATION_REWARD_TRAIT_VALUE },
   ];
 
   if (subLabel) {
@@ -100,53 +108,46 @@ export function buildTokenMetadata(
 
   const image = resolveTokenImageForKind(kind, subtypeKey, opts.siteOrigin);
   const external_url = tokenExternalUrl(tokenId);
+  const description = descriptionForCollectible(kind);
 
   if (kind === "land_plot") {
     const plotId = tokenId;
     attributes.push(
-      { trait_type: "Plot Number", value: plotId },
+      { trait_type: "Collectible serial", value: plotId },
       { trait_type: "Planet", value: DEFAULT_PLANET },
       {
-        trait_type: "Zone",
+        trait_type: "Zone (fiction)",
         value: opts.plot?.zone_type?.toString() || getPlotZoneType(plotId),
       },
-      { trait_type: "Coordinates", value: formatCoordinates(plotId, opts.plot ?? undefined) },
-      {
-        trait_type: "Area (m²)",
-        value: Number(opts.plot?.area_m2 ?? DEFAULT_LAND_AREA_M2),
-      },
+      { trait_type: "Map coordinates (fiction)", value: formatCoordinates(plotId, opts.plot ?? undefined) },
     );
     if (opts.permitState) {
       attributes.push({
-        trait_type: "Permit Rules",
-        value: opts.permitState.permitRulesText,
-      });
-      attributes.push({
-        trait_type: "Approved Residential Permit",
-        value: opts.permitState.hasApprovedResidential ? "yes" : "no",
+        trait_type: "Platform permit status",
+        value: opts.permitState.hasApprovedResidential ? "approved residential" : "none",
       });
     }
     return {
-      name: `Sarakt Plot #${plotId}`,
-      description: descriptionForKind(kind),
+      name: `Sarakt Collectible — Plot #${plotId}`,
+      description,
       image,
       external_url,
       attributes,
     };
   }
 
-  attributes.push({ trait_type: "Token Number", value: tokenId });
+  attributes.push({ trait_type: "Collectible serial", value: tokenId });
 
   if (kind === "building") {
     attributes.push({
-      trait_type: "Prerequisite",
-      value: "Requires at least one Land Plot title in the same wallet",
+      trait_type: "Collectible note",
+      value: "Building collectible; activate on Sarakt after holding the required collectibles per platform terms",
     });
   }
 
   return {
-    name: `Sarakt ${nameSuffix} #${tokenId}`,
-    description: descriptionForKind(kind),
+    name: `Sarakt Collectible — ${nameSuffix} #${tokenId}`,
+    description,
     image,
     external_url,
     attributes,
@@ -156,9 +157,10 @@ export function buildTokenMetadata(
 export function buildContractMetadata(siteOrigin?: string) {
   const copy = wave1MarketingCopy();
   const feeRecipient = process.env.PLOT_NFT_ROYALTY_RECIPIENT?.trim();
+  const description = `${copy.collectionDescription} ${COLLECTIBLE_FOOTER}`;
   return {
     name: copy.collectionName,
-    description: copy.collectionDescription,
+    description,
     image: resolveManifestImageUrl("collection.logo", siteOrigin),
     banner_image: resolveManifestImageUrl("collection.banner", siteOrigin),
     featured_image: resolveManifestImageUrl("collection.featured", siteOrigin),
@@ -173,13 +175,19 @@ export function allGovernanceCopyStrings(): string[] {
     descriptionForKind("land_plot"),
     descriptionForKind("permit_charter"),
     descriptionForKind("building"),
+    COLLECTIBLE_FOOTER,
+    ACTIVATION_REWARD_TRAIT_VALUE,
     LAND_PERMIT_RULES,
     buildContractMetadata().description,
     ...governanceCopyFromManifest(),
     buildTokenMetadata(1, {
-      plot: { id: 1, area_m2: 500 },
+      plot: { id: 1 },
       permitState: buildLandPermitState(false),
     })?.description ?? "",
+    buildTokenMetadata(1, {
+      plot: { id: 1 },
+      permitState: buildLandPermitState(false),
+    })?.attributes.map((a) => `${a.trait_type}:${a.value}`).join(" ") ?? "",
     buildTokenMetadata(1_000_001, {
       nftToken: { token_id: 1_000_001, kind: "permit_charter", subtype_key: "freedman_seal" },
     })?.description ?? "",

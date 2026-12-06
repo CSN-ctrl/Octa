@@ -33,19 +33,19 @@
       "kind": "land_plot",
       "displayType": "Land Plot",
       "description":
-        "Plot title in the fictional Sarakt universe (minimum 500 m²), issued by Octa Investment Group. Optional activation may reserve a map spot and citizenship per platform terms. Not a financial product."
+        "Land-plot collectible for the fictional Sarakt Tribal Stage, issued by Octa Investment Group. Usable on the Sarakt platform only after separate activation steps. Not a financial product."
     },
     {
       "kind": "permit_charter",
       "displayType": "Permit/Charter",
       "description":
-        "Permit or charter title for the Sarakt Tribal Stage, issued by Octa Investment Group. Platform use per separate terms."
+        "Permit or charter collectible for the Sarakt Tribal Stage, issued by Octa Investment Group. Platform use per separate terms after activation."
     },
     {
       "kind": "building",
       "displayType": "Building",
       "description":
-        "Building title for the Sarakt Tribal Stage, issued by Octa Investment Group. Requires at least one Land Plot title held by the same wallet."
+        "Building collectible for the Sarakt Tribal Stage, issued by Octa Investment Group. Platform activation may require other collectibles held in the same wallet per separate terms."
     },
     {
       "kind": "seat_of_power",
