@@ -60,6 +60,12 @@ import {
   type NftMetadataAttribute,
   type NftTokenMetadata,
 } from "@/lib/sale/token-metadata";
+import { filterLandPlotIdsOwnedByWallet } from "@/lib/sale/backing-plots";
+import {
+  linkWalletWithSigner,
+  probeWalletLinkApiAvailable,
+  walletLinkErrorMessage,
+} from "@/lib/wallet-link";
 import { resolveWalletOrRpcError } from "@/lib/sale/sale-errors";
 import {
   isCheckoutNotYetOnSale,
@@ -109,7 +115,11 @@ export default function Checkout() {
   const [consentId, setConsentId] = useState<string | null>(null);
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
-  const [walletLinkNeeded, setWalletLinkNeeded] = useState(false);
+  const [walletLinked, setWalletLinked] = useState(false);
+  const [walletLinkApiAvailable, setWalletLinkApiAvailable] = useState<boolean | null>(null);
+  const [walletLinkBusy, setWalletLinkBusy] = useState(false);
+  const [walletLinkError, setWalletLinkError] = useState<string | null>(null);
+  const [walletVerifyHighlight, setWalletVerifyHighlight] = useState(false);
   const [landTokenIds, setLandTokenIds] = useState<string[]>([]);
   const [landLoading, setLandLoading] = useState(false);
   const [backingPlotId, setBackingPlotId] = useState<string>("");
@@ -148,6 +158,8 @@ export default function Checkout() {
     backingOk,
     sellerReady,
     buyerCountrySet: buyerCountry.length > 0,
+    walletVerificationAvailable: walletLinkApiAvailable !== false,
+    walletLinked,
   });
 
   const priceFormatted = selectedItem ? formatUsdc6(selectedItem.priceUsdc) : "";
@@ -216,6 +228,20 @@ export default function Checkout() {
   }, [provider, address, isConnected]);
 
   useEffect(() => {
+    if (!sessionReady || !address || !chainConfig) {
+      setWalletLinkApiAvailable(null);
+      return;
+    }
+    let cancelled = false;
+    void probeWalletLinkApiAvailable(address, chainConfig.chainId).then((ok) => {
+      if (!cancelled) setWalletLinkApiAvailable(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionReady, address, chainConfig]);
+
+  useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setSessionReady(Boolean(session?.access_token));
     });
@@ -228,11 +254,20 @@ export default function Checkout() {
   useEffect(() => {
     setConsentId(null);
     setConsentError(null);
-    setWalletLinkNeeded(false);
-  }, [consentChecks.waiverExpress, consentChecks.waiverAck, address]);
+    setWalletLinked(false);
+    setWalletLinkError(null);
+    setWalletVerifyHighlight(false);
+  }, [consentChecks.waiverExpress, consentChecks.waiverAck, address, chainConfig?.chainId]);
 
   useEffect(() => {
-    if (!sessionReady || !selectedItem || !itemNeedsBackingPlot(selectedItem)) {
+    if (
+      !sessionReady ||
+      !selectedItem ||
+      !itemNeedsBackingPlot(selectedItem) ||
+      !address ||
+      !chainConfig ||
+      !isConnected
+    ) {
       setLandTokenIds([]);
       setBackingPlotId("");
       return;
@@ -240,11 +275,18 @@ export default function Checkout() {
     let cancelled = false;
     setLandLoading(true);
     fetchMyTokens()
-      .then((rows) => {
+      .then(async (rows) => {
         if (cancelled) return;
-        const land = rows.filter(isLandPlotMineItem).map((t) => t.tokenId);
-        setLandTokenIds(land);
-        setBackingPlotId(land[0] ?? "");
+        const landCandidates = rows.filter(isLandPlotMineItem).map((t) => t.tokenId);
+        const owned = await filterLandPlotIdsOwnedByWallet(
+          landCandidates,
+          chainConfig,
+          address,
+          provider,
+        );
+        if (cancelled) return;
+        setLandTokenIds(owned);
+        setBackingPlotId((prev) => (owned.includes(prev) ? prev : owned[0] ?? ""));
       })
       .catch(() => {
         if (!cancelled) {
@@ -258,7 +300,7 @@ export default function Checkout() {
     return () => {
       cancelled = true;
     };
-  }, [sessionReady, selectedItem]);
+  }, [sessionReady, selectedItem, address, chainConfig, provider, isConnected]);
 
   const handleSwitchNetwork = async () => {
     const p = resolveWalletProvider(provider);
@@ -267,11 +309,36 @@ export default function Checkout() {
     setChainId(id);
   };
 
+  const verifyWalletLink = async () => {
+    if (!address || !signer || !chainConfig || walletLinkApiAvailable === false) return;
+    setWalletLinkBusy(true);
+    setWalletLinkError(null);
+    setWalletVerifyHighlight(false);
+    try {
+      await linkWalletWithSigner({
+        address,
+        chainId: chainConfig.chainId,
+        signMessage: (message) => signer.signMessage(message),
+      });
+      setWalletLinked(true);
+    } catch (err) {
+      setWalletLinkError(walletLinkErrorMessage(err));
+    } finally {
+      setWalletLinkBusy(false);
+    }
+  };
+
   const submitConsent = async () => {
-    if (!address || !isCheckoutConsentComplete(consentChecks)) return;
+    if (
+      !address ||
+      !walletLinked ||
+      !isCheckoutConsentComplete(consentChecks) ||
+      walletLinkApiAvailable === false
+    ) {
+      return;
+    }
     setConsentBusy(true);
     setConsentError(null);
-    setWalletLinkNeeded(false);
     try {
       const res = await postSaleConsent({
         address,
@@ -281,7 +348,8 @@ export default function Checkout() {
       setConsentId(res.consentId);
     } catch (err) {
       if (err instanceof SaleAddressNotLinkedError) {
-        setWalletLinkNeeded(true);
+        setWalletLinked(false);
+        setWalletVerifyHighlight(true);
         setConsentError(null);
       } else {
         setConsentError(saleApiErrorMessage(err));
@@ -322,6 +390,19 @@ export default function Checkout() {
         price,
       );
       if (approveHash) setApproveTxHash(approveHash);
+
+      if (itemNeedsBackingPlot(selectedItem) && backingPlotId) {
+        const owned = await filterLandPlotIdsOwnedByWallet(
+          [backingPlotId],
+          chainConfig,
+          address,
+          provider,
+        );
+        if (owned.length === 0) {
+          setPayError(CHECKOUT_UI.backingEmpty);
+          return;
+        }
+      }
 
       const backing = itemNeedsBackingPlot(selectedItem) ? [BigInt(backingPlotId)] : [];
 
@@ -438,17 +519,33 @@ export default function Checkout() {
               onChange={setBackingPlotId}
             />
           ) : null}
+          {sessionReady && isConnected && !wrongNetwork ? (
+            <WalletVerifyStep
+              apiAvailable={walletLinkApiAvailable}
+              linked={walletLinked}
+              busy={walletLinkBusy}
+              error={walletLinkError}
+              highlight={walletVerifyHighlight}
+              disabled={!address || !chainConfig}
+              onVerify={() => void verifyWalletLink()}
+            />
+          ) : null}
           <ConsentStep
             checks={consentChecks}
             onChange={setConsentChecks}
             consentId={consentId}
             consentError={consentError}
-            walletLinkNeeded={walletLinkNeeded}
             consentBusy={consentBusy}
             buyerCountry={buyerCountry}
             onBuyerCountryChange={setBuyerCountry}
             onSubmit={submitConsent}
-            disabled={!sessionReady || !isConnected || Boolean(wrongNetwork)}
+            disabled={
+              !sessionReady ||
+              !isConnected ||
+              Boolean(wrongNetwork) ||
+              !walletLinked ||
+              walletLinkApiAvailable === false
+            }
           />
         </div>
         <PaySummary
@@ -717,11 +814,64 @@ function BackingStep(props: {
   );
 }
 
+function WalletVerifyStep(props: {
+  apiAvailable: boolean | null;
+  linked: boolean;
+  busy: boolean;
+  error: string | null;
+  highlight: boolean;
+  disabled: boolean;
+  onVerify: () => void;
+}) {
+  return (
+    <Card className={props.highlight ? "ring-2 ring-destructive" : undefined}>
+      <CardHeader>
+        <CardTitle>{CHECKOUT_UI.walletVerifyStepTitle}</CardTitle>
+        <CardDescription>{CHECKOUT_UI.walletLinkBody}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {props.apiAvailable === false ? (
+          <Alert variant="destructive">
+            <AlertDescription>{CHECKOUT_UI.walletVerificationUnavailable}</AlertDescription>
+          </Alert>
+        ) : null}
+        {props.linked ? (
+          <p className="text-sm text-green-600 dark:text-green-400 flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4" /> {CHECKOUT_UI.walletLinkSuccess}
+          </p>
+        ) : (
+          <>
+            {props.error ? (
+              <Alert variant="destructive">
+                <AlertDescription>{props.error}</AlertDescription>
+              </Alert>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={props.disabled || props.busy || props.apiAvailable === false}
+              onClick={props.onVerify}
+            >
+              {props.busy ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {CHECKOUT_UI.walletLinkBusy}
+                </>
+              ) : (
+                CHECKOUT_UI.walletLinkCta
+              )}
+            </Button>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function ConsentStep(props: {
   checks: CheckoutConsentChecks;
   consentId: string | null;
   consentError: string | null;
-  walletLinkNeeded: boolean;
   consentBusy: boolean;
   disabled: boolean;
   buyerCountry: string;
@@ -780,17 +930,6 @@ function ConsentStep(props: {
           </Label>
         </div>
         <p className="text-xs text-muted-foreground">{CHECKOUT_COPY.pay.disabledHelper}</p>
-        {props.walletLinkNeeded ? (
-          <Alert variant="destructive">
-            <AlertTitle>{CHECKOUT_UI.walletLinkTitle}</AlertTitle>
-            <AlertDescription className="space-y-3">
-              <p>{CHECKOUT_UI.walletLinkBody}</p>
-              <Button asChild variant="outline" size="sm">
-                <Link to={CHECKOUT_UI.activatePath}>{CHECKOUT_UI.walletLinkCta}</Link>
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : null}
         {props.consentError ? (
           <Alert variant="destructive">
             <AlertDescription>{props.consentError}</AlertDescription>

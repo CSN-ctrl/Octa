@@ -1,5 +1,3 @@
-import { BASE_SEPOLIA_CHAIN_ID } from "@/lib/wallet/base-sepolia";
-
 export type PlotNftEnvConfig = {
   chainId: number;
   contract: `0x${string}`;
@@ -8,7 +6,8 @@ export type PlotNftEnvConfig = {
 
 /** Optional client hints when `/api/sale/items` is temporarily unreachable (no USDC fallback). */
 export type PlotNftEnvHints = {
-  chainId: number;
+  /** `null` when unset or disallowed (e.g. Base mainnet 8453). Never default to a chain. */
+  chainId: number | null;
   contract: `0x${string}` | "";
 };
 
@@ -30,7 +29,7 @@ export function readPlotNftEnvHintsFromVite(): PlotNftEnvHints {
   const chainId = parsePlotNftChainId(import.meta.env.VITE_PLOT_NFT_CHAIN_ID as string | undefined);
   const contract = parsePlotNftAddress(import.meta.env.VITE_PLOT_NFT_CONTRACT_ADDRESS as string | undefined);
   return {
-    chainId: chainId ?? BASE_SEPOLIA_CHAIN_ID,
+    chainId,
     contract,
   };
 }

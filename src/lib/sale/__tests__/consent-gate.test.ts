@@ -42,4 +42,34 @@ describe("consent-gate", () => {
       }),
     ).toBe(true);
   });
+
+  it("blocks pay when wallet is not linked", () => {
+    expect(
+      canEnablePay({
+        consentChecks: { waiverExpress: true, waiverAck: true },
+        consentId: "c_123",
+        selectedItemId: "felt_yurt",
+        wrongNetwork: false,
+        backingOk: true,
+        sellerReady: true,
+        buyerCountrySet: true,
+        walletLinked: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("blocks pay when wallet verification API is unavailable", () => {
+    expect(
+      canEnablePay({
+        consentChecks: { waiverExpress: true, waiverAck: true },
+        consentId: "c_123",
+        selectedItemId: "felt_yurt",
+        wrongNetwork: false,
+        backingOk: true,
+        sellerReady: true,
+        buyerCountrySet: true,
+        walletVerificationAvailable: false,
+      }),
+    ).toBe(false);
+  });
 });

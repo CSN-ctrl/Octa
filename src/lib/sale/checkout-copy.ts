@@ -231,15 +231,19 @@ export const CHECKOUT_UI = {
   consentSubmit: "Confirm consent",
   backingTitle: "Land Plot collectible required",
   backingBody:
-    "Minting this building collectible requires a Land Plot collectible in your wallet (on-chain rule). Select a token id below.",
+    "Minting this building collectible requires a Land Plot collectible owned by your connected wallet (on-chain rule). Select a token id below.",
   backingEmpty:
-    "No Land Plot collectibles found for your linked wallets. Mint or transfer a Land Plot collectible first.",
+    "No Land Plot collectibles in your connected wallet are available as backing. Transfer a Land Plot collectible to this wallet, or connect the wallet that holds one.",
   backingTokenLabel: "Land Plot collectible #",
+  walletVerifyStepTitle: "Verify your wallet",
   walletLinkTitle: "Verify your wallet",
   walletLinkBody:
-    "Checkout consent is recorded only for wallets verified on your Sarakt account. Connect this wallet, sign in, then complete wallet sign-in on the activation page.",
-  walletLinkCta: "Open collectible activation",
-  activatePath: "/plots/activate",
+    "Checkout consent is recorded only for wallets verified on your Sarakt account. Sign a short message with your connected wallet to link it—no plot purchase or activation required.",
+  walletLinkCta: "Verify this wallet",
+  walletLinkBusy: "Waiting for wallet signature…",
+  walletLinkSuccess: "Wallet verified for your account",
+  walletVerificationUnavailable:
+    "Wallet verification isn't available yet. Pay stays disabled until the wallet-link API is deployed.",
   myItemsPath: "/plots/mine",
   connectedWalletPrefix: "Connected:",
   signedInLabel: "Signed in to Sarakt",

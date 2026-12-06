@@ -15,7 +15,13 @@ export function canEnablePay(opts: {
   backingOk: boolean;
   sellerReady?: boolean;
   buyerCountrySet?: boolean;
+  /** When false, wallet link API is missing — consent cannot be recorded. */
+  walletVerificationAvailable?: boolean;
+  /** Connected wallet must be linked before consent / pay. */
+  walletLinked?: boolean;
 }): boolean {
+  if (opts.walletVerificationAvailable === false) return false;
+  if (opts.walletLinked === false) return false;
   if (opts.sellerReady === false) return false;
   if (opts.buyerCountrySet === false) return false;
   if (opts.wrongNetwork || !opts.selectedItemId || !opts.backingOk) return false;

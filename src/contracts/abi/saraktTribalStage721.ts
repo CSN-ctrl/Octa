@@ -21,5 +21,12 @@ export const SARAKT_TRIBAL_STAGE721_ABI = [
   "error NotLandPlot()",
   "error AreaCapExceeded()",
   "error AreaExtensionTooSmall()",
+  "error AreaExtensionStepInvalid()",
   "error ExtendAreaNotOwner()",
+  "error UsdcNotConfigured()",
+  "error TreasuryNotSet()",
+  "error ValidatorBlocked()",
+  "error EnforcedPause()",
+  "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
+  "error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)",
 ] as const;

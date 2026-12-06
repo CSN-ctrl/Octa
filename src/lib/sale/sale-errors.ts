@@ -20,7 +20,14 @@ const CONTRACT_ERROR_MESSAGES: Record<string, string> = {
   AreaCapExceeded: "This action is not available for Wave 1 checkout.",
   AreaExtensionTooSmall: "This action is not available for Wave 1 checkout.",
   ExtendAreaNotOwner: "This action is not available for Wave 1 checkout.",
+  AreaExtensionStepInvalid: "This action is not available for Wave 1 checkout.",
   NotLandPlot: "The selected token is not a Land Plot collectible.",
+  UsdcNotConfigured: "Sale not available yet. USDC is not configured on the contract.",
+  TreasuryNotSet: "Sale not available yet. Treasury routing is not configured on the contract.",
+  ValidatorBlocked: "This transfer or purchase is blocked by the collection transfer policy.",
+  EnforcedPause: "Primary sale is paused on the contract. Please try again later.",
+  ERC20InsufficientBalance: "Insufficient USDC in your wallet for this purchase.",
+  ERC20InsufficientAllowance: "USDC allowance is too low. Approve USDC in your wallet and try again.",
 };
 
 export function friendlySaleContractErrorName(name: string): string {

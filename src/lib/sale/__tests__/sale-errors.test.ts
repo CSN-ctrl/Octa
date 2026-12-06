@@ -20,6 +20,17 @@ describe("sale-errors", () => {
     expect(decodeSaleContractRevert(data)).toMatch(/not active/i);
   });
 
+  it("decodes EnforcedPause and ERC20 allowance errors", () => {
+    const pause = iface.encodeErrorResult("EnforcedPause", []);
+    expect(decodeSaleContractRevert(pause)).toMatch(/paused/i);
+    const allowance = iface.encodeErrorResult("ERC20InsufficientAllowance", [
+      "0x0000000000000000000000000000000000000001",
+      0n,
+      1n,
+    ]);
+    expect(decodeSaleContractRevert(allowance)).toMatch(/allowance/i);
+  });
+
   it("detects AlreadyMinted from revert data", () => {
     const data = iface.encodeErrorResult("AlreadyMinted", []);
     expect(isAlreadyMintedError({ data })).toBe(true);
