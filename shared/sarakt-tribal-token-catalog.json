@@ -18,7 +18,10 @@
     "seat_of_power": 0
   },
   "wave1": {
-    "seatOfPowerOpen": false
+    "seatOfPowerOpen": false,
+    "perWalletLimitPerType": 3,
+    "saleCapsSource": "on-chain",
+    "saleTargetRef": "shared/sarakt-tribal-wave1-sale-target.json"
   },
   "landSerialMax": 999999,
   "prerequisites": {
