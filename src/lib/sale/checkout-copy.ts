@@ -346,7 +346,7 @@ export const CHECKOUT_UI = {
 export const PRICE_TOKEN = "{price}" as const;
 
 export function fillPriceTemplate(template: string, priceFormatted: string): string {
-  return template.replaceAll(PRICE_TOKEN, priceFormatted);
+  return template.split(PRICE_TOKEN).join(priceFormatted);
 }
 
 export function payButtonLabel(priceFormatted: string, enabled: boolean): string {
