@@ -11,7 +11,6 @@ import { useChainLand } from "@/hooks/useChainLand";
 import { useTreasury } from "@/hooks/useTreasury";
 import { useGameBalance } from "@/hooks/useGameBalance";
 import { isOnChainLandMode } from "@/lib/chain-land-holdings";
-import { getPlotPriceInXBGL } from "@/lib/exchange-rates";
 import { GAME_CURRENCY_SYMBOL } from "@/lib/game-currency";
 import { usePortfolio } from "@/hooks/usePortfolio";
 import { useWallet } from "@/contexts/WalletContext";
@@ -20,6 +19,9 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useDigitalID } from "@/hooks/useDigitalID";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+
+const PURCHASE_CONFIRMED_TOAST =
+  "Purchase confirmed. Your item will appear in your wallet once the transaction confirms.";
 
 export default function QuickActionsPage() {
   const { address, signer } = useWallet();
@@ -165,13 +167,8 @@ export default function QuickActionsPage() {
                           const txHash = await buyPlotWithXbgl(id);
                           await refreshBalance();
                           if (txHash) {
-                            const priceWei =
-                              phase1PriceWei > 0n
-                                ? phase1PriceWei
-                                : ethers.parseEther(getPlotPriceInXBGL().toString());
-                            navigate(
-                              `/purchase-confirmation?plotId=${id}&txHash=${txHash}&price=${priceWei.toString()}&currency=${GAME_CURRENCY_SYMBOL}`,
-                            );
+                            toast.success(PURCHASE_CONFIRMED_TOAST);
+                            navigate("/plots/mine");
                           }
                           return;
                         }
@@ -232,9 +229,8 @@ export default function QuickActionsPage() {
                             toast.warning("Purchase successful, but failed to add to portfolio");
                           }
                           
-                          // Navigate to confirmation page
-                          const priceStr = typeof price === 'bigint' ? price.toString() : String(price);
-                          navigate(`/purchase-confirmation?plotId=${id}&txHash=${txHash}&price=${priceStr}&currency=AVAX`);
+                          toast.success(PURCHASE_CONFIRMED_TOAST);
+                          navigate("/plots/mine");
                         }
                       } catch (error: any) {
                         console.error("Purchase error:", error);
@@ -329,9 +325,8 @@ export default function QuickActionsPage() {
                             toast.warning("Purchase successful, but failed to add to portfolio");
                           }
                           
-                          // Navigate to confirmation page
-                          const priceStr = typeof price === 'bigint' ? price.toString() : String(price);
-                          navigate(`/purchase-confirmation?plotId=${id}&txHash=${txHash}&price=${priceStr}&currency=USDC`);
+                          toast.success(PURCHASE_CONFIRMED_TOAST);
+                          navigate("/plots/mine");
                         }
                       } catch (error: any) {
                         console.error("Purchase error:", error);

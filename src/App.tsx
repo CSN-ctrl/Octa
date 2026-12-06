@@ -22,6 +22,7 @@ import { initSupabaseAuthRecovery, isStaleSupabaseRefreshError } from "@/lib/sup
 import { getAppOrigin } from "@/lib/app-origin";
 import { isTestRoutesEnabled } from "@/env";
 import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
+import { CHECKOUT_UI } from "@/lib/sale/checkout-copy";
 
 // Lazy load all pages for code splitting
 const UnifiedUniverse = lazy(() => import("./pages/UnifiedUniverse"));
@@ -38,7 +39,6 @@ const NanofiberResearch = lazy(() => import("./pages/NanofiberResearch"));
 const DigitalID = lazy(() => import("./pages/DigitalID"));
 const QuickActions = lazy(() => import("./pages/QuickActions"));
 const LandTest = lazy(() => import("./pages/LandTest"));
-const PurchaseConfirmation = lazy(() => import("./pages/PurchaseConfirmation"));
 const Lore = lazy(() => import("./pages/Lore"));
 const EmailVerified = lazy(() => import("./pages/EmailVerified"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -78,6 +78,7 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const ApplyForPermit = lazy(() => import("./pages/ApplyForPermit"));
 const ExpatPath = lazy(() => import("./pages/ExpatPath"));
 const RunANodeApprove = lazy(() => import("./pages/RunANodeApprove"));
+const Checkout = lazy(() => import("./pages/Checkout"));
 
 // Configure React Query with optimized defaults
 const queryClient = new QueryClient({
@@ -208,6 +209,12 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     canonicalPath: "/run-a-node/approve",
     indexable: false,
   },
+  "/checkout": {
+    title: CHECKOUT_UI.seoTitle,
+    description: CHECKOUT_UI.seoDescription,
+    canonicalPath: "/checkout",
+    indexable: false,
+  },
   "/login": {
     title: "Login - Chaos Star Universe",
     description: "Sign in to access your Chaos Star Universe account.",
@@ -254,12 +261,6 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     title: "Quick Actions - Chaos Star Universe",
     description: "Perform fast account actions across Chaos Star workflows.",
     canonicalPath: "/quick-actions",
-    indexable: false,
-  },
-  "/purchase-confirmation": {
-    title: "Purchase Confirmation - Chaos Star Universe",
-    description: "Review your latest purchase confirmation in Chaos Star Universe.",
-    canonicalPath: "/purchase-confirmation",
     indexable: false,
   },
   "/land-title": {
@@ -551,7 +552,10 @@ function AppContent() {
                           </RouteErrorBoundary>
                         } />
                       ) : null}
-                      <Route path="/purchase-confirmation" element={<PurchaseConfirmation />} />
+                      <Route
+                        path="/purchase-confirmation"
+                        element={<Navigate to="/checkout" replace />}
+                      />
                       <Route path="/lore" element={<Lore />} />
                       <Route path="/support" element={<Support />} />
                       <Route path="/faq" element={<FAQ />} />
@@ -596,6 +600,14 @@ function AppContent() {
                         element={
                           <RouteErrorBoundary routeName="Personal Node Approve">
                             <RunANodeApprove />
+                          </RouteErrorBoundary>
+                        }
+                      />
+                      <Route
+                        path="/checkout"
+                        element={
+                          <RouteErrorBoundary routeName="Sarakt Checkout">
+                            <Checkout />
                           </RouteErrorBoundary>
                         }
                       />
