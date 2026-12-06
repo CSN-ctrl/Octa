@@ -40,9 +40,17 @@ import {
   buySaleItem,
   ensureExactUsdcAllowance,
   isAlreadyMintedError,
-  quoteOnChainPrice,
   readUsdcBalance,
 } from "@/lib/sale/checkout-purchase";
+import {
+  canUseCheckoutQuoteForPay,
+  checkoutChargeAmountFromQuote,
+  checkoutQuoteBlockedPayReason,
+  fetchCheckoutUsdcQuote,
+  formatUsdc6,
+  isCheckoutQuoteFresh,
+  type CheckoutUsdcQuote,
+} from "@/lib/sale/checkout-usdc-quote";
 import type { PlotNftEnvConfig } from "@/lib/sale/plot-nft-env";
 import { isSeatOfPowerItem } from "@/lib/sale/plot-type";
 import {
@@ -87,14 +95,6 @@ const BUYER_COUNTRY_OPTIONS = [
   { value: "FR", label: "France" },
   { value: "OTHER", label: "Other" },
 ] as const;
-
-function formatUsdc6(raw: string | bigint): string {
-  const v = typeof raw === "string" ? BigInt(raw) : raw;
-  const whole = v / 1_000_000n;
-  const frac = v % 1_000_000n;
-  const fracStr = frac.toString().padStart(6, "0").replace(/0+$/, "");
-  return fracStr ? `${whole}.${fracStr}` : `${whole}`;
-}
 
 function shortenAddress(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
@@ -152,6 +152,62 @@ export default function Checkout() {
   const sellerReady = isSellerReadyForCheckout(effectiveChainId);
   const notYetOnSale = isCheckoutNotYetOnSale(effectiveChainId);
 
+  const [usdcQuote, setUsdcQuote] = useState<CheckoutUsdcQuote>({ status: "idle" });
+
+  const walletReadyForQuote = Boolean(
+    isConnected && signer && chainConfig && !wrongNetwork && selectedItem,
+  );
+
+  const runUsdcQuote = useCallback(
+    async (item: SaleCatalogItem) => {
+      if (!chainConfig || !signer) return;
+      setUsdcQuote({ status: "loading", itemKey: item.key });
+      try {
+        const amount = await fetchCheckoutUsdcQuote(chainConfig, signer, item);
+        setUsdcQuote({
+          status: "ready",
+          itemKey: item.key,
+          amount,
+          quotedAtMs: Date.now(),
+        });
+      } catch {
+        setUsdcQuote({
+          status: "error",
+          itemKey: item.key,
+          message: CHECKOUT_UI.quoteFailed,
+        });
+      }
+    },
+    [chainConfig, signer],
+  );
+
+  useEffect(() => {
+    if (!selectedItem) {
+      setUsdcQuote({ status: "idle" });
+      return;
+    }
+    if (!walletReadyForQuote) {
+      setUsdcQuote({ status: "idle" });
+      return;
+    }
+    void runUsdcQuote(selectedItem);
+  }, [selectedItem, walletReadyForQuote, runUsdcQuote]);
+
+  useEffect(() => {
+    if (!walletReadyForQuote || !selectedItem) return;
+    const id = window.setInterval(() => {
+      setUsdcQuote((current) => {
+        if (current.status !== "ready" || current.itemKey !== selectedItem.key) return current;
+        if (isCheckoutQuoteFresh(current.quotedAtMs)) return current;
+        void runUsdcQuote(selectedItem);
+        return { status: "loading", itemKey: selectedItem.key };
+      });
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [walletReadyForQuote, selectedItem, runUsdcQuote]);
+
+  const onChainQuoteReady = canUseCheckoutQuoteForPay(usdcQuote, selectedKey);
+
   const payEnabled = canEnablePay({
     consentChecks,
     consentId,
@@ -162,34 +218,22 @@ export default function Checkout() {
     buyerCountrySet: buyerCountry.length > 0,
     walletVerificationAvailable: walletLinkApiAvailable !== false,
     walletLinked,
+    onChainQuoteReady: walletReadyForQuote ? onChainQuoteReady : undefined,
   });
 
-  const [checkoutPriceRaw, setCheckoutPriceRaw] = useState<string | null>(null);
+  const catalogEstimateFormatted = selectedItem ? formatUsdc6(selectedItem.priceUsdc) : "";
 
-  useEffect(() => {
-    if (!selectedItem) {
-      setCheckoutPriceRaw(null);
-      return;
-    }
-    if (!chainConfig || !signer) {
-      setCheckoutPriceRaw(selectedItem.priceUsdc);
-      return;
-    }
-    let cancelled = false;
-    void quoteOnChainPrice(chainConfig, signer, selectedItem)
-      .then((quoted) => {
-        if (!cancelled) setCheckoutPriceRaw(quoted.toString());
-      })
-      .catch(() => {
-        if (!cancelled) setCheckoutPriceRaw(selectedItem.priceUsdc);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedItem, chainConfig, signer]);
+  const priceFormatted = onChainQuoteReady
+    ? formatUsdc6(usdcQuote.amount)
+    : walletReadyForQuote
+      ? ""
+      : catalogEstimateFormatted;
 
-  const priceFormatted =
-    checkoutPriceRaw != null ? formatUsdc6(checkoutPriceRaw) : "";
+  const quoteBlockedReason = checkoutQuoteBlockedPayReason({
+    walletReadyForQuote,
+    quote: usdcQuote,
+    itemKey: selectedKey,
+  });
 
   const loadSale = useCallback(async () => {
     setSaleLoading(true);
@@ -388,6 +432,15 @@ export default function Checkout() {
 
   const handlePay = async () => {
     if (!payEnabled || !chainConfig || !signer || !address || !selectedItem?.suggestedTokenId) return;
+
+    const chargeAmount = checkoutChargeAmountFromQuote(usdcQuote, selectedKey);
+    if (chargeAmount == null) {
+      setPayError(
+        quoteBlockedReason ?? CHECKOUT_UI.quoteFailed,
+      );
+      return;
+    }
+
     setPayBusy(true);
     setPayError(null);
     setApproveTxHash(null);
@@ -401,9 +454,8 @@ export default function Checkout() {
         return;
       }
 
-      const price = await quoteOnChainPrice(chainConfig, signer, selectedItem);
       const balance = await readUsdcBalance(chainConfig, signer, address);
-      if (balance < price) {
+      if (balance < chargeAmount) {
         setPayError(CHECKOUT_UI.insufficientUsdc);
         return;
       }
@@ -414,7 +466,7 @@ export default function Checkout() {
         signer,
         address,
         chainConfig.contract,
-        price,
+        chargeAmount,
       );
       if (approveHash) setApproveTxHash(approveHash);
 
@@ -433,20 +485,19 @@ export default function Checkout() {
 
       const backing = itemNeedsBackingPlot(selectedItem) ? [BigInt(backingPlotId)] : [];
 
-      const attemptBuy = async (item: SaleCatalogItem) => {
-        const livePrice = await quoteOnChainPrice(chainConfig!, signer, item);
+      const attemptBuy = async (item: SaleCatalogItem, price: bigint) => {
         setPayPhase("buying");
         return buySaleItem({
           config: chainConfig!,
           signer,
           item,
-          price: livePrice,
+          price,
           backingPlotIds: backing,
         });
       };
 
       try {
-        const result = await attemptBuy(selectedItem);
+        const result = await attemptBuy(selectedItem, chargeAmount);
         setBuyTxHash(result.txHash);
         setMintedTokenId(result.tokenId.toString());
       } catch (buyErr) {
@@ -458,7 +509,14 @@ export default function Checkout() {
           const next = refreshed.items.find((i) => i.key === selectedItem.key);
           if (next?.suggestedTokenId) {
             setSelectedKey(next.key);
-            const result = await attemptBuy(next);
+            const nextAmount = await fetchCheckoutUsdcQuote(chainConfig, signer, next);
+            setUsdcQuote({
+              status: "ready",
+              itemKey: next.key,
+              amount: nextAmount,
+              quotedAtMs: Date.now(),
+            });
+            const result = await attemptBuy(next, nextAmount);
             setBuyTxHash(result.txHash);
             setMintedTokenId(result.tokenId.toString());
           } else {
@@ -535,6 +593,13 @@ export default function Checkout() {
             <PreContractStep
               item={selectedItem}
               priceFormatted={priceFormatted}
+              catalogEstimateFormatted={catalogEstimateFormatted}
+              walletReadyForQuote={walletReadyForQuote}
+              quoteReady={onChainQuoteReady}
+              quoteLoading={walletReadyForQuote && usdcQuote.status === "loading"}
+              quoteError={
+                walletReadyForQuote && usdcQuote.status === "error" ? usdcQuote.message : null
+              }
               traits={previewMetadata?.attributes}
             />
           ) : null}
@@ -578,6 +643,11 @@ export default function Checkout() {
         <PaySummary
           item={selectedItem}
           priceFormatted={priceFormatted}
+          catalogEstimateFormatted={catalogEstimateFormatted}
+          walletReadyForQuote={walletReadyForQuote}
+          quoteReady={onChainQuoteReady}
+          quoteLoading={walletReadyForQuote && usdcQuote.status === "loading"}
+          quoteBlockedReason={quoteBlockedReason}
           payEnabled={payEnabled}
           payBusy={payBusy}
           payPhase={payPhase}
@@ -747,8 +817,8 @@ function SaleItemDetails({
     <div className="flex-1 space-y-1">
       <div className="font-medium">{formatCollectibleTitle(item)}</div>
       <div className="text-sm text-muted-foreground">
-        {fillPriceTemplate(CHECKOUT_COPY.price.amount, formatUsdc6(item.priceUsdc))} ·{" "}
-        {item.remaining} {CHECKOUT_UI.remainingSuffix}
+        {fillPriceTemplate(CHECKOUT_COPY.price.amount, formatUsdc6(item.priceUsdc))}{" "}
+        {CHECKOUT_UI.catalogEstimateLabel} · {item.remaining} {CHECKOUT_UI.remainingSuffix}
       </div>
       {disabled ? (
         <div className="text-xs text-muted-foreground">{CHECKOUT_UI.remainingUnavailable}</div>
@@ -761,13 +831,30 @@ function SaleItemDetails({
 function PreContractStep({
   item,
   priceFormatted,
+  catalogEstimateFormatted,
+  walletReadyForQuote,
+  quoteReady,
+  quoteLoading,
+  quoteError,
   traits,
 }: {
   item: SaleCatalogItem;
   priceFormatted: string;
+  catalogEstimateFormatted: string;
+  walletReadyForQuote: boolean;
+  quoteReady: boolean;
+  quoteLoading: boolean;
+  quoteError: string | null;
   traits?: NftMetadataAttribute[];
 }) {
   const pc = CHECKOUT_COPY.preContract;
+  const totalCostLine = quoteReady
+    ? fillPriceTemplate(pc.totalCostBody, priceFormatted)
+    : quoteError
+      ? quoteError
+      : quoteLoading || walletReadyForQuote
+        ? CHECKOUT_UI.quoteLoading
+        : `${fillPriceTemplate(pc.totalCostBody, catalogEstimateFormatted)} ${CHECKOUT_UI.catalogEstimateLabel}`;
   return (
     <Card>
       <CardHeader>
@@ -785,7 +872,7 @@ function PreContractStep({
         </p>
         <p>
           <span className="font-medium">{pc.totalCostLabel}: </span>
-          {fillPriceTemplate(pc.totalCostBody, priceFormatted)}
+          {totalCostLine}
         </p>
         <p className="text-muted-foreground">{CHECKOUT_COPY.vatNote}</p>
         <p>
@@ -1005,6 +1092,11 @@ function ConsentStep(props: {
 function PaySummary(props: {
   item: SaleCatalogItem | null;
   priceFormatted: string;
+  catalogEstimateFormatted: string;
+  walletReadyForQuote: boolean;
+  quoteReady: boolean;
+  quoteLoading: boolean;
+  quoteBlockedReason: string | null;
   payEnabled: boolean;
   payBusy: boolean;
   payPhase: "idle" | "approving" | "buying";
@@ -1030,7 +1122,17 @@ function PaySummary(props: {
             <div className="font-medium">{formatCollectibleTitle(props.item)}</div>
             <div className="text-muted-foreground">
               {CHECKOUT_COPY.orderSummary.priceLabel}:{" "}
-              {fillPriceTemplate(CHECKOUT_COPY.price.amount, props.priceFormatted || "—")}
+              {props.quoteReady
+                ? fillPriceTemplate(CHECKOUT_COPY.price.amount, props.priceFormatted)
+                : props.quoteLoading || props.walletReadyForQuote
+                  ? CHECKOUT_UI.quoteLoading
+                  : fillPriceTemplate(
+                      CHECKOUT_COPY.price.amount,
+                      props.catalogEstimateFormatted || "—",
+                    ) +
+                    (props.catalogEstimateFormatted
+                      ? ` ${CHECKOUT_UI.catalogEstimateLabel}`
+                      : "")}
             </div>
             <div className="text-muted-foreground">
               {CHECKOUT_COPY.orderSummary.networkLabel}: {CHECKOUT_COPY.orderSummary.networkValue}
@@ -1041,6 +1143,12 @@ function PaySummary(props: {
         ) : (
           <p className="text-sm text-muted-foreground">{CHECKOUT_UI.selectCollectiblePrompt}</p>
         )}
+        {props.quoteBlockedReason && !success ? (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{props.quoteBlockedReason}</AlertDescription>
+          </Alert>
+        ) : null}
         {props.payBusy && !success ? (
           <Alert>
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -1060,7 +1168,10 @@ function PaySummary(props: {
                     : CHECKOUT_UI.processing}
               </>
             ) : (
-              payButtonLabel(props.priceFormatted || "—", props.payEnabled)
+              payButtonLabel(
+                props.quoteReady ? props.priceFormatted : "—",
+                props.payEnabled,
+              )
             )}
           </Button>
         ) : null}

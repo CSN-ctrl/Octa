@@ -19,9 +19,12 @@ export function canEnablePay(opts: {
   walletVerificationAvailable?: boolean;
   /** Connected wallet must be linked before consent / pay. */
   walletLinked?: boolean;
+  /** Fresh on-chain USDC quote required before Pay (no catalog fallback). */
+  onChainQuoteReady?: boolean;
 }): boolean {
   if (opts.walletVerificationAvailable === false) return false;
   if (opts.walletLinked === false) return false;
+  if (opts.onChainQuoteReady === false) return false;
   if (opts.sellerReady === false) return false;
   if (opts.buyerCountrySet === false) return false;
   if (opts.wrongNetwork || !opts.selectedItemId || !opts.backingOk) return false;

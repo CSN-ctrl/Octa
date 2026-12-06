@@ -214,6 +214,11 @@ export const CHECKOUT_COPY = {
       "Our records show that you agreed to immediate delivery and that the NFT has been delivered, so the 14-day right of withdrawal may no longer apply. If you think the right still applies, you can still send a notice. This does not limit any other right you have under mandatory consumer law.",
   },
 
+  /**
+   * Docs bundle for durable-medium confirmation (email / receipt). Not rendered or sent by
+   * Wave 1 `/checkout` UI — see `WAVE1_CHECKOUT_CONFIRMATION_RENDERED_IN_APP` in
+   * `checkout-confirmation-fill.ts`. Use `fillWave1PurchaseLine()` when wiring backend email.
+   */
   confirmation: {
     title: "Confirmation of your Sarakt purchase",
     intro:
@@ -237,6 +242,7 @@ export const CHECKOUT_COPY = {
     contactLine: "Questions: [Seller email]. Support: [support contact].",
   },
 
+  /** Same as `confirmation` — docs / backend only for Wave 1 frontend. */
   confirmationEmail: {
     subject: "Your Sarakt purchase: confirmation of contract and withdrawal statements",
     heading: "Confirmation of your Sarakt purchase",
@@ -334,7 +340,12 @@ export const CHECKOUT_UI = {
   tokenIdLabel: "Collectible token ID:",
   consentRecorded: "Consent recorded",
   loadingBackingCollectibles: "Loading your Plot collectibles…",
-  catalogPriceNote: "Prices are in USDC (6 decimals) on Base Sepolia.",
+  catalogPriceNote:
+    "Catalog amounts are estimates until your wallet is connected and an on-chain quote succeeds.",
+  catalogEstimateLabel: "(catalog estimate)",
+  quoteLoading: "Fetching on-chain USDC price…",
+  quoteFailed: "Could not fetch on-chain USDC price. Pay stays disabled until the quote succeeds.",
+  quoteRefreshing: "On-chain price expired. Refreshing quote…",
   signedInRequired: "Sign in to your Sarakt account",
   payNeverShareSeed: "Never share your seed phrase or private keys.",
   switchNetworkFailed: "Could not switch to Base Sepolia. Try manually in your wallet.",
