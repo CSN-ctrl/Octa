@@ -22,6 +22,7 @@ import { initSupabaseAuthRecovery, isStaleSupabaseRefreshError } from "@/lib/sup
 import { getAppOrigin } from "@/lib/app-origin";
 import { isTestRoutesEnabled } from "@/env";
 import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
+import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
 
 // Lazy load all pages for code splitting
 const UnifiedUniverse = lazy(() => import("./pages/UnifiedUniverse"));
@@ -78,6 +79,8 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const ApplyForPermit = lazy(() => import("./pages/ApplyForPermit"));
 const ExpatPath = lazy(() => import("./pages/ExpatPath"));
 const RunANodeApprove = lazy(() => import("./pages/RunANodeApprove"));
+const PlotActivate = lazy(() => import("./pages/PlotActivate"));
+const MyPlots = lazy(() => import("./pages/MyPlots"));
 
 // Configure React Query with optimized defaults
 const queryClient = new QueryClient({
@@ -206,6 +209,18 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     title: NODE_APPROVE_COPY.seoTitle,
     description: NODE_APPROVE_COPY.seoDescription,
     canonicalPath: "/run-a-node/approve",
+    indexable: false,
+  },
+  "/plots/activate": {
+    title: ACTIVATION_PENDING_COPY.seo.activateTitle,
+    description: ACTIVATION_PENDING_COPY.seo.activateDescription,
+    canonicalPath: "/plots/activate",
+    indexable: false,
+  },
+  "/plots/mine": {
+    title: ACTIVATION_PENDING_COPY.seo.mineTitle,
+    description: ACTIVATION_PENDING_COPY.seo.mineDescription,
+    canonicalPath: "/plots/mine",
     indexable: false,
   },
   "/login": {
@@ -652,6 +667,20 @@ function AppContent() {
                       <ProtectedRoute>
                         <RouteErrorBoundary routeName="Apply for permit">
                           <ApplyForPermit />
+                        </RouteErrorBoundary>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/plots/activate" element={
+                      <ProtectedRoute>
+                        <RouteErrorBoundary routeName="Plot title activation">
+                          <PlotActivate />
+                        </RouteErrorBoundary>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/plots/mine" element={
+                      <ProtectedRoute>
+                        <RouteErrorBoundary routeName="My activated plot titles">
+                          <MyPlots />
                         </RouteErrorBoundary>
                       </ProtectedRoute>
                     } />

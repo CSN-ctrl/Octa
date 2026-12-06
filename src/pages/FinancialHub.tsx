@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import * as supabaseService from "@/lib/supabase-service";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Wallet, Mail, Grid3x3, Coins } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { loadMergedOwnedPlots } from "@/lib/chain-land-holdings";
 import { useGameBalance } from "@/hooks/useGameBalance";
@@ -109,6 +111,24 @@ export default function FinancialHub() {
               <div className="text-2xl font-bold mt-1">{totalPlots}</div>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card variant="elevated" className="border-primary/15">
+        <CardHeader>
+          <CardTitle className="text-xl font-semibold">Plot title activation (Base)</CardTitle>
+          <CardDescription>
+            Plot titles in the fictional Sarakt universe, issued by Octa Investment Group. Activation is
+            optional and links your wallet for platform access tied to a Land Plot token.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          <Button asChild>
+            <Link to="/plots/activate">Activate a title</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/plots/mine">My activated titles</Link>
+          </Button>
         </CardContent>
       </Card>
 
