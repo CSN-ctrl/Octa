@@ -14,6 +14,15 @@ library WaveConfigApplicator {
   error WaveConfigInvalid();
 
   function applyWaveConfig(string memory configPath, SaraktTribalStage721 collection) internal {
+    applyWaveConfig(configPath, collection, true);
+  }
+
+  /// @param applySalesFromConfig When false, skips `toggleSales` (wave JSON `salesActive` ignored).
+  function applyWaveConfig(
+    string memory configPath,
+    SaraktTribalStage721 collection,
+    bool applySalesFromConfig
+  ) internal {
     string memory json = VM.readFile(configPath);
 
     bool salesActive = json.readBool(".salesActive");
@@ -72,10 +81,12 @@ library WaveConfigApplicator {
       }
     }
 
-    if (salesActive) {
-      collection.toggleSales(true);
-    } else {
-      collection.toggleSales(false);
+    if (applySalesFromConfig) {
+      if (salesActive) {
+        collection.toggleSales(true);
+      } else {
+        collection.toggleSales(false);
+      }
     }
   }
 }

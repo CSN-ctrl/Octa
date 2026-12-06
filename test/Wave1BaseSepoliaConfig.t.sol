@@ -16,6 +16,8 @@ contract Wave1BaseSepoliaConfigTest is Test {
   address internal buyer = address(0xCAFE);
 
   function setUp() public {
+    vm.setEnv("CONFIRM_BASE_MAINNET", "");
+    vm.setEnv("USE_MOCK_USDC", "false");
     vm.startPrank(owner);
     usdc = new MockUSDC6();
     c = new SaraktTribalStage721(owner);
@@ -30,7 +32,7 @@ contract Wave1BaseSepoliaConfigTest is Test {
 
   function testWave1LandPriceAndCap() public view {
     (,, uint32 cap,, bool open) = c.saleWave(SaraktTribalStage721.PlotType.LandPlot);
-    assertEq(cap, 250);
+    assertEq(cap, 25);
     assertTrue(open);
     assertEq(c.quoteUsdcPrice(0, 0), 108_000_000);
     assertEq(c.perWalletLimit(SaraktTribalStage721.PlotType.LandPlot), 3);
@@ -41,11 +43,11 @@ contract Wave1BaseSepoliaConfigTest is Test {
     assertEq(c.quoteUsdcPrice(1, 1), 37_800_000);
     assertEq(c.quoteUsdcPrice(1, 2), 81_000_000);
     (,, uint32 cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 0));
-    assertEq(cap, 150);
+    assertEq(cap, 15);
     (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 1));
-    assertEq(cap, 75);
+    assertEq(cap, 8);
     (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(1, 2));
-    assertEq(cap, 25);
+    assertEq(cap, 2);
   }
 
   function testWave1BuildingSubTypePrices() public view {
@@ -58,9 +60,11 @@ contract Wave1BaseSepoliaConfigTest is Test {
     assertEq(c.quoteUsdcPrice(2, 6), 259_200_000);
     assertEq(c.quoteUsdcPrice(2, 7), 297_000_000);
     (,, uint32 cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 0));
-    assertEq(cap, 70);
-    (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 7));
     assertEq(cap, 7);
+    (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 1));
+    assertEq(cap, 5);
+    (,, cap,,,) = c.subTypeConfigs(c.subTypeKey(2, 7));
+    assertEq(cap, 1);
   }
 
   function testWave1SeatsClosed() public {
@@ -111,24 +115,26 @@ contract Wave1BaseSepoliaConfigTest is Test {
     vm.stopPrank();
   }
 
-  function testDeployScriptRejectsBaseMainnetChain() public {
+  function testDeployScriptRejectsBaseMainnetWithoutApproval() public {
     vm.chainId(8453);
     DeployWave1 deployer = new DeployWave1();
-    vm.expectRevert(abi.encodeWithSelector(DeployWave1.UnsupportedChain.selector, 8453));
+    vm.expectRevert(DeployWave1.MainnetDeployNotConfirmed.selector);
     deployer.run();
   }
 
   function testDeployScriptAcceptsBaseSepoliaChainWithEnv() public {
     vm.chainId(84_532);
     uint256 pk = 0xA11CE;
-    vm.addr(pk);
+    address deployerAddr = vm.addr(pk);
+    vm.setEnv("CONFIRM_BASE_MAINNET", "");
     vm.setEnv("PRIVATE_KEY", vm.toString(pk));
+    vm.setEnv("OWNER", vm.toString(deployerAddr));
     vm.setEnv("TREASURY_RESERVE", vm.toString(owner));
     vm.setEnv("TREASURY_OPERATIONAL", vm.toString(owner));
     vm.setEnv("ROYALTY_RECIPIENT", vm.toString(owner));
     vm.setEnv("USE_MOCK_USDC", "true");
 
-    DeployWave1 deployer = new DeployWave1();
-    deployer.run();
+    DeployWave1 waveScript = new DeployWave1();
+    waveScript.run();
   }
 }

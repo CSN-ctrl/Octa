@@ -1,104 +1,34 @@
 /**
- * Base mainnet ERC-721 Transfer indexer for SaraktTribalStage721 (Tribal Stage collection).
+ * Base ERC-721 Transfer + AreaExtended indexer for SaraktTribalStage721.
  *
- * Indexes: Transfer(address indexed from, address indexed to, uint256 indexed tokenId)
+ * RPCs (Octa PR #29, service_role):
+ *   apply_plot_nft_transfer — land → plots; permit/building/seat → nft_tokens
+ *   apply_plot_area_extended — land area_m2 from extendArea
  *
- * For each transfer, calls Supabase RPC `apply_plot_nft_transfer` (signature pending backend PR).
- * Isolate updates in `applyPlotNftTransfer` below.
- *
- * Checkpoint: treasury_ingest_checkpoints.chain_id = configurable (default `base-plot-nft`;
- *   Base Sepolia testnet: see env.base-sepolia.example → `base-sepolia-plot-nft`)
- * Recommended cron: every 3–5 minutes (never every minute on free-tier DB).
- *
- * Env:
- *   BASE_PLOT_NFT_ADDRESS      — contract address (required at runtime, no live default)
- *   BASE_PLOT_NFT_START_BLOCK  — first block when no checkpoint (required before production)
- *   BASE_PLOT_NFT_CHAIN_ID     — checkpoint key (default `base-plot-nft`)
- *   BASE_RPC_URL               — optional; falls back to public Base RPC
- *   ALCHEMY_API_KEY            — optional `https://base-mainnet.g.alchemy.com/v2/...`
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, INGEST_CRON_SECRET
+ * Checkpoint advances per chunk only when all events in the chunk succeed.
+ * Recommended cron: every 3–5 minutes. See env.base-sepolia.example for testnet.
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { keccak_256 } from "https://esm.sh/@noble/hashes@1/sha3";
+import {
+  AREA_EXTENDED_TOPIC,
+  chunkCheckpointTarget,
+  decodeIndexLog,
+  processSortedEvents,
+  sortIndexEvents,
+  TRANSFER_TOPIC,
+  type RpcLog,
+} from "./lib.ts";
 
 const DEFAULT_CHAIN_NAME = "base-plot-nft";
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const DEFAULT_BASE_RPC = "https://mainnet.base.org";
 const MAX_BLOCKS_PER_CHUNK = 2000;
 const MAX_CHUNKS_PER_RUN = 10;
-
-const TRANSFER_TOPIC = keccakId(
-  "Transfer(address,address,address,uint256)",
-);
-
-function keccakId(text: string): string {
-  const hash = keccak_256(new TextEncoder().encode(text));
-  return "0x" + [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-type RpcLog = {
-  transactionHash: string;
-  blockNumber: string;
-  logIndex: string;
-  topics: string[];
-  data: string;
-  removed?: boolean;
-};
 
 type CheckpointRow = {
   last_ingested_block: number | null;
   total_ingested_count: number | null;
 };
-
-type TransferEvent = {
-  tokenId: number;
-  from: string;
-  to: string;
-  txHash: string;
-  blockNum: number;
-  logIndex: number;
-};
-
-/**
- * Pending backend RPC — update parameter names when the migration lands.
- */
-async function applyPlotNftTransfer(
-  supabase: ReturnType<typeof createClient>,
-  event: TransferEvent,
-): Promise<{ ok: boolean; error?: string }> {
-  const { error } = await supabase.rpc("apply_plot_nft_transfer", {
-    plot_id: event.tokenId,
-    p_from: event.from,
-    p_to: event.to,
-    p_block: event.blockNum,
-    p_tx: event.txHash,
-    p_log_index: event.logIndex,
-  });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
-}
-
-function decodeTransfer(log: RpcLog): TransferEvent | null {
-  if (log.removed) return null;
-  if (log.topics.length < 4) return null;
-  if (log.topics[0].toLowerCase() !== TRANSFER_TOPIC) return null;
-
-  const from = ("0x" + log.topics[1].slice(-40)).toLowerCase();
-  const to = ("0x" + log.topics[2].slice(-40)).toLowerCase();
-  if (to === ZERO_ADDRESS) return null;
-
-  const tokenId = Number(BigInt(log.topics[3]));
-
-  return {
-    tokenId,
-    from,
-    to,
-    txHash: log.transactionHash,
-    blockNum: Number.parseInt(log.blockNumber, 16),
-    logIndex: Number.parseInt(log.logIndex, 16),
-  };
-}
 
 async function getCurrentBlock(rpcUrl: string): Promise<number> {
   const res = await fetch(rpcUrl, {
@@ -115,7 +45,7 @@ async function getCurrentBlock(rpcUrl: string): Promise<number> {
   return Number.parseInt(body.result, 16);
 }
 
-async function fetchTransferLogs(
+async function fetchIndexerLogs(
   rpcUrl: string,
   contractAddress: string,
   fromBlock: number,
@@ -130,7 +60,7 @@ async function fetchTransferLogs(
       method: "eth_getLogs",
       params: [{
         address: contractAddress,
-        topics: [TRANSFER_TOPIC],
+        topics: [[TRANSFER_TOPIC, AREA_EXTENDED_TOPIC]],
         fromBlock: `0x${fromBlock.toString(16)}`,
         toBlock: `0x${toBlock.toString(16)}`,
       }],
@@ -192,8 +122,8 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   const checkpoint = cpData as CheckpointRow | null;
-  const checkpointBlock = Number(checkpoint?.last_ingested_block ?? 0);
-  const totalIngestedCount = Number(checkpoint?.total_ingested_count ?? 0);
+  let checkpointBlock = Number(checkpoint?.last_ingested_block ?? 0);
+  let totalIngestedCount = Number(checkpoint?.total_ingested_count ?? 0);
   const fromBlock = checkpointBlock > 0 ? checkpointBlock + 1 : Math.max(0, startBlock);
 
   let latestBlock: number;
@@ -215,52 +145,77 @@ Deno.serve(async (req: Request) => {
   }
 
   let synced = 0;
+  let skipped = 0;
   let failures = 0;
-  let maxSeenBlock = checkpointBlock;
   const errors: string[] = [];
   let currentFrom = fromBlock;
   let chunksProcessed = 0;
+
+  await supabase.from("treasury_ingest_checkpoints").upsert(
+    {
+      chain_id: chainName,
+      last_run_started_at: new Date().toISOString(),
+      last_run_status: "running",
+      last_run_error: null,
+    },
+    { onConflict: "chain_id" },
+  );
 
   while (currentFrom <= latestBlock && chunksProcessed < MAX_CHUNKS_PER_RUN) {
     const currentTo = Math.min(currentFrom + MAX_BLOCKS_PER_CHUNK - 1, latestBlock);
     let logs: RpcLog[];
     try {
-      logs = await fetchTransferLogs(rpcUrl, contractAddress, currentFrom, currentTo);
+      logs = await fetchIndexerLogs(rpcUrl, contractAddress, currentFrom, currentTo);
     } catch (err) {
       errors.push(err instanceof Error ? err.message : String(err));
       failures++;
       break;
     }
 
-    for (const log of logs) {
-      const event = decodeTransfer(log);
-      if (!event) continue;
-      if (event.blockNum > maxSeenBlock) maxSeenBlock = event.blockNum;
+    const decoded = sortIndexEvents(
+      logs.map(decodeIndexLog).filter((e): e is NonNullable<typeof e> => e !== null),
+    );
 
-      const result = await applyPlotNftTransfer(supabase, event);
-      if (!result.ok) {
-        failures++;
-        errors.push(`token ${event.tokenId}: ${result.error}`);
-        continue;
-      }
-      synced++;
+    let maxEventBlock = checkpointBlock;
+    for (const ev of decoded) {
+      if (ev.blockNum > maxEventBlock) maxEventBlock = ev.blockNum;
     }
 
-    if (currentTo > maxSeenBlock) maxSeenBlock = currentTo;
-    currentFrom = currentTo + 1;
+    const result = await processSortedEvents(supabase, decoded);
+    synced += result.synced;
+    skipped += result.skipped;
+
+    const chunkFailed = result.failures.length > 0;
+    if (chunkFailed) {
+      failures++;
+      errors.push(...result.failures);
+      break;
+    }
+
+    if (!chunkFailed) {
+      checkpointBlock = chunkCheckpointTarget(
+        checkpointBlock,
+        currentTo,
+        false,
+        maxEventBlock,
+      );
+      totalIngestedCount += result.synced;
+      currentFrom = currentTo + 1;
+    }
     chunksProcessed++;
   }
 
-  const targetBlock = Math.max(checkpointBlock, maxSeenBlock);
+  const runStatus = failures > 0 ? "partial" : "ok";
+
   await supabase.from("treasury_ingest_checkpoints").upsert(
     {
       chain_id: chainName,
-      last_ingested_block: targetBlock,
+      last_ingested_block: checkpointBlock,
       last_ingested_at: new Date().toISOString(),
       last_run_completed_at: new Date().toISOString(),
-      last_run_status: failures > 0 ? "partial" : "ok",
+      last_run_status: runStatus,
       last_run_error: errors[0] ?? null,
-      total_ingested_count: totalIngestedCount + synced,
+      total_ingested_count: totalIngestedCount,
     },
     { onConflict: "chain_id" },
   );
@@ -270,13 +225,13 @@ Deno.serve(async (req: Request) => {
       chain: chainName,
       contract: contractAddress,
       synced,
+      skipped,
       failures,
+      checkpointBlock,
       startBlock: fromBlock,
-      endBlock: targetBlock,
       latestBlock,
       chunksProcessed,
       errors: errors.slice(0, 5),
-      rpcPendingNote: "apply_plot_nft_transfer signature subject to backend PR",
     }),
     { headers: { "Content-Type": "application/json" } },
   );

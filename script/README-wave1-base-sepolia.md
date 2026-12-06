@@ -21,7 +21,18 @@ One-command Tribal Stage Wave 1 deploy for **Base Sepolia (chain id 84532)**. Th
 
 ## Config file
 
-`script/config/wave1.base-sepolia.json` — Wave 1 caps, USDC prices (6 decimals), wallet limits, area-extension step pricing, wave window (open-now defaults). Nothing is hard-coded in the contract.
+`script/config/wave1.base-sepolia.json` — shared Wave 1 JSON (also referenced from `base-mainnet.json` via `waveConfigPath`). USDC amounts use 6 decimals.
+
+| Type | Wave cap | Sub-type caps (serial ranges stay wide for later waves) |
+|------|----------|--------------------------------------------------------|
+| Land | 25 | — (108 USDC each) |
+| Permits | 25 | Freedman 15, Artisan 8, Bagatur 2 |
+| Buildings | 25 | Yurt 7, Corral 5, Granary 4, Tannery 3, Forge 2, Barracks 2, Palisade 1, Waystation 1 |
+| Seats | 0 (closed) | — |
+
+Wallet limit **3 per plot type**. Area extension **21.60 USDC per 100 m²** step, **500–2,500 m²** per land plot. Wave-1 gross at caps × list prices = **6,042.60 USDC** (see `Wave1CapGovernanceTest` in Foundry).
+
+Testnet deploy applies `salesActive: true` from the wave JSON. **Base mainnet (8453)** applies the same wave economics but **never** enables sales at deploy; owner runs `toggleSales(true)` when ready.
 
 ## Deploy (broadcast + verify)
 
@@ -55,6 +66,39 @@ forge script script/DeployWave1.s.sol:DeployWave1 \
 ## Chain guard
 
 `DeployWave1` reverts unless `block.chainid` is **84532** (Base Sepolia) or **31337** (Anvil).
+
+Mainnet **8453** is blocked unless `CONFIRM_BASE_MAINNET=I_HAVE_OWNER_APPROVAL` and `OWNER` matches `script/config/base-mainnet.json`.
+
+## DO NOT RUN without the owner's explicit approval (Base mainnet 8453)
+
+Only run after Octa Investment Group signs off. Requires:
+
+| Variable | Value |
+|----------|--------|
+| `CONFIRM_BASE_MAINNET` | `I_HAVE_OWNER_APPROVAL` |
+| `OWNER` | Must match `owner` in `script/config/base-mainnet.json` (`0x76aF8f7356c2ce9C8824c7C71C3c65130eBDEdaE`) |
+| `USE_MOCK_USDC` | Must be **false** (script reverts mock on mainnet) |
+| `DEPLOY_MANIFEST` | Optional; default `script/config/base-mainnet.json` |
+
+Native USDC on Base: **`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`** per [Circle USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) (Base mainnet row).
+
+Wave caps/prices: same file as Sepolia — `script/config/wave1.base-sepolia.json` (referenced from mainnet manifest `waveConfigPath`).
+
+```bash
+export BASE_MAINNET_RPC="https://mainnet.base.org"
+export PRIVATE_KEY="0x..."
+export CONFIRM_BASE_MAINNET="I_HAVE_OWNER_APPROVAL"
+export OWNER="0x76aF8f7356c2ce9C8824c7C71C3c65130eBDEdaE"
+export ETHERSCAN_API_KEY="..."
+
+forge script script/DeployWave1.s.sol:DeployWave1 \
+  --rpc-url "$BASE_MAINNET_RPC" \
+  --broadcast --verify --chain-id 8453 -vvvv
+```
+
+Treasury reserve/operational and royalty recipient are read from the manifest (currently the same EOA; `royaltyRecipientStatus` is `pending-confirmation`).
+
+**Sales stay closed on mainnet:** `salesActiveAfterDeploy` in `base-mainnet.json` is `false`. The deploy script never calls `toggleSales(true)` on chain **8453**, even though `wave1.base-sepolia.json` sets `salesActive: true` for testnet. Opening public sales is a **separate owner action** after deploy (e.g. Safe / multisig `toggleSales(true)` when ops are ready).
 
 ## After deploy
 
