@@ -15,7 +15,10 @@
     "land_plot": 5000,
     "permit_charter": 5000,
     "building": 5000,
-    "seat_of_power": 5000
+    "seat_of_power": 0
+  },
+  "wave1": {
+    "seatOfPowerOpen": false
   },
   "landSerialMax": 999999,
   "prerequisites": {

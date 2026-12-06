@@ -17,7 +17,7 @@ describe("sarakt tribal token catalog", () => {
     expect(tokenIdFromSerial("land_plot", 42)).toBe(42);
     expect(tokenIdFromSerial("permit_charter", 1)).toBe(1_000_001);
     expect(tokenIdFromSerial("building", 1)).toBe(2_000_001);
-    expect(tokenIdFromSerial("seat_of_power", 1)).toBe(3_000_001);
+    expect(tokenIdFromSerial("seat_of_power", 1)).toBeNull();
   });
 
   it("typeOf validates configured caps", () => {
@@ -27,8 +27,8 @@ describe("sarakt tribal token catalog", () => {
     expect(typeOf(landCap + 1)).toBeNull();
     expect(typeOf(1_000_001)).toBe("permit_charter");
     expect(typeOf(2_000_001)).toBe("building");
-    expect(typeOf(3_000_001)).toBe("seat_of_power");
-    expect(typeOf(3_000_000 + supplyCap("seat_of_power") + 1)).toBeNull();
+    expect(typeOf(3_000_001)).toBeNull();
+    expect(supplyCap("seat_of_power")).toBe(0);
   });
 
   it("metadata and catalog copy contain no governance-banned terms", () => {

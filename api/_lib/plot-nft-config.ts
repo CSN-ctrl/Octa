@@ -1,4 +1,4 @@
-import { Contract, JsonRpcProvider } from "ethers";
+import { readTokenOwnerOnChain, setContractReadersForTests } from "./sarakt-tribal-contract";
 
 export type PlotNftEnv = {
   chainId: string;
@@ -14,51 +14,24 @@ export function readPlotNftEnv(): PlotNftEnv | null {
   return { chainId, rpcUrl, contractAddress };
 }
 
-export function plotNftImageBaseUrl(): string | null {
-  const raw = process.env.PLOT_NFT_IMAGE_BASE_URL?.trim();
-  return raw ? raw.replace(/\/$/, "") : null;
-}
-
-const LAND_PLOT_IMAGE_FALLBACK = "/plot-preview.png";
-
-export function resolveTokenImageUrl(tokenId: number): string {
-  const baseUrl = plotNftImageBaseUrl();
-  if (baseUrl) {
-    return `${baseUrl}/${tokenId}.png`;
-  }
-  return LAND_PLOT_IMAGE_FALLBACK;
-}
-
-export function resolveContractImageUrl(): string {
-  const baseUrl = plotNftImageBaseUrl();
-  if (baseUrl) {
-    return `${baseUrl}/contract.png`;
-  }
-  return LAND_PLOT_IMAGE_FALLBACK;
-}
-
-const ownerOfAbi = ["function ownerOf(uint256) view returns (address)"];
-
 export type OwnerOfReader = (tokenId: number) => Promise<string | null>;
 
-let ownerOfReaderOverride: OwnerOfReader | null = null;
-
+/** @deprecated use setContractReadersForTests */
 export function setOwnerOfReaderForTests(reader: OwnerOfReader | null): void {
-  ownerOfReaderOverride = reader;
+  if (!reader) {
+    setContractReadersForTests(null);
+    return;
+  }
+  setContractReadersForTests({
+    ownerOf: reader,
+    areaOf: async () => null,
+    typeOf: async () => null,
+    serialOf: async () => null,
+    subTypeOfToken: async () => null,
+    landPlotsHeld: async () => null,
+  });
 }
 
 export async function readLandPlotOwnerOnChain(tokenId: number): Promise<string | null> {
-  if (ownerOfReaderOverride) {
-    return ownerOfReaderOverride(tokenId);
-  }
-  const env = readPlotNftEnv();
-  if (!env) return null;
-  const provider = new JsonRpcProvider(env.rpcUrl);
-  const contract = new Contract(env.contractAddress, ownerOfAbi, provider);
-  try {
-    const owner = (await contract.ownerOf(tokenId)) as string;
-    return owner.toLowerCase();
-  } catch {
-    return null;
-  }
+  return readTokenOwnerOnChain(tokenId);
 }

@@ -36,8 +36,19 @@ export function tokenIdFromSerial(kind: SaraktTokenKind, serial: number): number
 
 export function serialFromTokenId(tokenId: number, kind: SaraktTokenKind): number | null {
   const base = TYPE_BASES[kind];
+  if (kind === "land_plot") {
+    if (tokenId < 1 || tokenId > LAND_SERIAL_MAX) return null;
+    return tokenId;
+  }
   if (tokenId <= base) return null;
   return tokenId - base;
+}
+
+/** Contract-aligned serialOf: land serial equals token id; others tokenId - typeBase. */
+export function serialOf(tokenId: number): number | null {
+  const kind = typeOf(tokenId);
+  if (!kind) return null;
+  return serialFromTokenId(tokenId, kind);
 }
 
 function envCapOverride(kind: SaraktTokenKind): number | null {
@@ -83,6 +94,17 @@ export function typeOf(tokenId: number): SaraktTokenKind | null {
 
 export function isLandTokenId(tokenId: number): boolean {
   return typeOf(tokenId) === "land_plot";
+}
+
+const WAVE1_MINTABLE: SaraktTokenKind[] = ["land_plot", "permit_charter", "building"];
+
+export function isWave1MintableKind(kind: SaraktTokenKind): boolean {
+  return WAVE1_MINTABLE.includes(kind);
+}
+
+export function isWave1OpenKind(kind: SaraktTokenKind): boolean {
+  if (kind === "seat_of_power") return supplyCap("seat_of_power") > 0;
+  return isWave1MintableKind(kind);
 }
 
 export function displayTypeForKind(kind: SaraktTokenKind): string {

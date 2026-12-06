@@ -1,9 +1,15 @@
 import { calculatePlotCoordinates, getPlotZoneType } from "./plot-geometry";
-import { resolveContractImageUrl, resolveTokenImageUrl } from "./plot-nft-config";
+import {
+  governanceCopyFromManifest,
+  resolveManifestImageUrl,
+  resolveTokenImageForKind,
+  wave1MarketingCopy,
+} from "./sarakt-nft-images";
 import {
   DEFAULT_LAND_AREA_M2,
   descriptionForKind,
   displayTypeForKind,
+  isWave1OpenKind,
   SARAKT_ISSUER,
   SARAKT_TRIBAL_STAGE,
   subtypeDefsForKind,
@@ -36,6 +42,11 @@ const DEFAULT_PLANET = "Sarakt Prime";
 const LAND_PERMIT_RULES =
   "Residential and other permits follow platform terms. An approved permit on this plot applies to the current verified title holder after activation. Permits do not convey income or financial rights.";
 
+function tokenExternalUrl(tokenId: number): string {
+  const base = process.env.SARAKT_NFT_EXTERNAL_URL_BASE?.trim() || wave1MarketingCopy().externalUrlBase;
+  return `${base.replace(/\/$/, "")}/${tokenId}`;
+}
+
 function formatCoordinates(plotId: number, row?: PlotRow): string {
   if (row?.coord_x != null && row?.coord_y != null) {
     return `${row.coord_x}, ${row.coord_y}`;
@@ -66,10 +77,11 @@ export function buildTokenMetadata(
     plot?: PlotRow | null;
     nftToken?: NftTokenRow | null;
     permitState?: PermitState | null;
+    siteOrigin?: string;
   } = {},
 ) {
   const kind = typeOf(tokenId);
-  if (!kind) return null;
+  if (!kind || !isWave1OpenKind(kind)) return null;
 
   const typeLabel = displayTypeForKind(kind);
   const subtypeKey = opts.nftToken?.subtype_key ?? null;
@@ -85,6 +97,9 @@ export function buildTokenMetadata(
   if (subLabel) {
     attributes.push({ trait_type: "Sub-type", value: subLabel });
   }
+
+  const image = resolveTokenImageForKind(kind, subtypeKey, opts.siteOrigin);
+  const external_url = tokenExternalUrl(tokenId);
 
   if (kind === "land_plot") {
     const plotId = tokenId;
@@ -114,7 +129,8 @@ export function buildTokenMetadata(
     return {
       name: `Sarakt Plot #${plotId}`,
       description: descriptionForKind(kind),
-      image: resolveTokenImageUrl(tokenId),
+      image,
+      external_url,
       attributes,
     };
   }
@@ -127,29 +143,27 @@ export function buildTokenMetadata(
       value: "Requires at least one Land Plot title in the same wallet",
     });
   }
-  if (kind === "seat_of_power") {
-    attributes.push({
-      trait_type: "Prerequisite",
-      value: "Requires at least three Land Plot titles in the same wallet",
-    });
-  }
 
   return {
     name: `Sarakt ${nameSuffix} #${tokenId}`,
     description: descriptionForKind(kind),
-    image: resolveTokenImageUrl(tokenId),
+    image,
+    external_url,
     attributes,
   };
 }
 
-export function buildContractMetadata() {
+export function buildContractMetadata(siteOrigin?: string) {
+  const copy = wave1MarketingCopy();
+  const feeRecipient = process.env.PLOT_NFT_ROYALTY_RECIPIENT?.trim();
   return {
-    name: "Sarakt Tribal Stage Titles",
-    description:
-      "Collectible title tokens for the fictional Sarakt universe, issued by Octa Investment Group. Tribal Stage mints on Base in USDC per collection terms. Not a financial product.",
-    image: resolveContractImageUrl(),
+    name: copy.collectionName,
+    description: copy.collectionDescription,
+    image: resolveManifestImageUrl("collection.logo", siteOrigin),
+    banner_image: resolveManifestImageUrl("collection.banner", siteOrigin),
+    featured_image: resolveManifestImageUrl("collection.featured", siteOrigin),
     seller_fee_basis_points: 1000,
-    fee_recipient: process.env.PLOT_NFT_ROYALTY_RECIPIENT?.trim() || undefined,
+    ...(feeRecipient ? { fee_recipient: feeRecipient } : {}),
   };
 }
 
@@ -159,15 +173,16 @@ export function allGovernanceCopyStrings(): string[] {
     descriptionForKind("land_plot"),
     descriptionForKind("permit_charter"),
     descriptionForKind("building"),
-    descriptionForKind("seat_of_power"),
     LAND_PERMIT_RULES,
     buildContractMetadata().description,
+    ...governanceCopyFromManifest(),
     buildTokenMetadata(1, {
       plot: { id: 1, area_m2: 500 },
       permitState: buildLandPermitState(false),
     })?.description ?? "",
-    buildTokenMetadata(1000001, { nftToken: { token_id: 1000001, kind: "permit_charter" } })
-      ?.description ?? "",
+    buildTokenMetadata(1_000_001, {
+      nftToken: { token_id: 1_000_001, kind: "permit_charter", subtype_key: "freedman_seal" },
+    })?.description ?? "",
   ];
   return samples.filter(Boolean);
 }

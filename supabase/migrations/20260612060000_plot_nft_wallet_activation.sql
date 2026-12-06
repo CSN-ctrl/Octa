@@ -21,7 +21,7 @@ VALUES
   ('land_plot', 0, 5000, 'Land Plot', 1),
   ('permit_charter', 1000000, 5000, 'Permit/Charter', 2),
   ('building', 2000000, 5000, 'Building', 3),
-  ('seat_of_power', 3000000, 5000, 'Seat of Power', 4)
+  ('seat_of_power', 3000000, 0, 'Seat of Power', 4)
 ON CONFLICT (kind) DO UPDATE
 SET type_base = EXCLUDED.type_base,
     supply_cap = EXCLUDED.supply_cap,
