@@ -14,10 +14,17 @@ describe("plot-nft-env", () => {
     expect(parsePlotNftChainId(undefined)).toBe(null);
   });
 
-  it("defaults chain id only for preview or non-production Vite builds when unset", () => {
+  it("defaults chain id only for Vercel preview or Vite development when unset", () => {
     expect(
       resolveVitePlotNftChainIdForDefine({
         mode: "production",
+        vercelEnv: "production",
+      }),
+    ).toBeUndefined();
+
+    expect(
+      resolveVitePlotNftChainIdForDefine({
+        mode: "staging",
         vercelEnv: "production",
       }),
     ).toBeUndefined();

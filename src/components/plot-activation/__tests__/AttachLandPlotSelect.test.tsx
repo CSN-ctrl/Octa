@@ -44,6 +44,12 @@ describe("AttachLandPlotSelect", () => {
       activatedAt: "2026-01-01T00:00:00.000Z",
       ownershipVerified: false,
     },
+    {
+      plotId: 12,
+      tokenId: 12,
+      wallet: "0xabc",
+      activatedAt: "2026-01-01T00:00:00.000Z",
+    },
   ];
 
   it("greys out plots not held by the wallet and cannot select them", () => {
@@ -55,6 +61,24 @@ describe("AttachLandPlotSelect", () => {
       name: new RegExp(`Land plot #11.*${ATTACH_PLOT_NOT_HELD_NOTE}`, "i"),
     });
     expect(disabled).toHaveAttribute("data-disabled");
+  });
+
+  it("disables plots when ownershipVerified is omitted", () => {
+    const onChange = vi.fn();
+    render(
+      <AttachLandPlotSelect label="Attach to plot" plots={plots} value={null} onValueChange={onChange} />,
+    );
+    const unverified = screen.getByRole("option", {
+      name: new RegExp(`Land plot #12.*${ATTACH_PLOT_NOT_HELD_NOTE}`, "i"),
+    });
+    expect(unverified).toHaveAttribute("data-disabled");
+  });
+
+  it("enables only explicitly verified plots", () => {
+    const onChange = vi.fn();
+    render(
+      <AttachLandPlotSelect label="Attach to plot" plots={plots} value={null} onValueChange={onChange} />,
+    );
     expect(screen.getByRole("option", { name: /Land plot #10/i })).not.toHaveAttribute("data-disabled");
   });
 });

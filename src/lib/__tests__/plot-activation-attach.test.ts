@@ -12,13 +12,14 @@ describe("plot-activation-attach", () => {
     activatedAt: "2026-01-01T00:00:00.000Z",
   };
 
-  it("allows selectable plots when ownership is verified or omitted", () => {
+  it("allows selectable plots only when ownership is explicitly verified", () => {
     expect(isAttachPlotSelectable({ ...base, ownershipVerified: true })).toBe(true);
-    expect(isAttachPlotSelectable({ ...base })).toBe(true);
   });
 
-  it("blocks plots when ownership is not verified", () => {
+  it("blocks plots when ownership is false, missing, or omitted", () => {
     expect(isAttachPlotSelectable({ ...base, ownershipVerified: false })).toBe(false);
+    expect(isAttachPlotSelectable({ ...base, ownershipVerified: undefined })).toBe(false);
+    expect(isAttachPlotSelectable({ ...base })).toBe(false);
   });
 
   it("exports holder note copy", () => {

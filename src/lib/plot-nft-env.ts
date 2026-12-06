@@ -20,8 +20,8 @@ export function parsePlotNftChainId(raw: string | number | undefined): number | 
 }
 
 /**
- * Vite `define` injection: default Base Sepolia on preview / non-production builds when env is unset.
- * Production stays unconfigured unless `VITE_PLOT_NFT_CHAIN_ID` is set explicitly.
+ * Vite `define` injection: default Base Sepolia when env is unset only on Vercel preview
+ * or local `vite` development. Production, staging, and other modes stay unconfigured.
  */
 export function resolveVitePlotNftChainIdForDefine(options: {
   rawEnv?: string;
@@ -30,7 +30,7 @@ export function resolveVitePlotNftChainIdForDefine(options: {
 }): string | undefined {
   const trimmed = options.rawEnv?.trim() ?? "";
   if (trimmed) return trimmed;
-  if (options.vercelEnv === "preview" || options.mode !== "production") {
+  if (options.vercelEnv === "preview" || options.mode === "development") {
     return String(BASE_SEPOLIA_CHAIN_ID);
   }
   return undefined;
