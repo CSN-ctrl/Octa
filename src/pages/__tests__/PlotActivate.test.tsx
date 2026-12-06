@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PlotActivate from "../PlotActivate";
 import { buildActivationTasksFixture } from "@/lib/activation/fixtures";
@@ -164,14 +164,17 @@ describe("PlotActivate", () => {
     expect(screen.queryByRole("button", { name: /^Activate$/i })).not.toBeInTheDocument();
   });
 
-  async function openConfirmAndActivate(fetchMock: ReturnType<typeof vi.fn>) {
+  async function openConfirmAndActivate(
+    fetchMock: ReturnType<typeof vi.fn>,
+    collectibleName: string,
+  ) {
     renderPage();
-    await waitFor(() =>
-      expect(screen.getAllByRole("button", { name: /^Activate$/i }).length).toBeGreaterThan(0),
-    );
-    // skip optional onboarding UI when tasks already complete
-    const activateButtons = screen.getAllByRole("button", { name: /^Activate$/i });
-    fireEvent.click(activateButtons[0]!);
+    await waitFor(() => {
+      expect(screen.getByText(collectibleName)).toBeInTheDocument();
+    });
+    const row = screen.getByText(collectibleName).closest("li");
+    expect(row).not.toBeNull();
+    fireEvent.click(within(row as HTMLElement).getByRole("button", { name: /^Activate$/i }));
     await waitFor(() => screen.getByText(/Before you activate, please read our/i));
     fireEvent.click(screen.getByRole("checkbox"));
     const confirmActivate = screen.getAllByRole("button", { name: /^Activate$/i });
@@ -219,7 +222,7 @@ describe("PlotActivate", () => {
       return Promise.resolve(jsonResponse({}));
     });
     vi.stubGlobal("fetch", fetchMock);
-    await openConfirmAndActivate(fetchMock);
+    await openConfirmAndActivate(fetchMock, land.metadata.name);
     await waitFor(() => {
       expect(screen.getByText(ACTIVATION_COPY.success.title)).toBeInTheDocument();
     });
@@ -266,7 +269,7 @@ describe("PlotActivate", () => {
       return Promise.resolve(jsonResponse({}));
     });
     vi.stubGlobal("fetch", fetchMock);
-    await openConfirmAndActivate(fetchMock);
+    await openConfirmAndActivate(fetchMock, land.metadata.name);
     await waitFor(() => {
       expect(screen.getByText(ACTIVATION_COPY.errors.tasks_incomplete)).toBeInTheDocument();
       expect(screen.getAllByText(ELIGIBILITY_COPY.tasks.walkthrough_quiz_passed.name).length).toBeGreaterThan(0);
@@ -308,7 +311,7 @@ describe("PlotActivate", () => {
         return Promise.resolve(jsonResponse({}));
       });
       vi.stubGlobal("fetch", fetchMock);
-      await openConfirmAndActivate(fetchMock);
+      await openConfirmAndActivate(fetchMock, land.metadata.name);
       await waitFor(() => {
         expect(screen.getByText(matcher)).toBeInTheDocument();
       });
@@ -366,7 +369,7 @@ describe("PlotActivate", () => {
       return Promise.resolve(jsonResponse({}));
     });
     vi.stubGlobal("fetch", fetchMock);
-    await openConfirmAndActivate(fetchMock);
+    await openConfirmAndActivate(fetchMock, land.metadata.name);
     await waitFor(() => {
       expect(screen.getByText(/Link this wallet/i)).toBeInTheDocument();
       expect(screen.getByText(ACTIVATION_COPY.steps.signIn.title)).toBeInTheDocument();

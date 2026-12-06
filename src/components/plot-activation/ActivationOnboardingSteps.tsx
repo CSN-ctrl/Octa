@@ -23,7 +23,6 @@ import {
   type QuizAnswersMap,
 } from "@/lib/activation/quiz";
 import {
-  PROFILE_RACE_IDS,
   applyProfileSnapshotPrefill,
   fetchActivationProfile,
   fetchProfileAvatarPresets,
@@ -31,6 +30,15 @@ import {
   type ActivationProfile,
   type ProfileAvatarPreset,
 } from "@/lib/activation/profile";
+import {
+  SELECTABLE_PROFILE_RACE_ID,
+  copyPresetsAsAvatarRows,
+  firstSelectableAvatarId,
+  mergeApiAvatarsWithCopyPresets,
+  normalizeProfileForForm,
+  raceOptionApiId,
+} from "@/lib/activation/profile-selectable";
+import { Badge } from "@/components/ui/badge";
 import {
   acceptActivationTerms,
   defaultActivationTermsVersion,
@@ -204,7 +212,7 @@ export function ActivationWalkthroughQuizStep({ onProgress, onWalkthroughBack }:
 
 const EMPTY_PROFILE: ActivationProfile = {
   displayName: "",
-  race: PROFILE_RACE_IDS[0],
+  race: SELECTABLE_PROFILE_RACE_ID,
   avatar: "",
 };
 
@@ -218,24 +226,23 @@ export function ActivationProfileStep({ onProgress }: StepProps) {
   useEffect(() => {
     void fetchActivationProfile().then((prof) => {
       if (prof.status === "ok") {
-        setProfile((p) => applyProfileSnapshotPrefill(p, prof.data));
+        setProfile((p) => normalizeProfileForForm(applyProfileSnapshotPrefill(p, prof.data)));
       }
     });
     void fetchProfileAvatarPresets().then((av) => {
-      if (av.status === "ok" && av.data.length > 0) {
-        setAvatars(av.data);
-        setProfile((p) => ({ ...p, avatar: p.avatar || av.data[0]!.id }));
-      } else {
-        const fallback = ACTIVATION_COPY.avatarPicker.presets.map((p) => ({
-          id: p.id,
-          label: p.label,
-          imageUrl: "",
-        }));
-        setAvatars(fallback);
-        if (fallback[0]) {
-          setProfile((p) => ({ ...p, avatar: p.avatar || fallback[0]!.id }));
+      const merged =
+        av.status === "ok" && av.data.length > 0
+          ? mergeApiAvatarsWithCopyPresets(av.data)
+          : copyPresetsAsAvatarRows();
+      setAvatars(merged);
+      const defaultAvatar = firstSelectableAvatarId(merged);
+      setProfile((p) => {
+        const next = normalizeProfileForForm(p);
+        if (!next.avatar && defaultAvatar) {
+          return { ...next, avatar: defaultAvatar };
         }
-      }
+        return next;
+      });
       setAvatarsLoading(false);
     });
   }, []);
@@ -269,25 +276,46 @@ export function ActivationProfileStep({ onProgress }: StepProps) {
         </div>
         <div className="space-y-2">
           <Label>{ELIGIBILITY_COPY.races.label}</Label>
+          <p className="text-xs text-muted-foreground">{ELIGIBILITY_COPY.races.finishHelper}</p>
           <Select
             value={profile.race}
-            onValueChange={(v) => setProfile((p) => ({ ...p, race: v as ActivationProfile["race"] }))}
+            onValueChange={(v) => {
+              if (v !== SELECTABLE_PROFILE_RACE_ID) return;
+              setProfile((p) => ({ ...p, race: SELECTABLE_PROFILE_RACE_ID }));
+            }}
           >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PROFILE_RACE_IDS.map((id) => (
-                <SelectItem key={id} value={id}>
-                  {id.replace(/_/g, " ")}
-                </SelectItem>
-              ))}
+              {ELIGIBILITY_COPY.races.options.map((option) => {
+                const apiId = raceOptionApiId(option.id);
+                if (!apiId) return null;
+                const isDisabled =
+                  option.selectable === false ||
+                  ("disabled" in option && option.disabled === true);
+                return (
+                  <SelectItem key={option.id} value={apiId} disabled={isDisabled}>
+                    <span className="flex items-center gap-2">
+                      <span>{option.name}</span>
+                      {"badge" in option && option.badge ? (
+                        <Badge variant="secondary" className="text-[10px] font-normal">
+                          {option.badge}
+                        </Badge>
+                      ) : null}
+                    </span>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-2">
           <Label>{ACTIVATION_COPY.avatarPicker.title}</Label>
           <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.avatarPicker.helper}</p>
+          {avatars.some((a) => a.laterPhase) && (
+            <p className="text-xs text-muted-foreground">{ACTIVATION_COPY.avatarPicker.laterPhaseHelper}</p>
+          )}
           {avatarsLoading ? (
             <p className="text-sm text-muted-foreground">{ACTIVATION_COPY.avatarPicker.loading}</p>
           ) : avatars.length === 0 ? (
@@ -295,17 +323,31 @@ export function ActivationProfileStep({ onProgress }: StepProps) {
           ) : (
             <Select
               value={profile.avatar}
-              onValueChange={(v) => setProfile((p) => ({ ...p, avatar: v }))}
+              onValueChange={(v) => {
+                const row = avatars.find((a) => a.id === v);
+                if (row?.laterPhase || row?.disabled || row?.selectable === false) return;
+                setProfile((p) => ({ ...p, avatar: v }));
+              }}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Choose avatar" />
               </SelectTrigger>
               <SelectContent>
-                {avatars.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {a.label}
-                  </SelectItem>
-                ))}
+                {avatars.map((a) => {
+                  const isDisabled = a.laterPhase === true || a.disabled === true || a.selectable === false;
+                  return (
+                    <SelectItem key={a.id} value={a.id} disabled={isDisabled}>
+                      <span className="flex items-center gap-2">
+                        <span>{a.label}</span>
+                        {a.badge ? (
+                          <Badge variant="secondary" className="text-[10px] font-normal">
+                            {a.badge ?? ACTIVATION_COPY.avatarPicker.laterPhaseLabel}
+                          </Badge>
+                        ) : null}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           )}
@@ -315,7 +357,15 @@ export function ActivationProfileStep({ onProgress }: StepProps) {
             <AlertDescription>{message}</AlertDescription>
           </Alert>
         )}
-        <Button disabled={busy || !profile.displayName.trim()} onClick={() => void save()}>
+        <Button
+          disabled={
+            busy ||
+            !profile.displayName.trim() ||
+            profile.race !== SELECTABLE_PROFILE_RACE_ID ||
+            !profile.avatar
+          }
+          onClick={() => void save()}
+        >
           {busy ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin mr-2" />

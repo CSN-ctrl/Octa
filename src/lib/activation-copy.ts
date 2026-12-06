@@ -138,25 +138,29 @@ export const ACTIVATION_COPY = {
 
   avatarPicker: {
     title: "Choose an avatar",
-    helper: "Pick a preset from the list. You can't upload your own image.",
+    helper:
+      "Pick a Dulo rider preset. Zytherian Shadow Reaper avatars are shown for a later phase and are not selectable. You can't upload your own image.",
+    laterPhaseLabel: "Later phase",
+    laterPhaseHelper:
+      "These avatars are for a later phase and are not selectable now. You can finish profile setup with a Dulo rider avatar.",
     loading: "Loading avatars…",
     empty: "No avatars available just now. Try again shortly.",
     proposedPendingArt: true,
     proposedNote:
       "Preset ids and labels are proposed and pending Art. There is no Art team sign-off yet on the final ids or images.",
     presets: [
-      { id: "avatar_dulo_01", label: "Dulo rider 1", race: "Dulo rider" },
-      { id: "avatar_dulo_02", label: "Dulo rider 2", race: "Dulo rider" },
-      { id: "avatar_dulo_03", label: "Dulo rider 3", race: "Dulo rider" },
-      { id: "avatar_dulo_04", label: "Dulo rider 4", race: "Dulo rider" },
-      { id: "avatar_dulo_05", label: "Dulo rider 5", race: "Dulo rider" },
-      { id: "avatar_dulo_06", label: "Dulo rider 6", race: "Dulo rider" },
-      { id: "avatar_zytherian_01", label: "Zytherian Shadow Reaper 1", race: "Zytherian Shadow Reaper" },
-      { id: "avatar_zytherian_02", label: "Zytherian Shadow Reaper 2", race: "Zytherian Shadow Reaper" },
-      { id: "avatar_zytherian_03", label: "Zytherian Shadow Reaper 3", race: "Zytherian Shadow Reaper" },
-      { id: "avatar_zytherian_04", label: "Zytherian Shadow Reaper 4", race: "Zytherian Shadow Reaper" },
-      { id: "avatar_zytherian_05", label: "Zytherian Shadow Reaper 5", race: "Zytherian Shadow Reaper" },
-      { id: "avatar_zytherian_06", label: "Zytherian Shadow Reaper 6", race: "Zytherian Shadow Reaper" },
+      { id: "avatar_dulo_01", label: "Dulo rider 1", race: "Dulo rider", selectable: true, laterPhase: false },
+      { id: "avatar_dulo_02", label: "Dulo rider 2", race: "Dulo rider", selectable: true, laterPhase: false },
+      { id: "avatar_dulo_03", label: "Dulo rider 3", race: "Dulo rider", selectable: true, laterPhase: false },
+      { id: "avatar_dulo_04", label: "Dulo rider 4", race: "Dulo rider", selectable: true, laterPhase: false },
+      { id: "avatar_dulo_05", label: "Dulo rider 5", race: "Dulo rider", selectable: true, laterPhase: false },
+      { id: "avatar_dulo_06", label: "Dulo rider 6", race: "Dulo rider", selectable: true, laterPhase: false },
+      { id: "avatar_zytherian_01", label: "Zytherian Shadow Reaper 1", race: "Zytherian Shadow Reaper", selectable: false, disabled: true, laterPhase: true, badge: "Later phase" },
+      { id: "avatar_zytherian_02", label: "Zytherian Shadow Reaper 2", race: "Zytherian Shadow Reaper", selectable: false, disabled: true, laterPhase: true, badge: "Later phase" },
+      { id: "avatar_zytherian_03", label: "Zytherian Shadow Reaper 3", race: "Zytherian Shadow Reaper", selectable: false, disabled: true, laterPhase: true, badge: "Later phase" },
+      { id: "avatar_zytherian_04", label: "Zytherian Shadow Reaper 4", race: "Zytherian Shadow Reaper", selectable: false, disabled: true, laterPhase: true, badge: "Later phase" },
+      { id: "avatar_zytherian_05", label: "Zytherian Shadow Reaper 5", race: "Zytherian Shadow Reaper", selectable: false, disabled: true, laterPhase: true, badge: "Later phase" },
+      { id: "avatar_zytherian_06", label: "Zytherian Shadow Reaper 6", race: "Zytherian Shadow Reaper", selectable: false, disabled: true, laterPhase: true, badge: "Later phase" },
     ],
   },
 

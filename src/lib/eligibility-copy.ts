@@ -13,9 +13,10 @@
  * Do not use: free, reward, prize, earn a plot, get land, Land NFT, or
  * value / return / guarantee language. No "citizenship" wording.
  *
- * Race options are as the CEO gave them: "Dulo rider" and "Zytherian Shadow Reaper".
- * This conflicts with the canonical race copy (Shadow Reaper introduced in a later
- * phase). Flagged in the README.
+ * Races follow the canon for now (CEO, 2026-12-06; pending Georgi's confirmation):
+ * "Dulo rider" is selectable. "Zytherian Shadow Reaper" is shown, labelled
+ * "Later phase", disabled, and not selectable. profile_complete can be finished
+ * with Dulo rider alone.
  */
 export const ELIGIBILITY_COPY = {
   approvedNote:
@@ -65,7 +66,7 @@ export const ELIGIBILITY_COPY = {
       id: "profile_complete",
       name: "Profile setup",
       description:
-        "Set your display name, race and avatar. Race options: Dulo rider, and Zytherian Shadow Reaper.",
+        "Set your display name, race and avatar. Dulo rider is selectable now. Zytherian Shadow Reaper is shown for a later phase and is not selectable. You can finish this step with Dulo rider.",
       pending: "Profile not set up yet.",
       complete: "Profile set up.",
     },
@@ -73,12 +74,30 @@ export const ELIGIBILITY_COPY = {
 
   races: {
     label: "Race",
+    laterPhaseLabel: "Later phase",
+    laterPhaseHelper:
+      "This race is shown for a later phase and is not selectable now.",
+    canFinishWithSelectableRaceOnly: true,
+    finishHelper:
+      "You can finish profile setup with Dulo rider. You do not need to select Zytherian Shadow Reaper.",
     options: [
-      { id: "duloRider", name: "Dulo rider" },
-      { id: "zytherianShadowReaper", name: "Zytherian Shadow Reaper" },
+      {
+        id: "duloRider",
+        name: "Dulo rider",
+        selectable: true,
+        laterPhase: false,
+      },
+      {
+        id: "zytherianShadowReaper",
+        name: "Zytherian Shadow Reaper",
+        selectable: false,
+        disabled: true,
+        laterPhase: true,
+        badge: "Later phase",
+      },
     ],
-    conflictNote:
-      "These options were given by the CEO. Canonical copy says the Shadow Reaper of Zythera is introduced in a later phase, and names the first race as the Dulo. Raise this before launch.",
+    resolvedNote:
+      "Follows the canonical race copy for now (CEO, 2026-12-06): Dulo rider is selectable; Zytherian Shadow Reaper is shown, labelled Later phase, and is not selectable. Pending Georgi's confirmation.",
   },
 
   walkthrough: {

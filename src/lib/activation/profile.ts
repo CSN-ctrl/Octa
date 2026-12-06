@@ -1,3 +1,7 @@
+import {
+  SELECTABLE_PROFILE_RACE_ID,
+  validateProfileForSubmit,
+} from "@/lib/activation/profile-selectable";
 import { activationApiUrl } from "@/lib/activation/endpoints";
 import { activationAuthHeaders, readJsonBody, type AdapterResult } from "@/lib/activation/http";
 
@@ -21,6 +25,10 @@ export type ProfileAvatarPreset = {
   id: string;
   label: string;
   imageUrl: string;
+  selectable?: boolean;
+  laterPhase?: boolean;
+  disabled?: boolean;
+  badge?: string;
 };
 
 function parseRace(value: unknown): ProfileRaceId | null {
@@ -60,13 +68,18 @@ export type SaveProfileResult =
   | { status: "error"; message?: string };
 
 export async function saveActivationProfile(profile: ActivationProfile): Promise<SaveProfileResult> {
+  const validated = validateProfileForSubmit(profile);
+  if (validated.ok === false) {
+    return { status: "error", message: validated.message };
+  }
+
   let res: Response;
   try {
     res = await fetch(activationApiUrl("profile"), {
       method: "PUT",
       headers: await activationAuthHeaders({ "Content-Type": "application/json" }),
       cache: "no-store",
-      body: JSON.stringify(profile),
+      body: JSON.stringify(validated.profile),
     });
   } catch {
     return { status: "unavailable" };
@@ -117,9 +130,13 @@ export function applyProfileSnapshotPrefill(
   current: ActivationProfile,
   snapshot: ActivationProfileSnapshot,
 ): ActivationProfile {
+  const race =
+    snapshot.race && snapshot.race !== SELECTABLE_PROFILE_RACE_ID
+      ? SELECTABLE_PROFILE_RACE_ID
+      : (snapshot.race ?? current.race);
   return {
     displayName: snapshot.displayName ?? current.displayName,
-    race: snapshot.race ?? current.race,
+    race,
     avatar: snapshot.avatar ?? current.avatar,
   };
 }
