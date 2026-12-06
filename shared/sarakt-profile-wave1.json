@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "races": [
+    { "id": "dulo_rider", "label": "Dulo Rider" },
+    { "id": "zytherian_shadow_reaper", "label": "Zytherian Shadow Reaper" }
+  ],
+  "avatarPublicBasePath": "/profile/avatars",
+  "avatars": [
+    {
+      "id": "avatar_placeholder_01",
+      "label": "[Art TBD] Preset 01",
+      "imageFile": "avatar-placeholder-01.png"
+    },
+    {
+      "id": "avatar_placeholder_02",
+      "label": "[Art TBD] Preset 02",
+      "imageFile": "avatar-placeholder-02.png"
+    },
+    {
+      "id": "avatar_placeholder_03",
+      "label": "[Art TBD] Preset 03",
+      "imageFile": "avatar-placeholder-03.png"
+    },
+    {
+      "id": "avatar_placeholder_04",
+      "label": "[Art TBD] Preset 04",
+      "imageFile": "avatar-placeholder-04.png"
+    }
+  ],
+  "quizVersion": "activation-quiz-2026-06-w1"
+}

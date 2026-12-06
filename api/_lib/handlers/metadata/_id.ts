@@ -1,0 +1,1 @@
+export { handler } from "../tokens/_id/metadata";

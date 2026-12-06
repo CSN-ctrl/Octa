@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "wave": 1,
+  "publicBasePath": "/nft/wave1",
+  "files": {
+    "land": "land.png",
+    "permit.freedman_seal": "permit-freedman-seal.png",
+    "permit.artisan_tamga": "permit-artisan-tamga.png",
+    "permit.bagatur_noble_charter": "permit-bagatur-noble-charter.png",
+    "building.felt_yurt": "building-felt-yurt.png",
+    "building.horse_corral": "building-horse-corral.png",
+    "building.kurgan_granary": "building-kurgan-granary.png",
+    "building.tannery": "building-tannery.png",
+    "building.steppe_forge": "building-steppe-forge.png",
+    "building.bagatur_barracks": "building-bagatur-barracks.png",
+    "building.aul_palisade": "building-aul-palisade.png",
+    "building.caravan_waystation": "building-caravan-waystation.png",
+    "collection.logo": "collection-logo.png",
+    "collection.banner": "collection-banner.png",
+    "collection.featured": "collection-featured.png"
+  },
+  "copy": {
+    "collectionName": "Sarakt Tribal Stage Titles",
+    "collectionDescription":
+      "Collectible title tokens for the fictional Sarakt universe, issued by Octa Investment Group. USDC checkout on Base purchases the collectible only; after required platform tasks, holders may activate a free Sarakt platform plot, permit, or building. Not a financial product.",
+    "externalUrlBase": "https://www.sarakt.com/tokens"
+  }
+}

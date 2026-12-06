@@ -4,6 +4,10 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  esbuild: {
+    loader: 'json',
+    include: /\.json$/,
+  },
   test: {
     globals: true,
     environment: 'jsdom',
