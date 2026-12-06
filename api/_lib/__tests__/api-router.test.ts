@@ -20,6 +20,8 @@ const EXPECTED_ROUTES: { path: string; sampleId?: string }[] = [
   { path: "basic-residential/claim" },
   { path: "basic-residential/eligibility" },
   { path: "expat/availability" },
+  { path: "sale/items" },
+  { path: "sale/consent" },
   { path: "nodes/app-release" },
   { path: "nodes/by-wallet" },
   { path: "nodes/challenge" },

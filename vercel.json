@@ -39,6 +39,10 @@
       "destination": "/api/misc?path=plots/$1"
     },
     {
+      "source": "/api/sale/(.*)",
+      "destination": "/api/misc?path=sale/$1"
+    },
+    {
       "source": "/api/permits",
       "destination": "/api/permits"
     },

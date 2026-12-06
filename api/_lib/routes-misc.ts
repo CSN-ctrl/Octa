@@ -11,6 +11,8 @@ import { handler as tokensContractMetadata } from "./handlers/tokens/contract-me
 import { handler as tokensMetadata } from "./handlers/tokens/_id/metadata";
 import { handler as tokensMine } from "./handlers/tokens/mine";
 import { handler as tokensPrerequisites } from "./handlers/tokens/prerequisites";
+import { handler as saleConsent } from "./handlers/sale/consent";
+import { handler as saleItems } from "./handlers/sale/items";
 
 /** Patterns relative to `/api/` for misc routes (rewrite sets `path=` query). */
 export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
@@ -26,4 +28,6 @@ export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
   { pattern: "basic-residential/claim", handler: basicResidentialClaim },
   { pattern: "basic-residential/eligibility", handler: basicResidentialEligibility },
   { pattern: "expat/availability", handler: expatAvailability },
+  { pattern: "sale/items", handler: saleItems },
+  { pattern: "sale/consent", handler: saleConsent },
 ];
