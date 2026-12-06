@@ -13,6 +13,7 @@ import { handler as tokensMine } from "./handlers/tokens/mine";
 import { handler as tokensPrerequisites } from "./handlers/tokens/prerequisites";
 import { handler as saleConsent } from "./handlers/sale/consent";
 import { handler as saleItems } from "./handlers/sale/items";
+import { handler as activationTasks } from "./handlers/activation/tasks";
 
 /** Patterns relative to `/api/` for misc routes (rewrite sets `path=` query). */
 export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
@@ -30,4 +31,5 @@ export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
   { pattern: "expat/availability", handler: expatAvailability },
   { pattern: "sale/items", handler: saleItems },
   { pattern: "sale/consent", handler: saleConsent },
+  { pattern: "activation/tasks", handler: activationTasks },
 ];

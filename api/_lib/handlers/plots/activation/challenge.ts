@@ -10,6 +10,7 @@ import { preparePlotSiweMessage } from "../../../plot-siwe";
 import { plotJsonError, plotUnauthorized } from "../../../plot-http";
 import { isLandTokenId, typeOf } from "../../../sarakt-tribal-token-catalog";
 import { readPlotNftEnv } from "../../../plot-nft-config";
+import { requireActivationEligible } from "../../../activation-eligibility";
 
 export async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
@@ -63,6 +64,10 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     admin = createServiceSupabaseClient();
   } catch (e) {
     plotJsonError(res, 503, "plot_nft_unconfigured", (e as Error).message);
+    return;
+  }
+
+  if (!(await requireActivationEligible(admin, auth.userId, res, "land_plot"))) {
     return;
   }
 

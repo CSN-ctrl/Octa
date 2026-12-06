@@ -43,6 +43,10 @@
       "destination": "/api/misc?path=sale/$1"
     },
     {
+      "source": "/api/activation/(.*)",
+      "destination": "/api/misc?path=activation/$1"
+    },
+    {
       "source": "/api/permits",
       "destination": "/api/permits"
     },
