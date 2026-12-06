@@ -37,7 +37,7 @@ describe("MyPlots", () => {
     mockGetSession.mockResolvedValue({ data: { session: { access_token: "tok" } } });
   });
 
-  it("shows only activated land plots with areaM2 from tokens/mine", async () => {
+  it("shows activated collectibles without area", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -55,6 +55,11 @@ describe("MyPlots", () => {
               areaM2: 500,
               active: false,
             },
+            {
+              tokenId: "1000001",
+              type: "Permit",
+              active: true,
+            },
           ],
         }),
       )
@@ -64,21 +69,27 @@ describe("MyPlots", () => {
           image: "https://example.com/7.png",
           attributes: [{ trait_type: "Sub-Type", value: "Octavia fringe" }],
         }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          name: "Sarakt Permit #1",
+          image: "https://example.com/p.png",
+          attributes: [],
+        }),
       );
     vi.stubGlobal("fetch", fetchMock);
 
     renderPage();
     await waitFor(() => {
       expect(screen.getByText("Sarakt Land Plot #7")).toBeInTheDocument();
-      expect(screen.getByText("750")).toBeInTheDocument();
-      expect(screen.queryByText("Plot title #8")).not.toBeInTheDocument();
+      expect(screen.getByText("Sarakt Permit #1")).toBeInTheDocument();
     });
-    expect(
-      screen.getByRole("button", { name: /Title certificate not available yet/i }),
-    ).toBeDisabled();
+    expect(screen.queryByText("750")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Area \(m²\)/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Collectible #8/i)).not.toBeInTheDocument();
   });
 
-  it("shows empty when no active land plots", async () => {
+  it("shows empty when no activated collectibles", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -89,7 +100,7 @@ describe("MyPlots", () => {
     );
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText(/No activated Land Plot titles yet/i)).toBeInTheDocument();
+      expect(screen.getByText(/No activated collectibles yet/i)).toBeInTheDocument();
     });
   });
 

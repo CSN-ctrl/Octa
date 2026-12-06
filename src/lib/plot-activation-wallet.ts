@@ -1,6 +1,6 @@
 import { getNetworkByChainId } from "@/lib/networks";
 import { getCurrentChainId } from "@/lib/wallet";
-import { getPlotNftChainId } from "@/config/plot-nft-activation";
+import { getPlotNftChainConfig } from "@/config/plot-nft-activation";
 
 export {
   personalSignRawMessage,
@@ -13,8 +13,11 @@ type Eip1193 = {
 
 export async function ensurePlotNftChain(
   provider: Eip1193 | null | undefined,
-  chainId = getPlotNftChainId(),
+  chainId?: number,
 ): Promise<boolean> {
+  const cfg = getPlotNftChainConfig();
+  if (!cfg.configured) return false;
+  const targetChainId = chainId ?? cfg.chainId;
   const walletProvider =
     provider ??
     (typeof window !== "undefined"
@@ -23,9 +26,9 @@ export async function ensurePlotNftChain(
   if (!walletProvider?.request) return false;
 
   const current = await getCurrentChainId(walletProvider);
-  if (current === chainId) return true;
+  if (current === targetChainId) return true;
 
-  const chainIdHex = `0x${chainId.toString(16)}`;
+  const chainIdHex = `0x${targetChainId.toString(16)}`;
   try {
     await walletProvider.request({
       method: "wallet_switchEthereumChain",
@@ -36,7 +39,7 @@ export async function ensurePlotNftChain(
     const code = (switchErr as { code?: number })?.code;
     if (code !== 4902) return false;
 
-    const network = getNetworkByChainId(chainId);
+    const network = getNetworkByChainId(targetChainId);
     if (!network) return false;
 
     try {

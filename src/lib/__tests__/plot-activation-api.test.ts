@@ -22,9 +22,9 @@ function jsonResponse(body: unknown, ok = true, status = 200) {
 
 describe("parsePlotTokenIdInput", () => {
   it("accepts positive integers without upper cap", () => {
-    expect(parsePlotTokenIdInput("1")).toBe("1");
-    expect(parsePlotTokenIdInput("999999")).toBe("999999");
-    expect(parsePlotTokenIdInput("2500000")).toBe("2500000");
+    expect(parsePlotTokenIdInput("1")).toBe(1);
+    expect(parsePlotTokenIdInput("999999")).toBe(999999);
+    expect(parsePlotTokenIdInput("2500000")).toBe(2500000);
   });
 
   it("rejects zero, negative, decimals, and empty", () => {
@@ -41,21 +41,20 @@ describe("fetchWalletOwnedTokens", () => {
     vi.clearAllMocks();
   });
 
-  it("parses tokenId string, areaM2, and active from /api/tokens/mine", async () => {
+  it("parses numeric tokenId and active from /api/tokens/mine", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
         jsonResponse({
           items: [
             {
-              tokenId: "42",
+              tokenId: 42,
               type: "Land Plot",
               subType: "Frontier",
-              areaM2: 500,
               active: true,
             },
             {
-              tokenId: "1000001",
+              tokenId: 1_000_001,
               type: "Permit",
               subType: "Freedman Seal",
             },
@@ -67,13 +66,11 @@ describe("fetchWalletOwnedTokens", () => {
     const items = await fetchWalletOwnedTokens();
     expect(items).toHaveLength(2);
     expect(items[0]).toEqual({
-      tokenId: "42",
+      tokenId: 42,
       type: "Land Plot",
       subType: "Frontier",
-      areaM2: 500,
       active: true,
     });
-    expect(items[1].areaM2).toBeUndefined();
     expect(items[1].active).toBeUndefined();
   });
 

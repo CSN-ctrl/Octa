@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { AppPageShell } from "@/components/layout/AppPageShell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import {
   type EnrichedOwnedToken,
 } from "@/lib/plot-activation-api";
 import { resolvePlotActivationError, type PlotActivationErrorUi } from "@/lib/plot-activation-errors";
-import { formatTokenAreaM2, isLandPlotType } from "@/lib/plot-activation-display";
+import { isActivatableCollectibleType } from "@/lib/plot-activation-display";
 import { tokenDisplaySubType } from "@/lib/plot-token-metadata";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -41,10 +41,10 @@ export default function MyPlots() {
 
     try {
       const enriched = await fetchWalletOwnedTokensEnriched();
-      const activatedLand = enriched.filter(
-        (row) => isLandPlotType(row.type) && row.active === true,
+      const activated = enriched.filter(
+        (row) => isActivatableCollectibleType(row.type) && row.active === true,
       );
-      setItems(activatedLand);
+      setItems(activated);
       setLoadState("ready");
     } catch (err) {
       const ui = resolvePlotActivationError(err);
@@ -66,7 +66,9 @@ export default function MyPlots() {
             <h1 className="text-2xl font-semibold tracking-tight">
               {ACTIVATION_PENDING_COPY.myPlotsPageTitle}
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm">{ACTIVATION_COPY.intro.plotDescription}</p>
+            <p className="text-muted-foreground mt-2 text-sm">
+              {ACTIVATION_COPY.intro.collectibleDescription}
+            </p>
             <p className="text-xs text-muted-foreground mt-1">{ACTIVATION_COPY.intro.optionalNote}</p>
           </div>
           <Button asChild>
@@ -131,14 +133,13 @@ export default function MyPlots() {
             {items.map((row) => {
               const subTypeLabel =
                 row.subType ?? tokenDisplaySubType(row.metadata ?? null) ?? "—";
-              const areaLabel = formatTokenAreaM2(row);
               return (
                 <li key={row.tokenId}>
                   <Card>
                     <CardHeader className="pb-2">
                       <div className="flex flex-wrap items-center gap-2 justify-between">
                         <CardTitle className="text-lg">
-                          {row.metadata?.name ?? `Plot title #${row.tokenId}`}
+                          {row.metadata?.name ?? `Collectible #${row.tokenId}`}
                         </CardTitle>
                         <Badge variant="secondary">#{row.tokenId}</Badge>
                       </div>
@@ -161,29 +162,20 @@ export default function MyPlots() {
                           <dt className="text-muted-foreground">Sub-type</dt>
                           <dd>{subTypeLabel}</dd>
                         </div>
-                        <div className="sm:col-span-2">
-                          <dt className="text-muted-foreground">Area (m²)</dt>
-                          <dd>{areaLabel ?? "—"}</dd>
-                        </div>
                       </dl>
                       {row.metadataError && (
                         <p className="text-xs text-muted-foreground">
                           {ACTIVATION_PENDING_COPY.metadataUnavailable}
                         </p>
                       )}
-                      <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" size="sm" disabled title={ACTIVATION_COPY.extendArea}>
-                          {ACTIVATION_COPY.extendArea}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled
-                          title={ACTIVATION_COPY.certificate.notAvailable.body}
-                        >
-                          {ACTIVATION_COPY.certificate.notAvailable.title}
-                        </Button>
-                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled
+                        title={ACTIVATION_COPY.certificate.notAvailable.body}
+                      >
+                        {ACTIVATION_COPY.certificate.notAvailable.title}
+                      </Button>
                       <p className="text-xs text-muted-foreground">
                         {ACTIVATION_COPY.certificate.notAvailable.body}
                       </p>

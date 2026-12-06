@@ -1,37 +1,38 @@
 import { getOnboardingApiBase } from "@/lib/onboarding-api-config";
 import { supabase } from "@/integrations/supabase/client";
 import { parseTokenMetadata, type TokenMetadata } from "@/lib/plot-token-metadata";
+import { parseApiPlotId } from "@/lib/plot-activation-contract";
 
 export type PlotActivationRecord = {
-  plotId: string;
+  plotId: number;
   wallet: string;
   activatedAt: string;
 };
 
 export type OwnedTokenItem = {
-  tokenId: string;
+  tokenId: number;
   type: string;
   subType?: string;
-  /** Present for Land Plot titles (square metres). */
-  areaM2?: number;
-  /** Present for Land Plot titles — server-tracked activation flag. */
   active?: boolean;
 };
 
 type ApiErrorBody = {
   error?: string;
   message?: string;
+  missing?: unknown;
 };
 
 export class PlotActivationApiError extends Error {
   status: number;
   code: string;
+  missingKeys: string[];
 
-  constructor(status: number, code: string, message?: string) {
+  constructor(status: number, code: string, message?: string, missingKeys?: string[]) {
     super(message ?? code);
     this.name = "PlotActivationApiError";
     this.status = status;
     this.code = code;
+    this.missingKeys = missingKeys ?? [];
   }
 }
 
@@ -78,57 +79,19 @@ async function parseOkJson<T>(res: Response): Promise<T> {
   }
 }
 
+function parseMissingKeys(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((k): k is string => typeof k === "string");
+}
+
 function throwApiError(res: Response, body: ApiErrorBody): never {
-  throw new PlotActivationApiError(res.status, body.error ?? "request_failed", body.message);
-}
-
-/** Positive integer token id (basic input validation only). */
-export function parsePlotTokenIdInput(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!/^[1-9]\d*$/.test(trimmed)) return null;
-  return trimmed;
-}
-
-/**
- * Assumed wallet SIWE session endpoints (backend in progress).
- * Same challenge/verify shape as plot activation.
- */
-export async function postWalletSiweChallenge(address: string): Promise<ActivationChallenge> {
-  let res: Response;
-  try {
-    res = await fetch(`${getOnboardingApiBase()}/api/plots/wallet/challenge`, {
-      method: "POST",
-      headers: await authHeaders(),
-      cache: "no-store",
-      body: JSON.stringify({ address }),
-    });
-  } catch {
-    throw new PlotActivationApiError(0, "network_error");
-  }
-
-  if (!res.ok) {
-    throwApiError(res, await readErrorBody(res));
-  }
-
-  return parseActivationChallengeBody(res);
-}
-
-export async function postWalletSiweVerify(message: string, signature: string): Promise<void> {
-  let res: Response;
-  try {
-    res = await fetch(`${getOnboardingApiBase()}/api/plots/wallet/verify`, {
-      method: "POST",
-      headers: await authHeaders(),
-      cache: "no-store",
-      body: JSON.stringify({ message, signature }),
-    });
-  } catch {
-    throw new PlotActivationApiError(0, "network_error");
-  }
-
-  if (!res.ok) {
-    throwApiError(res, await readErrorBody(res));
-  }
+  const code = body.error ?? "request_failed";
+  throw new PlotActivationApiError(
+    res.status,
+    code,
+    body.message,
+    code === "tasks_incomplete" ? parseMissingKeys(body.missing) : undefined,
+  );
 }
 
 async function parseActivationChallengeBody(res: Response): Promise<ActivationChallenge> {
@@ -149,10 +112,14 @@ async function parseActivationChallengeBody(res: Response): Promise<ActivationCh
   return { message: body.message, nonce: body.nonce, expiresAt: body.expiresAt };
 }
 
+/** PR #29: POST /api/plots/activation/challenge { plotId: number, address } */
 export async function postPlotActivationChallenge(
-  plotId: string,
+  plotId: number,
   address: string,
 ): Promise<ActivationChallenge> {
+  if (!Number.isInteger(plotId) || plotId <= 0) {
+    throw new PlotActivationApiError(0, "invalid_input");
+  }
   let res: Response;
   try {
     res = await fetch(`${getOnboardingApiBase()}/api/plots/activation/challenge`, {
@@ -172,11 +139,15 @@ export async function postPlotActivationChallenge(
   return parseActivationChallengeBody(res);
 }
 
+/** PR #29: POST /api/plots/activation/verify { plotId, message, signature } — links wallet on success. */
 export async function postPlotActivationVerify(
-  plotId: string,
+  plotId: number,
   message: string,
   signature: string,
 ): Promise<PlotActivationRecord> {
+  if (!Number.isInteger(plotId) || plotId <= 0) {
+    throw new PlotActivationApiError(0, "invalid_input");
+  }
   let res: Response;
   try {
     res = await fetch(`${getOnboardingApiBase()}/api/plots/activation/verify`, {
@@ -194,22 +165,24 @@ export async function postPlotActivationVerify(
   }
 
   const body = await parseOkJson<{
-    activation?: { plotId?: string; wallet?: string; activatedAt?: string };
+    activation?: { plotId?: unknown; wallet?: string; activatedAt?: string };
   }>(res);
 
   const a = body.activation;
+  const parsedPlotId = parseApiPlotId(a?.plotId);
   if (
     !a ||
-    typeof a.plotId !== "string" ||
+    parsedPlotId === null ||
     typeof a.wallet !== "string" ||
     typeof a.activatedAt !== "string"
   ) {
     throw new PlotActivationApiError(res.status, "invalid_response");
   }
 
-  return { plotId: a.plotId, wallet: a.wallet, activatedAt: a.activatedAt };
+  return { plotId: parsedPlotId, wallet: a.wallet, activatedAt: a.activatedAt };
 }
 
+/** PR #29: GET /api/plots/mine → activations with numeric plotId. */
 export async function fetchMyPlotActivations(): Promise<PlotActivationRecord[]> {
   let res: Response;
   try {
@@ -227,48 +200,40 @@ export async function fetchMyPlotActivations(): Promise<PlotActivationRecord[]> 
   }
 
   const body = await parseOkJson<{
-    activations?: PlotActivationRecord[];
+    activations?: Array<{ plotId?: unknown; wallet?: string; activatedAt?: string }>;
   }>(res);
 
   if (!Array.isArray(body.activations)) {
     throw new PlotActivationApiError(res.status, "invalid_response");
   }
 
-  return body.activations.filter(
-    (row): row is PlotActivationRecord =>
-      typeof row?.plotId === "string" &&
+  const out: PlotActivationRecord[] = [];
+  for (const row of body.activations) {
+    const plotId = parseApiPlotId(row?.plotId);
+    if (
+      plotId !== null &&
       typeof row?.wallet === "string" &&
-      typeof row?.activatedAt === "string",
-  );
-}
-
-function parseAreaM2Field(value: unknown): number | undefined {
-  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (/^\d+(\.\d+)?$/.test(trimmed)) {
-      const n = Number(trimmed);
-      return Number.isFinite(n) ? n : undefined;
+      typeof row?.activatedAt === "string"
+    ) {
+      out.push({ plotId, wallet: row.wallet, activatedAt: row.activatedAt });
     }
   }
-  return undefined;
+  return out;
 }
 
 function parseOwnedTokenRow(row: {
   tokenId?: unknown;
   type?: unknown;
   subType?: unknown;
-  areaM2?: unknown;
   active?: unknown;
 }): OwnedTokenItem | null {
-  if (typeof row.tokenId !== "string" || typeof row.type !== "string") return null;
+  const tokenId = parseApiPlotId(row.tokenId);
+  if (tokenId === null || typeof row.type !== "string") return null;
   const item: OwnedTokenItem = {
-    tokenId: row.tokenId,
+    tokenId,
     type: row.type,
     subType: typeof row.subType === "string" ? row.subType : undefined,
   };
-  const area = parseAreaM2Field(row.areaM2);
-  if (area !== undefined) item.areaM2 = area;
   if (typeof row.active === "boolean") item.active = row.active;
   return item;
 }
@@ -292,10 +257,9 @@ export async function fetchWalletOwnedTokens(): Promise<OwnedTokenItem[]> {
 
   const body = await parseOkJson<{
     items?: Array<{
-      tokenId?: string;
+      tokenId?: unknown;
       type?: string;
       subType?: string;
-      areaM2?: unknown;
       active?: boolean;
     }>;
   }>(res);
@@ -309,11 +273,11 @@ export async function fetchWalletOwnedTokens(): Promise<OwnedTokenItem[]> {
     .filter((row): row is OwnedTokenItem => row !== null);
 }
 
-export async function fetchTokenMetadataPublic(tokenId: string): Promise<TokenMetadata | null> {
+export async function fetchTokenMetadataPublic(tokenId: number): Promise<TokenMetadata | null> {
   let res: Response;
   try {
     res = await fetch(
-      `${getOnboardingApiBase()}/api/tokens/${encodeURIComponent(tokenId)}/metadata`,
+      `${getOnboardingApiBase()}/api/tokens/${encodeURIComponent(String(tokenId))}/metadata`,
       { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" },
     );
   } catch {
@@ -347,3 +311,5 @@ export async function fetchWalletOwnedTokensEnriched(): Promise<EnrichedOwnedTok
     }),
   );
 }
+
+export { parsePlotTokenIdInput } from "@/lib/plot-activation-contract";

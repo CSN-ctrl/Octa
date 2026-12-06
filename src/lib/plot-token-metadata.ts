@@ -2,7 +2,8 @@
 
 export const TOKEN_ATTR_TYPE = "Type";
 export const TOKEN_ATTR_SUB_TYPE = "Sub-Type";
-export const TOKEN_ATTR_AREA_M2 = "Area (m²)";
+/** Wave 1 metadata: free activation match (no area trait). */
+export const TOKEN_ATTR_ACTIVATION_REWARD = "Activation reward";
 
 export type TokenMetadataAttribute = {
   trait_type?: string;
@@ -53,6 +54,8 @@ export function tokenDisplaySubType(meta: TokenMetadata | null | undefined): str
   return findAttributeValue(meta?.attributes, TOKEN_ATTR_SUB_TYPE);
 }
 
-export function tokenDisplayAreaM2(meta: TokenMetadata | null | undefined): string | undefined {
-  return findAttributeValue(meta?.attributes, TOKEN_ATTR_AREA_M2);
+export function tokenDisplayActivationReward(
+  meta: TokenMetadata | null | undefined,
+): string | undefined {
+  return findAttributeValue(meta?.attributes, TOKEN_ATTR_ACTIVATION_REWARD);
 }
