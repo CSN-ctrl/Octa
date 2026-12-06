@@ -89,6 +89,7 @@ contract DeployWave1 is Script {
 
     if (block.chainid == BASE_MAINNET) {
       WaveConfigApplicator.applyWaveConfig(configPath, collection, false);
+      WaveConfigApplicator.applyAreaExtensionFromJson(manifest, collection);
       if (manifest.readBool(".salesActiveAfterDeploy")) {
         revert MainnetSalesMustStayClosed();
       }
@@ -111,6 +112,14 @@ contract DeployWave1 is Script {
     console2.log("waveConfig", configPath);
   }
 
+  function _mainnetDeployConfirmed() internal view returns (bool) {
+    try vm.envString("CONFIRM_BASE_MAINNET") returns (string memory v) {
+      return keccak256(bytes(v)) == keccak256(bytes(MAINNET_CONFIRM_PHRASE));
+    } catch {
+      return false;
+    }
+  }
+
   function _envBoolTrue(string memory key) internal view returns (bool) {
     try vm.envString(key) returns (string memory v) {
       return keccak256(bytes(v)) == keccak256(bytes("true"));
@@ -122,12 +131,7 @@ contract DeployWave1 is Script {
   function _requireDeployChain() internal view {
     uint256 id = block.chainid;
     if (id == BASE_MAINNET) {
-      if (
-        keccak256(bytes(vm.envOr("CONFIRM_BASE_MAINNET", string("")))) !=
-        keccak256(bytes(MAINNET_CONFIRM_PHRASE))
-      ) {
-        revert MainnetDeployNotConfirmed();
-      }
+      if (!_mainnetDeployConfirmed()) revert MainnetDeployNotConfirmed();
       return;
     }
     if (id == BASE_SEPOLIA || id == ANVIL) {

@@ -13,6 +13,16 @@ library WaveConfigApplicator {
 
   error WaveConfigInvalid();
 
+  /// @dev Wave 1 disables on-chain extension by setting `maxAreaM2 == minAreaM2` (500); step price stays non-zero.
+  function applyAreaExtensionFromJson(string memory json, SaraktTribalStage721 collection) internal {
+    collection.setAreaExtensionPricing(
+      json.readUint(".areaExtension.pricePerStepUsdc"),
+      json.readUint(".areaExtension.stepM2"),
+      json.readUint(".areaExtension.maxAreaM2"),
+      json.readUint(".areaExtension.minAreaM2")
+    );
+  }
+
   function applyWaveConfig(string memory configPath, SaraktTribalStage721 collection) internal {
     applyWaveConfig(configPath, collection, true);
   }
@@ -36,12 +46,7 @@ library WaveConfigApplicator {
     uint16 sMin = uint16(json.readUint(".prerequisites.seatMinLand"));
     collection.setPrerequisiteConfig(bReq, bMin, sReq, sMin);
 
-    collection.setAreaExtensionPricing(
-      json.readUint(".areaExtension.pricePerStepUsdc"),
-      json.readUint(".areaExtension.stepM2"),
-      json.readUint(".areaExtension.maxAreaM2"),
-      json.readUint(".areaExtension.minAreaM2")
-    );
+    applyAreaExtensionFromJson(json, collection);
 
     string memory baseUri = json.readString(".metadata.baseUri");
     string memory suffix = json.readString(".metadata.uriSuffix");

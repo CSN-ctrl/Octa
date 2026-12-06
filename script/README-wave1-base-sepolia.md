@@ -2,6 +2,8 @@
 
 Plot title in the fictional Sarakt universe, issued by Octa Investment Group.
 
+Wave 1 is a **collectibles** release: land, permit, and building NFTs (USDC `buyWithUSDC` unchanged). Holders may later become eligible for a **free land-plot permit** under separate ops rules — not modeled in this deploy JSON.
+
 One-command Tribal Stage Wave 1 deploy for **Base Sepolia (chain id 84532)**. The script does **not** run from this repo in CI; use a throwaway testnet key on your machine.
 
 ## Env vars
@@ -30,7 +32,11 @@ One-command Tribal Stage Wave 1 deploy for **Base Sepolia (chain id 84532)**. Th
 | Buildings | 25 | Yurt 7, Corral 5, Granary 4, Tannery 3, Forge 2, Barracks 2, Palisade 1, Waystation 1 |
 | Seats | 0 (closed) | — |
 
-Wallet limit **3 per plot type**. Area extension **21.60 USDC per 100 m²** step, **500–2,500 m²** per land plot. Wave-1 gross at caps × list prices = **6,042.60 USDC** (see `Wave1CapGovernanceTest` in Foundry).
+Wallet limit **3 per plot type**.
+
+**Area extension (Wave 1 off):** pricing stays **21.60 USDC per 100 m²** step (`pricePerStepUsdc` ≠ 0), but both `wave1.base-sepolia.json` and `base-mainnet.json` set `maxAreaM2 = minAreaM2 = 500`, so minted land starts at 500 m² and every `extendArea` reverts with `AreaCapExceeded`. Later waves can widen the band without zeroing price.
+
+Wave-1 gross at caps × list prices = **6,042.60 USDC** (see `Wave1CapGovernanceTest` in Foundry).
 
 Testnet deploy applies `salesActive: true` from the wave JSON. **Base mainnet (8453)** applies the same wave economics but **never** enables sales at deploy; owner runs `toggleSales(true)` when ready.
 

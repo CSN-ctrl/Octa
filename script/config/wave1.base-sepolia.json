@@ -13,7 +13,7 @@
   "areaExtension": {
     "pricePerStepUsdc": 21600000,
     "stepM2": 100,
-    "maxAreaM2": 2500,
+    "maxAreaM2": 500,
     "minAreaM2": 500
   },
   "metadata": {

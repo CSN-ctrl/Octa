@@ -33,6 +33,9 @@ contract BaseMainnetConfigTest is Test {
     assertEq(json.readAddress(".usdc"), BASE_MAINNET_USDC);
     assertEq(json.readString(".royaltyRecipientStatus"), "pending-confirmation");
     assertFalse(json.readBool(".salesActiveAfterDeploy"));
+    assertEq(json.readUint(".areaExtension.maxAreaM2"), 500);
+    assertEq(json.readUint(".areaExtension.minAreaM2"), 500);
+    assertEq(json.readUint(".areaExtension.pricePerStepUsdc"), 21_600_000);
   }
 
   function testMainnetDeploySimulationLeavesSalesClosed() public {
@@ -66,7 +69,7 @@ contract BaseMainnetConfigTest is Test {
       vm.toString(ownerAddr),
       '","royaltyRecipient":"',
       vm.toString(ownerAddr),
-      '","royaltyRecipientStatus":"pending-confirmation","usdc":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","waveConfigPath":"script/config/wave1.base-sepolia.json","salesActiveAfterDeploy":false}'
+      '","royaltyRecipientStatus":"pending-confirmation","usdc":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913","waveConfigPath":"script/config/wave1.base-sepolia.json","salesActiveAfterDeploy":false,"areaExtension":{"pricePerStepUsdc":21600000,"stepM2":100,"maxAreaM2":500,"minAreaM2":500}}'
     );
     vm.writeFile("test/fixtures/base-mainnet-sim.json", json);
   }
@@ -108,6 +111,7 @@ contract BaseMainnetConfigTest is Test {
   function testMainnetDeployRevertsOnOwnerMismatch() public {
     vm.chainId(8453);
     vm.setEnv("CONFIRM_BASE_MAINNET", "I_HAVE_OWNER_APPROVAL");
+    vm.setEnv("DEPLOY_MANIFEST", MANIFEST);
     vm.setEnv("PRIVATE_KEY", vm.toString(uint256(0xBEEF)));
     vm.setEnv("OWNER", vm.toString(address(0xDEAD)));
     vm.setEnv("USE_MOCK_USDC", "false");

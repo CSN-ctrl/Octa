@@ -80,19 +80,28 @@ contract Wave1BaseSepoliaConfigTest is Test {
     vm.stopPrank();
   }
 
-  function testWave1AreaExtensionStepPriceAndMax() public {
+  function testWave1AreaExtensionPricingSetButDisabledForWave1() public {
     assertEq(c.areaExtensionStepM2(), 100);
     assertEq(c.areaPricePerStepUsdc(), 21_600_000);
-    assertEq(c.maxLandAreaM2(), 2_500);
+    assertEq(c.maxLandAreaM2(), 500);
+    assertEq(c.minLandAreaM2(), 500);
 
     vm.startPrank(buyer);
     usdc.approve(address(c), 500_000_000);
     c.buyWithUSDC(5, 0, 108_000_000, new uint256[](0));
+    assertEq(c.areaOf(5), 500);
+    vm.expectRevert(SaraktTribalStage721.AreaCapExceeded.selector);
     c.extendArea(5, 100);
-    assertEq(c.areaOf(5), 600);
-    vm.expectRevert(SaraktTribalStage721.AreaExtensionStepInvalid.selector);
-    c.extendArea(5, 50);
     vm.stopPrank();
+  }
+
+  function testWave1LandPermitBuildingWaveCapsAre25() public view {
+    (,, uint32 landCap,,) = c.saleWave(SaraktTribalStage721.PlotType.LandPlot);
+    (,, uint32 permitCap,,) = c.saleWave(SaraktTribalStage721.PlotType.PermitCharter);
+    (,, uint32 buildingCap,,) = c.saleWave(SaraktTribalStage721.PlotType.Building);
+    assertEq(landCap, 25);
+    assertEq(permitCap, 25);
+    assertEq(buildingCap, 25);
   }
 
   function testWave1WalletLimitThreePerType() public {
@@ -117,6 +126,7 @@ contract Wave1BaseSepoliaConfigTest is Test {
 
   function testDeployScriptRejectsBaseMainnetWithoutApproval() public {
     vm.chainId(8453);
+    vm.setEnv("CONFIRM_BASE_MAINNET", "");
     DeployWave1 deployer = new DeployWave1();
     vm.expectRevert(DeployWave1.MainnetDeployNotConfirmed.selector);
     deployer.run();
