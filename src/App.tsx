@@ -78,6 +78,7 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const ApplyForPermit = lazy(() => import("./pages/ApplyForPermit"));
 const ExpatPath = lazy(() => import("./pages/ExpatPath"));
 const RunANodeApprove = lazy(() => import("./pages/RunANodeApprove"));
+const Checkout = lazy(() => import("./pages/Checkout"));
 
 // Configure React Query with optimized defaults
 const queryClient = new QueryClient({
@@ -206,6 +207,13 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     title: NODE_APPROVE_COPY.seoTitle,
     description: NODE_APPROVE_COPY.seoDescription,
     canonicalPath: "/run-a-node/approve",
+    indexable: false,
+  },
+  "/checkout": {
+    title: "Sarakt Wave 1 checkout | Sarakt",
+    description:
+      "Testnet checkout for Sarakt Wave 1 plot titles, permits and buildings on Base Sepolia. Digital items in the fictional Sarakt universe.",
+    canonicalPath: "/checkout",
     indexable: false,
   },
   "/login": {
@@ -596,6 +604,14 @@ function AppContent() {
                         element={
                           <RouteErrorBoundary routeName="Personal Node Approve">
                             <RunANodeApprove />
+                          </RouteErrorBoundary>
+                        }
+                      />
+                      <Route
+                        path="/checkout"
+                        element={
+                          <RouteErrorBoundary routeName="Sarakt Checkout">
+                            <Checkout />
                           </RouteErrorBoundary>
                         }
                       />
