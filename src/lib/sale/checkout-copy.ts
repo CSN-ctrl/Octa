@@ -1,12 +1,22 @@
 /**
  * Sarakt Wave 1 checkout copy (sarakt.com). Docs Messaging, 2026-12-06. DRAFT: not approved.
  * Drop-in for Frontend (PR CSN-ctrl/Octa#31). Plain strings; {placeholders} and [price] are filled by the UI.
+ *
+ * Final model (Georgi, relayed by the CEO): this checkout sells digital collectibles
+ * only (Plot, Permit and Building collectibles). It is not a sale of land, plots,
+ * permits or buildings. Holding a collectible lets the holder activate a matching
+ * in-world item once eligibility conditions are met. Activation is a holder benefit
+ * included with the collectible, subject to conditions, at no extra cost. It is not
+ * open to non-holders.
+ *
+ * Do not use: free, reward, prize, earn a plot, get land, Land NFT, or
+ * value / return / guarantee language.
+ *
  * The two Art. 16(m) boxes must be separate, unticked by default, and required before payment.
  * Accepting the Terms of Sale does not count as ticking them.
- * Decision (relayed by Sarakt CEO as Georgi's, 2026-12-06): Georgi sells as a private person,
- * not VAT-registered for Wave 1; primary sales go through the mint-on-purchase contract via
- * this checkout, in USDC on Base.
+ * Seller: Georgi as a private person. Payment in USDC on Base via this checkout.
  */
+import { ELIGIBILITY_COPY, ELIGIBILITY_TASKS } from "./eligibility-copy";
 
 /**
  * Terms version id sent with consent as termsVersion.
@@ -15,27 +25,42 @@
  */
 export const TERMS_VERSION = "wave1-terms-draft-2026-12-06b" as const;
 
-/** @deprecated Use TERMS_VERSION — kept for existing imports. */
-export const CHECKOUT_TERMS_VERSION = TERMS_VERSION;
-
 /**
  * Seller line shown under the Terms of Sale on checkout.
  * Placeholders are filled after legal review. Don't invent personal data.
  * Wording matches terms-of-sale.md §1.
+ * Network Governance notes that if Georgi is a trader, this line must not imply
+ * a consumer-to-consumer sale — counsel to confirm.
  */
 export const CHECKOUT_SELLER_LINE =
   "Seller: Georgi [Seller full legal name], a private person, [Seller address], [Seller email].";
 
+/**
+ * One-line holder-benefit note under the order / price.
+ * Formerly CHECKOUT_REWARD_NOTE.
+ */
+export const CHECKOUT_BENEFIT_NOTE =
+  "Holding this collectible lets you activate a matching plot, permit or building on Sarakt once the eligibility conditions are met. Activation is a holder benefit included with the collectible, subject to conditions, at no extra cost.";
+
+/** Own line: what happens to an activated item if the collectible is transferred. */
+export const CHECKOUT_TRANSFER_LINE =
+  "If you transfer this collectible, your activated item ends and the new holder can activate it.";
+
 export const CHECKOUT_COPY = {
   sellerDisclosure:
-    "You're buying from Georgi [Seller full legal name] as a private seller.",
+    "You're buying from Georgi [Seller full legal name].",
   sellerLine: CHECKOUT_SELLER_LINE,
   termsVersion: TERMS_VERSION,
 
   orderSummary: {
     title: "Order summary",
-    itemLabel: "Item",
+    itemLabel: "Collectible",
     typeLabel: "Type",
+    typeValues: {
+      plot: "Plot collectible",
+      permit: "Permit collectible",
+      building: "Building collectible",
+    },
     quantityLabel: "Quantity",
     priceLabel: "Price",
     networkLabel: "Network",
@@ -47,6 +72,9 @@ export const CHECKOUT_COPY = {
     label: "Price",
     amount: "[price] USDC on Base",
   },
+
+  benefitNote: CHECKOUT_BENEFIT_NOTE,
+  transferLine: CHECKOUT_TRANSFER_LINE,
 
   termsLink: {
     label: "Terms of Sale",
@@ -62,7 +90,11 @@ export const CHECKOUT_COPY = {
     sellerValue: CHECKOUT_SELLER_LINE,
     characteristicsLabel: "What you are buying",
     characteristicsBody:
-      "A digital collectible NFT on Base. Holders may become eligible for a free Sarakt platform plot, permit or building after completing required tasks. This is not part of the purchase. The price is the price shown below, in USDC on Base.",
+      "A digital collectible NFT on Base, including its artwork and attributes, as described on the listing. This is the only thing for sale. It is not a sale of a plot, permit or building, and not ownership of land. The price is the price shown below, in USDC on Base.",
+    benefitLabel: "Holder benefit",
+    benefitBody: CHECKOUT_BENEFIT_NOTE,
+    transferLabel: "If you transfer this collectible",
+    transferBody: CHECKOUT_TRANSFER_LINE,
     priceLabel: "Price",
     totalCostLabel: "Total cost",
     totalCostBody:
@@ -71,10 +103,10 @@ export const CHECKOUT_COPY = {
     paymentBody: "You pay in USDC on Base from your own wallet, through this checkout on sarakt.com.",
     deliveryLabel: "Delivery",
     deliveryBody:
-      "After payment is confirmed, the NFT is minted and delivered to the wallet that completed checkout, when the transaction is confirmed on Base.",
+      "After payment is confirmed, the collectible NFT is minted and delivered to the wallet that completed checkout, when the transaction is confirmed on Base.",
     withdrawalLabel: "Right of withdrawal",
     withdrawalBody:
-      "EU consumers normally have 14 days to withdraw. If you tick both boxes below, you agree to immediate delivery and acknowledge that you lose that right once the NFT is delivered. A \"Withdraw from contract here\" function is available if the right still applies.",
+      "EU consumers normally have 14 days to withdraw. If you tick both boxes below, you agree to immediate delivery and acknowledge that you lose that right once the collectible NFT is delivered. A \"Withdraw from contract here\" function is available if the right still applies.",
     modelFormLabel: "Model withdrawal form",
     modelFormBody:
       "If the right of withdrawal still applies, you can use the \"Withdraw from contract here\" function, or write to the Seller using the model form in the Terms of Sale.",
@@ -83,6 +115,10 @@ export const CHECKOUT_COPY = {
     emailLabel: "Email address",
     emailHelper:
       "We use this to send your contract confirmation, including the withdrawal statements, on a durable medium.",
+    tasksLabel: "Required tasks to become eligible to activate",
+    tasksNote:
+      "The five required tasks are listed below. Holding the matching collectible is checked when you activate, not as a task. Activation is not open to non-holders.",
+    tasks: ELIGIBILITY_TASKS,
   },
 
   buyerCountry: {
@@ -118,7 +154,7 @@ export const CHECKOUT_COPY = {
     },
     success: {
       title: "Payment complete",
-      body: "The NFT is being delivered to your wallet on Base. A confirmation of this contract, including the two boxes you ticked, will be sent to you.",
+      body: "The collectible NFT is being delivered to your wallet on Base. A confirmation of this contract, including the two boxes you ticked, will be sent to you.",
       cta: "View my items",
     },
     failed: {
@@ -151,9 +187,11 @@ export const CHECKOUT_COPY = {
       "This is your confirmation of the contract and of the withdrawal statements you gave before payment. Keep this message.",
     sellerLine: CHECKOUT_SELLER_LINE,
     purchaseLine:
-      "You bought [item] for [price] USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia].",
+      "You bought a digital collectible ([item]) for [price] USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia]. This is not a sale of a plot, permit or building, and not ownership of land.",
+    benefitLine: CHECKOUT_BENEFIT_NOTE,
+    transferLine: CHECKOUT_TRANSFER_LINE,
     termsLine: "This purchase is governed by the Terms of Sale.",
-    termsVersionLine: `Terms version: ${TERMS_VERSION}`,
+    termsVersionLine: "Terms version: wave1-terms-draft-2026-12-06b",
     waiverHeading: "Right of withdrawal — statements you gave",
     waiverIntro:
       "Before payment, you ticked two separate boxes. You gave prior express consent, and you acknowledged that you lose the 14-day right of withdrawal once the NFT is delivered. The boxes were not ticked for you.",
@@ -173,9 +211,11 @@ export const CHECKOUT_COPY = {
       "This email is your confirmation, on a durable medium, of the contract and of the withdrawal statements you gave before payment. Keep this email.",
     sellerLine: CHECKOUT_SELLER_LINE,
     purchaseLine:
-      "You bought [item] for [price] USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia].",
+      "You bought a digital collectible ([item]) for [price] USDC on Base, delivered to wallet [wallet], on [date] [time, Europe/Sofia]. This is not a sale of a plot, permit or building, and not ownership of land.",
+    benefitLine: CHECKOUT_BENEFIT_NOTE,
+    transferLine: CHECKOUT_TRANSFER_LINE,
     termsLine: "This purchase is governed by the Terms of Sale.",
-    termsVersionLine: `Terms version: ${TERMS_VERSION}`,
+    termsVersionLine: "Terms version: wave1-terms-draft-2026-12-06b",
     waiverHeading: "Right of withdrawal — statements you gave",
     waiverIntro:
       "Before payment, you ticked two separate boxes. You gave prior express consent, and you acknowledged that you lose the 14-day right of withdrawal once the NFT is delivered. The boxes were not ticked for you.",
@@ -191,22 +231,22 @@ export const CHECKOUT_COPY = {
   },
 
   vatNote:
-    "The price shown is the price you pay, in USDC on Base. The Seller is not registered for VAT for Wave 1, under the Bulgarian small-enterprise exemption [legal citation to be confirmed by counsel].",
+    "The price shown is the price you pay, in USDC on Base, for the collectible. The Seller is not registered for VAT for Wave 1, under the Bulgarian small-enterprise exemption [legal citation to be confirmed by counsel].",
+
+  eligibility: ELIGIBILITY_COPY,
 } as const;
 
 export type CheckoutCopy = typeof CHECKOUT_COPY;
 export type TermsVersion = typeof TERMS_VERSION;
 
-/** Operational UI strings (not in docs bundle). Collectible-model checkout. */
+/** Operational UI strings (not in docs bundle). */
 export const CHECKOUT_UI = {
   seoTitle: "Sarakt Wave 1 collectible checkout | Sarakt",
   seoDescription:
-    "Testnet checkout for Sarakt Wave 1 digital collectibles on Base Sepolia. Collectibles are separate from platform activation rewards on Sarakt.",
+    "Testnet checkout for Sarakt Wave 1 digital collectibles on Base Sepolia. Holder benefits and activation are separate from this purchase.",
   pageTitle: "Sarakt Wave 1 collectible checkout",
   pageLead:
-    "Purchase Wave 1 digital collectibles on Base Sepolia (testnet). Collectibles are separate from in-world activation on Sarakt.",
-  collectibleEligibility:
-    "Holders may become eligible for a free Sarakt platform plot, permit or building after completing required tasks. This is not part of the purchase.",
+    "Purchase Wave 1 digital collectibles on Base Sepolia (testnet). Activation on Sarakt is a separate holder benefit after eligibility conditions are met.",
   testnetBadge: "Base Sepolia testnet",
   saleUnavailable: "Sale not available yet",
   saleUnavailableDetail: "Checkout is not configured on this environment. Please check back soon.",
@@ -229,16 +269,16 @@ export const CHECKOUT_UI = {
   wrongNetworkBody: "This checkout uses Base Sepolia (testnet). Switch your wallet network to continue.",
   switchNetworkCta: "Switch network",
   consentSubmit: "Confirm consent",
-  backingTitle: "Land Plot collectible required",
+  backingTitle: "Plot collectible required",
   backingBody:
-    "Minting this building collectible requires a Land Plot collectible owned by your connected wallet (on-chain rule). Select a token id below.",
+    "Minting this building collectible requires a Plot collectible held by your connected wallet (on-chain rule). Select a token id below.",
   backingEmpty:
-    "No Land Plot collectibles in your connected wallet are available as backing. Transfer a Land Plot collectible to this wallet, or connect the wallet that holds one.",
-  backingTokenLabel: "Land Plot collectible #",
+    "No Plot collectibles in your connected wallet are available as backing. Transfer a Plot collectible to this wallet, or connect the wallet that holds one.",
+  backingTokenLabel: "Plot collectible #",
   walletVerifyStepTitle: "Verify your wallet",
   walletLinkTitle: "Verify your wallet",
   walletLinkBody:
-    "Checkout consent is recorded only for wallets verified on your Sarakt account. Sign a short message with your connected wallet to link it—no plot purchase or activation required.",
+    "Checkout consent is recorded only for wallets verified on your Sarakt account. Sign a short message with your connected wallet to link it.",
   walletLinkCta: "Verify this wallet",
   walletLinkBusy: "Waiting for wallet signature…",
   walletLinkSuccess: "Wallet verified for your account",
@@ -260,7 +300,7 @@ export const CHECKOUT_UI = {
   purchaseTxLabel: "Purchase",
   tokenIdLabel: "Collectible token ID:",
   consentRecorded: "Consent recorded",
-  loadingBackingCollectibles: "Loading your Land Plot collectibles…",
+  loadingBackingCollectibles: "Loading your Plot collectibles…",
   catalogPriceNote: "Prices are in USDC (6 decimals) on Base Sepolia.",
   signedInRequired: "Sign in to your Sarakt account",
   payNeverShareSeed: "Never share your seed phrase or private keys.",

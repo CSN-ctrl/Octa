@@ -22,8 +22,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { resolveWalletProvider } from "@/lib/node-approve-wallet";
 import { formatCollectibleTitle } from "@/lib/sale/collectible-labels";
 import {
+  CHECKOUT_BENEFIT_NOTE,
   CHECKOUT_COPY,
   CHECKOUT_SELLER_LINE,
+  CHECKOUT_TRANSFER_LINE,
   CHECKOUT_UI,
   TERMS_VERSION,
   fillPriceTemplate,
@@ -672,7 +674,7 @@ function ItemStep(props: {
         <CardDescription>{CHECKOUT_UI.catalogPriceNote}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{CHECKOUT_UI.collectibleEligibility}</p>
+        <HolderBenefitNotes />
         <RadioGroup value={props.selectedKey ?? ""} onValueChange={props.onSelect} className="grid gap-3">
           {props.items.map((item) => {
             const disabled = !isSaleItemSelectable(item) || isSeatOfPowerItem(item);
@@ -760,7 +762,25 @@ function PreContractStep({
           {fillPriceTemplate(pc.totalCostBody, priceFormatted)}
         </p>
         <p className="text-muted-foreground">{CHECKOUT_COPY.vatNote}</p>
-        <p className="text-muted-foreground">{CHECKOUT_UI.collectibleEligibility}</p>
+        <p>
+          <span className="font-medium">{pc.benefitLabel}: </span>
+          {pc.benefitBody}
+        </p>
+        <p>
+          <span className="font-medium">{pc.transferLabel}: </span>
+          {pc.transferBody}
+        </p>
+        <div className="space-y-1">
+          <p className="font-medium">{pc.tasksLabel}</p>
+          <p className="text-muted-foreground">{pc.tasksNote}</p>
+          <ul className="list-disc pl-5 text-muted-foreground space-y-1">
+            {Object.values(pc.tasks).map((task) => (
+              <li key={task.id}>
+                <span className="text-foreground">{task.name}</span> — {task.description}
+              </li>
+            ))}
+          </ul>
+        </div>
         <p>
           {CHECKOUT_COPY.termsLink.prefix}{" "}
           <Link to={CHECKOUT_UI.termsPath} className="underline" target="_blank" rel="noreferrer">
@@ -886,7 +906,7 @@ function ConsentStep(props: {
         <CardDescription>{CHECKOUT_COPY.waivers.intro}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{CHECKOUT_UI.collectibleEligibility}</p>
+        <HolderBenefitNotes className="text-sm" />
         <div className="space-y-2">
           <Label>{CHECKOUT_COPY.buyerCountry.label}</Label>
           <Select value={props.buyerCountry} onValueChange={props.onBuyerCountryChange} disabled={props.disabled}>
@@ -989,6 +1009,7 @@ function PaySummary(props: {
               {CHECKOUT_COPY.orderSummary.networkLabel}: {CHECKOUT_COPY.orderSummary.networkValue}
             </div>
             <CollectibleTraitsList traits={props.previewTraits} compact />
+            <HolderBenefitNotes compact />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{CHECKOUT_UI.selectCollectiblePrompt}</p>
@@ -1024,6 +1045,7 @@ function PaySummary(props: {
             <AlertTitle>{CHECKOUT_COPY.states.success.title}</AlertTitle>
             <AlertDescription className="space-y-2">
               <p>{CHECKOUT_COPY.states.success.body}</p>
+              <HolderBenefitNotes compact />
               <p>
                 {CHECKOUT_UI.tokenIdLabel} {props.mintedTokenId}
               </p>
@@ -1047,6 +1069,19 @@ function PaySummary(props: {
         ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+function HolderBenefitNotes({ className, compact }: { className?: string; compact?: boolean }) {
+  return (
+    <div className={className ?? "space-y-2"}>
+      <p className={compact ? "text-xs text-muted-foreground" : "text-sm text-muted-foreground"}>
+        {CHECKOUT_BENEFIT_NOTE}
+      </p>
+      <p className={compact ? "text-xs text-muted-foreground" : "text-sm text-muted-foreground"}>
+        {CHECKOUT_TRANSFER_LINE}
+      </p>
+    </div>
   );
 }
 
