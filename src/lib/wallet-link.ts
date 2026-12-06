@@ -12,11 +12,20 @@ export type WalletLinkChallengeResponse = {
 
 export type WalletLinkVerifyResponse = {
   address: string;
-  chainId: number | string;
+  /** API returns string (e.g. `"84532"`). */
+  chainId: string | number;
+  linked: true;
+};
+
+export type WalletLinkVerified = {
+  address: string;
+  chainId: number;
   linked: true;
 };
 
 const WALLET_LINK_ERROR_COPY: Record<string, string> = {
+  unauthorized: "Your Sarakt session expired. Sign in again, then verify your wallet.",
+  invalid_input: "Invalid wallet verification request. Refresh the page and try again.",
   invalid_signature: "Wallet signature could not be verified. Sign the exact message shown in your wallet and try again.",
   domain_mismatch:
     "This sign-in message was issued for a different site. Refresh the page and verify your wallet again.",
@@ -28,13 +37,36 @@ const WALLET_LINK_ERROR_COPY: Record<string, string> = {
     "This wallet is already linked to a different Sarakt account. Connect another wallet or sign in to the account that owns it.",
 };
 
+/** Parse `chainId` from verify response (`"84532"` or number). */
+export function parseWalletLinkChainId(chainId: string | number): number {
+  const n = typeof chainId === "number" ? chainId : Number(String(chainId).trim());
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new OnboardingApiError("invalid_input", 400, {
+      error: "invalid_input",
+      message: "Invalid chain id in wallet verification response.",
+    });
+  }
+  return n;
+}
+
+export function normalizeWalletLinkVerifyResponse(
+  raw: WalletLinkVerifyResponse,
+  expectedChainId: number,
+): WalletLinkVerified {
+  const chainId = parseWalletLinkChainId(raw.chainId);
+  if (chainId !== expectedChainId) {
+    throw new OnboardingApiError("chain_mismatch", 400, { error: "chain_mismatch" });
+  }
+  return { address: raw.address, chainId, linked: true };
+}
+
 export function walletLinkErrorMessage(err: unknown): string {
   if (err instanceof OnboardingApiError) {
     const body = err.body as { error?: string; message?: string } | undefined;
     const code = body?.error ?? "";
     if (code && WALLET_LINK_ERROR_COPY[code]) return WALLET_LINK_ERROR_COPY[code];
     if (err.status === 401) {
-      return "You are not signed in. Sign in to your Sarakt account and try again.";
+      return WALLET_LINK_ERROR_COPY.unauthorized;
     }
     if (err.status === 404) {
       return "Wallet verification isn't available yet.";
@@ -91,11 +123,13 @@ export async function postWalletLinkChallenge(
 export async function postWalletLinkVerify(
   message: string,
   signature: string,
-): Promise<WalletLinkVerifyResponse> {
-  return onboardingFetch<WalletLinkVerifyResponse>(WALLET_LINK_VERIFY_PATH, {
+  expectedChainId: number,
+): Promise<WalletLinkVerified> {
+  const raw = await onboardingFetch<WalletLinkVerifyResponse>(WALLET_LINK_VERIFY_PATH, {
     method: "POST",
     body: JSON.stringify({ message, signature }),
   });
+  return normalizeWalletLinkVerifyResponse(raw, expectedChainId);
 }
 
 /**
@@ -106,19 +140,18 @@ export async function linkWalletWithSigner(opts: {
   address: string;
   chainId: number;
   signMessage: (message: string) => Promise<string>;
-}): Promise<void> {
+}): Promise<WalletLinkVerified> {
   const run = async () => {
     const challenge = await postWalletLinkChallenge(opts.address, opts.chainId);
     const signature = await opts.signMessage(challenge.message);
-    await postWalletLinkVerify(challenge.message, signature);
+    return postWalletLinkVerify(challenge.message, signature, opts.chainId);
   };
 
   try {
-    await run();
+    return await run();
   } catch (err) {
     if (isWalletLinkNonceExpiredError(err)) {
-      await run();
-      return;
+      return run();
     }
     throw err;
   }
