@@ -1,7 +1,8 @@
-import { defineConfig, type ViteDevServer } from "vite";
+import { defineConfig, loadEnv, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { landMetadataDevPlugin } from "./plugins/land-metadata-dev";
+import { resolveVitePlotNftChainIdForDefine } from "./src/lib/plot-nft-env";
 
 /** Figma MCP html-to-design capture — dev only (blocked by production CSP in vercel.json). */
 const figmaCaptureDevOnly = () => ({
@@ -35,7 +36,15 @@ const bypassHostCheck = () => ({
 });
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const plotNftChainIdForDefine = resolveVitePlotNftChainIdForDefine({
+    rawEnv: env.VITE_PLOT_NFT_CHAIN_ID,
+    vercelEnv: process.env.VERCEL_ENV,
+    mode,
+  });
+
+  return {
   server: {
     host: "0.0.0.0", // Expose on local network
     port: 8080,
@@ -85,6 +94,9 @@ export default defineConfig(({ mode }) => ({
     global: "globalThis",
     "process.platform": JSON.stringify("browser"),
     "process.browser": JSON.stringify(true),
+    ...(plotNftChainIdForDefine
+      ? { "import.meta.env.VITE_PLOT_NFT_CHAIN_ID": JSON.stringify(plotNftChainIdForDefine) }
+      : {}),
   },
   build: {
     // Generate source maps for production debugging (hidden = separate .map files, not embedded)
@@ -122,4 +134,5 @@ export default defineConfig(({ mode }) => ({
     },
     chunkSizeWarningLimit: 1000,
   },
-}));
+};
+});
