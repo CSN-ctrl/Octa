@@ -1,22 +1,17 @@
 import { getNetworkByChainId } from "@/lib/networks";
-
-/** Static env read — no default chain when unset (fail closed). */
-const PLOT_NFT_CHAIN_ID_RAW = import.meta.env.VITE_PLOT_NFT_CHAIN_ID as string | undefined;
+import { readPlotNftChainIdFromViteEnv } from "@/lib/plot-nft-env";
 
 export type PlotNftChainConfig =
   | { configured: false }
   | { configured: true; chainId: number };
 
+/** Static env read — no runtime default; preview builds inject 84532 via Vite when unset. */
 export function getPlotNftChainConfig(): PlotNftChainConfig {
-  const raw = PLOT_NFT_CHAIN_ID_RAW;
-  if (raw === undefined || String(raw).trim() === "") {
+  const chainId = readPlotNftChainIdFromViteEnv();
+  if (chainId === null) {
     return { configured: false };
   }
-  const parsed = Number.parseInt(String(raw).trim(), 10);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    return { configured: false };
-  }
-  return { configured: true, chainId: parsed };
+  return { configured: true, chainId };
 }
 
 /** @deprecated Use getPlotNftChainConfig — returns 0 when unset (do not use for network switch). */

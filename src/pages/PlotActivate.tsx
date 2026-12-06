@@ -18,14 +18,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AttachLandPlotSelect } from "@/components/plot-activation/AttachLandPlotSelect";
 import { useWallet } from "@/contexts/WalletContext";
 import { getPlotNftChainConfig } from "@/config/plot-nft-activation";
 import { ACTIVATION_PENDING_COPY } from "@/content/plot-activation-copy";
@@ -35,6 +28,7 @@ import {
   findTask,
   type ActivationTask,
 } from "@/lib/activation/tasks";
+import { isAttachPlotSelectable } from "@/lib/plot-activation-attach";
 import {
   PlotActivationApiError,
   fetchMyPlotActivations,
@@ -250,6 +244,12 @@ export default function PlotActivate() {
     try {
       const rows = await fetchMyPlotActivations();
       setActivatedPlots(rows);
+      setPendingAttachPlotId((current) => {
+        if (current == null) return current;
+        const match = rows.find((r) => r.tokenId === current);
+        if (match && isAttachPlotSelectable(match)) return current;
+        return null;
+      });
       setActivatedPlotsState("ready");
     } catch (err) {
       const ui = resolvePlotActivationError(err);
@@ -347,6 +347,13 @@ export default function PlotActivate() {
     if (needsAttach && pendingAttachPlotId == null) {
       setErrorUi(resolvePlotActivationError(new PlotActivationApiError(400, "plot_not_activated")));
       return;
+    }
+    if (needsAttach && pendingAttachPlotId != null) {
+      const attachPlot = activatedPlots.find((p) => p.tokenId === pendingAttachPlotId);
+      if (attachPlot && !isAttachPlotSelectable(attachPlot)) {
+        setErrorUi(resolvePlotActivationError(new PlotActivationApiError(409, "not_owner")));
+        return;
+      }
     }
     setErrorUi(null);
     setHighlightedTaskIds(new Set());
@@ -665,7 +672,6 @@ export default function PlotActivate() {
                     const picker = isPermit ? ACTIVATION_COPY.permitPicker : ACTIVATION_COPY.buildingPicker;
                     return (
                       <>
-                  <Label>{picker.label}</Label>
                   {activatedPlotsState === "loading" && (
                     <p className="text-sm text-muted-foreground flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -687,21 +693,12 @@ export default function PlotActivate() {
                     </Alert>
                   )}
                   {activatedPlotsState === "ready" && activatedPlots.length > 0 && (
-                    <Select
-                      value={pendingAttachPlotId != null ? String(pendingAttachPlotId) : ""}
-                      onValueChange={(v) => setPendingAttachPlotId(Number.parseInt(v, 10))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={picker.label} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {activatedPlots.map((p) => (
-                          <SelectItem key={p.tokenId} value={String(p.tokenId)}>
-                            Land plot #{p.tokenId}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <AttachLandPlotSelect
+                      label={picker.label}
+                      plots={activatedPlots}
+                      value={pendingAttachPlotId}
+                      onValueChange={setPendingAttachPlotId}
+                    />
                   )}
                       </>
                     );
