@@ -51,6 +51,18 @@
       "destination": "/api/misc?path=profile/avatars"
     },
     {
+      "source": "/api/profile",
+      "destination": "/api/misc?path=profile"
+    },
+    {
+      "source": "/api/indexer/sync",
+      "destination": "/api/misc?path=indexer/sync"
+    },
+    {
+      "source": "/api/metadata/(.*)",
+      "destination": "/api/misc?path=metadata/$1"
+    },
+    {
       "source": "/api/wallet/(.*)",
       "destination": "/api/misc?path=wallet/$1"
     },

@@ -5,9 +5,22 @@ import { resolveSupabaseUser } from "../../../node-auth";
 import { createServiceSupabaseClient } from "../../../supabase-admin";
 import { verifyPlotActivateSiwe } from "../../../plot-siwe";
 import { plotJsonError, plotUnauthorized } from "../../../plot-http";
-import { isLandTokenId, typeOf } from "../../../sarakt-tribal-token-catalog";
-import { readLandPlotOwnerOnChain, readPlotNftEnv } from "../../../plot-nft-config";
+import {
+  isLandTokenId,
+  isWave1OpenKind,
+  type SaraktTokenKind,
+  typeOf,
+} from "../../../sarakt-tribal-token-catalog";
+import { readPlotNftEnv } from "../../../plot-nft-config";
 import { requireActivationEligible } from "../../../activation-eligibility";
+import {
+  assertAttachedPlotActive,
+  findActivePlatformActivation,
+  tokenKindNeedsPlotAttachment,
+} from "../../../platform-token-activation";
+import { readLiveTokenOwner } from "../../../token-ownership";
+import { parsePositiveIntId } from "../../../parse-token-id";
+import { maybeLazySyncPlotNftIndex } from "../../../lazy-plot-nft-sync";
 
 export async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
@@ -27,30 +40,39 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  if (!readPlotNftEnv()) {
+  const nftEnv = readPlotNftEnv();
+  if (!nftEnv) {
     plotJsonError(res, 503, "plot_nft_unconfigured", "PLOT_NFT_* environment is not configured");
     return;
   }
 
-  const body = readJsonBody<{ plotId?: number | string; message?: string; signature?: string }>(req);
-  const plotId =
-    typeof body.plotId === "number" && Number.isInteger(body.plotId)
-      ? body.plotId
-      : typeof body.plotId === "string" && /^\d+$/.test(body.plotId.trim())
-        ? Number.parseInt(body.plotId.trim(), 10)
-        : null;
+  await maybeLazySyncPlotNftIndex();
+
+  const body = readJsonBody<{
+    tokenId?: unknown;
+    plotId?: unknown;
+    message?: string;
+    signature?: string;
+  }>(req);
+
+  const tokenId = parsePositiveIntId(body.tokenId);
+  const attachedLandPlotId = parsePositiveIntId(body.plotId);
   const message = body.message?.trim();
   const signature = body.signature?.trim();
+  const kind = tokenId != null ? typeOf(tokenId) : null;
 
-  if (
-    plotId == null ||
-    !Number.isInteger(plotId) ||
-    !typeOf(plotId) ||
-    !isLandTokenId(plotId) ||
-    !message ||
-    !signature
-  ) {
-    plotJsonError(res, 400, "invalid_input", "plotId (land), message, and signature are required");
+  if (tokenId == null || !kind || !isWave1OpenKind(kind) || !message || !signature) {
+    plotJsonError(res, 400, "invalid_input", "tokenId, message, and signature are required");
+    return;
+  }
+
+  if (tokenKindNeedsPlotAttachment(kind)) {
+    if (attachedLandPlotId == null || !isLandTokenId(attachedLandPlotId)) {
+      plotJsonError(res, 400, "invalid_input", "plotId is required for building and permit activation");
+      return;
+    }
+  } else if (body.plotId != null && attachedLandPlotId != null) {
+    plotJsonError(res, 400, "invalid_input", "Land activation must not include plotId");
     return;
   }
 
@@ -62,7 +84,7 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  if (!(await requireActivationEligible(admin, auth.userId, res, "land_plot"))) {
+  if (!(await requireActivationEligible(admin, auth.userId, res))) {
     return;
   }
 
@@ -70,7 +92,7 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     .from("plot_activation_challenges")
     .select("*")
     .eq("user_id", auth.userId)
-    .eq("plot_id", plotId)
+    .eq("plot_id", tokenId)
     .is("consumed_at", null)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -78,6 +100,16 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (chErr || !challenge) {
     plotJsonError(res, 400, "invalid_input", "No active challenge found");
+    return;
+  }
+
+  if (challenge.attached_land_plot_id != null && attachedLandPlotId !== challenge.attached_land_plot_id) {
+    plotJsonError(res, 400, "invalid_input", "plotId does not match challenge");
+    return;
+  }
+
+  if (tokenKindNeedsPlotAttachment(kind) && challenge.attached_land_plot_id == null) {
+    plotJsonError(res, 400, "invalid_input", "Challenge missing land plot attachment");
     return;
   }
 
@@ -90,7 +122,7 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     message,
     signature,
     {
-      plotId,
+      plotId: tokenId,
       walletAddress: challenge.wallet_address,
       nonce: challenge.nonce,
       issuedAt: new Date(challenge.issued_at).toISOString(),
@@ -107,30 +139,6 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
     plotJsonError(res, 400, "invalid_input", verified.message ?? verified.error);
-    return;
-  }
-
-  const owner = await readLandPlotOwnerOnChain(plotId);
-  if (!owner) {
-    plotJsonError(res, 503, "plot_nft_unconfigured", "Unable to read on-chain owner");
-    return;
-  }
-
-  if (owner !== verified.address) {
-    plotJsonError(res, 409, "not_owner", "Wallet does not own this plot on-chain");
-    return;
-  }
-
-  const { data: consumedUpdate, error: consumeErr } = await admin
-    .from("plot_activation_challenges")
-    .update({ consumed_at: new Date().toISOString() })
-    .eq("id", challenge.id)
-    .is("consumed_at", null)
-    .select("id")
-    .maybeSingle();
-
-  if (consumeErr || !consumedUpdate) {
-    plotJsonError(res, 409, "nonce_used", "Challenge was already used");
     return;
   }
 
@@ -151,47 +159,122 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
       res,
       409,
       "wallet_not_linked",
-      "Link this wallet via POST /api/wallet/verify before plot activation",
+      "Link this wallet via POST /api/wallet/verify before activation",
     );
     return;
   }
 
-  const { data: priorActive } = await admin
-    .from("plot_activations")
+  const ownerRead = await readLiveTokenOwner(tokenId);
+  if (!ownerRead.ok) {
+    plotJsonError(res, 503, ownerRead.error, "Unable to verify token ownership on-chain");
+    return;
+  }
+
+  if (ownerRead.owner !== verified.address) {
+    plotJsonError(res, 409, "not_owner", "Wallet does not own this token on-chain");
+    return;
+  }
+
+  const globalActive = await findActivePlatformActivation(
+    admin,
+    nftEnv.chainId,
+    nftEnv.contractAddress,
+    tokenId,
+  );
+  if (globalActive) {
+    plotJsonError(res, 409, "already_activated", "This token already has an active platform activation");
+    return;
+  }
+
+  let plotActivationParentId: string | null = null;
+  let landPlotId: number | null = isLandTokenId(tokenId) ? tokenId : null;
+
+  if (tokenKindNeedsPlotAttachment(kind)) {
+    const attached = await assertAttachedPlotActive(admin, auth.userId, attachedLandPlotId!);
+    if (!attached.ok) {
+      plotJsonError(res, attached.status, attached.error, attached.message);
+      return;
+    }
+    plotActivationParentId = attached.plotActivationId;
+    landPlotId = attachedLandPlotId!;
+  }
+
+  const { data: consumedUpdate, error: consumeErr } = await admin
+    .from("plot_activation_challenges")
+    .update({ consumed_at: new Date().toISOString() })
+    .eq("id", challenge.id)
+    .is("consumed_at", null)
     .select("id")
-    .eq("plot_id", plotId)
-    .is("deactivated_at", null)
     .maybeSingle();
 
-  if (priorActive) {
-    await admin
-      .from("plot_activations")
-      .update({ deactivated_at: new Date().toISOString() })
-      .eq("id", priorActive.id);
+  if (consumeErr || !consumedUpdate) {
+    plotJsonError(res, 409, "nonce_used", "Challenge was already used");
+    return;
   }
 
   const activatedAt = new Date().toISOString();
-  const { error: actErr } = await admin.from("plot_activations").upsert(
-    {
-      plot_id: plotId,
+  const tokenKind = kind as SaraktTokenKind;
+
+  const { data: platformRow, error: platformErr } = await admin
+    .from("platform_token_activations")
+    .insert({
+      chain_id: nftEnv.chainId,
+      contract_address: nftEnv.contractAddress.toLowerCase(),
+      token_id: tokenId,
+      token_kind: tokenKind,
       user_id: auth.userId,
       wallet: verified.address,
       activated_at: activatedAt,
-      deactivated_at: null,
-    },
-    { onConflict: "plot_id,user_id,wallet" },
-  );
+      ended_at: null,
+      plot_activation_id: plotActivationParentId,
+      land_plot_id: landPlotId,
+    })
+    .select("id")
+    .single();
 
-  if (actErr) {
-    plotJsonError(res, 500, "internal_error", actErr.message);
+  if (platformErr || !platformRow) {
+    if (platformErr?.code === "23505") {
+      plotJsonError(res, 409, "already_activated", "This token already has an active platform activation");
+      return;
+    }
+    plotJsonError(res, 500, "internal_error", platformErr?.message ?? "Activation insert failed");
     return;
+  }
+
+  if (isLandTokenId(tokenId)) {
+    const { data: priorActive } = await admin
+      .from("plot_activations")
+      .select("id")
+      .eq("plot_id", tokenId)
+      .is("deactivated_at", null)
+      .maybeSingle();
+
+    if (priorActive) {
+      await admin
+        .from("plot_activations")
+        .update({ deactivated_at: activatedAt })
+        .eq("id", priorActive.id);
+    }
+
+    await admin.from("plot_activations").upsert(
+      {
+        plot_id: tokenId,
+        user_id: auth.userId,
+        wallet: verified.address,
+        activated_at: activatedAt,
+        deactivated_at: null,
+      },
+      { onConflict: "plot_id,user_id,wallet" },
+    );
   }
 
   res.status(200).json({
     activation: {
-      plotId,
+      tokenId,
+      tokenKind,
       wallet: verified.address,
       activatedAt,
+      ...(landPlotId != null && !isLandTokenId(tokenId) ? { plotId: landPlotId } : {}),
     },
   });
 }

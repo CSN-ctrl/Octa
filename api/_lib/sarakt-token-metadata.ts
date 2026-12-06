@@ -20,6 +20,7 @@ import {
   type SaraktTokenKind,
   typeOf,
 } from "./sarakt-tribal-token-catalog";
+import { metadataPublicBaseUrl } from "./metadata-public-base";
 
 export type PlotRow = {
   id: number;
@@ -46,6 +47,10 @@ const LAND_PERMIT_RULES =
   "Platform permits on Sarakt follow separate terms. Approved permits attach to the verified account holder after activation. Permits do not convey income or financial rights.";
 
 function tokenExternalUrl(tokenId: number): string {
+  const metaBase = metadataPublicBaseUrl();
+  if (metaBase) {
+    return `${metaBase}/tokens/${tokenId}`;
+  }
   const base = process.env.SARAKT_NFT_EXTERNAL_URL_BASE?.trim() || wave1MarketingCopy().externalUrlBase;
   return `${base.replace(/\/$/, "")}/${tokenId}`;
 }

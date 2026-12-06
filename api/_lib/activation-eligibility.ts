@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ApiResponse } from "./types";
 import { plotJsonError } from "./plot-http";
+import { isValidAvatarId, isValidRace } from "./profile-wave1-config";
 
 export type ActivationTaskRow = {
   task_key: string;
@@ -35,8 +36,18 @@ type AutoEvalContext = {
 
 type AutoEvaluator = (ctx: AutoEvalContext) => Promise<boolean>;
 
+async function currentActivationTermsVersion(admin: SupabaseClient): Promise<string | null> {
+  const { data, error } = await admin.rpc("current_activation_terms_version");
+  if (error) return null;
+  return typeof data === "string" ? data : null;
+}
+
 /** Task-key handlers for catalog rows with verification=auto (catalog rows come from DB). */
 const AUTO_EVALUATORS: Record<string, AutoEvaluator> = {
+  email_verified: async ({ userId, admin }) => {
+    const { data, error } = await admin.rpc("auth_user_email_verified", { p_user_id: userId });
+    return !error && data === true;
+  },
   wallet_linked: async ({ userId, admin }) => {
     const { count, error } = await admin
       .from("wallet_links")
@@ -44,12 +55,41 @@ const AUTO_EVALUATORS: Record<string, AutoEvaluator> = {
       .eq("user_id", userId);
     return !error && (count ?? 0) > 0;
   },
-  terms_accepted: async ({ userId, admin }) => {
+  activation_terms_accepted: async ({ userId, admin }) => {
+    const version = await currentActivationTermsVersion(admin);
+    if (!version) return false;
     const { count, error } = await admin
-      .from("sale_consents")
+      .from("activation_terms_acceptances")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("terms_version", version);
     return !error && (count ?? 0) > 0;
+  },
+  walkthrough_quiz_passed: async ({ userId, admin }) => {
+    const { data: walk, error: wErr } = await admin
+      .from("activation_walkthrough_completions")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (wErr || !walk) return false;
+    const { count, error } = await admin
+      .from("activation_quiz_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("passed", true);
+    return !error && (count ?? 0) > 0;
+  },
+  profile_complete: async ({ userId, admin }) => {
+    const { data, error } = await admin
+      .from("user_game_profiles")
+      .select("display_name, race, avatar_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || !data) return false;
+    const name = (data.display_name as string)?.trim() ?? "";
+    const race = (data.race as string)?.trim() ?? "";
+    const avatar = (data.avatar_id as string)?.trim() ?? "";
+    return name.length > 0 && isValidRace(race) && isValidAvatarId(avatar);
   },
 };
 
@@ -80,7 +120,6 @@ async function autoTaskCompleted(
 export async function evaluateActivationTasks(
   admin: SupabaseClient,
   userId: string,
-  appliesTo?: string | null,
 ): Promise<ActivationTasksResult> {
   const { data: catalog, error } = await admin
     .from("activation_tasks")
@@ -92,9 +131,7 @@ export async function evaluateActivationTasks(
     return { eligible: false, tasks: [], missingRequired: [] };
   }
 
-  const rows = (catalog as ActivationTaskRow[]).filter(
-    (t) => !appliesTo || !t.applies_to || t.applies_to === appliesTo,
-  );
+  const rows = catalog as ActivationTaskRow[];
 
   const tasks: ActivationTaskStatus[] = [];
   const missingRequired: string[] = [];
@@ -137,9 +174,8 @@ export async function requireActivationEligible(
   admin: SupabaseClient,
   userId: string,
   res: ApiResponse,
-  appliesTo?: string | null,
 ): Promise<boolean> {
-  const result = await evaluateActivationTasks(admin, userId, appliesTo);
+  const result = await evaluateActivationTasks(admin, userId);
   if (result.eligible) return true;
   respondTasksIncomplete(res, result.missingRequired);
   return false;

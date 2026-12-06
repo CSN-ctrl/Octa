@@ -24,26 +24,12 @@ const CATALOG: ActivationTaskRow[] = [
     required: true,
     active: true,
     sort_order: 2,
-    verification: "manual",
-    applies_to: null,
-  },
-  {
-    task_key: "terms_accepted",
-    title: "Terms",
-    description: "d",
-    required: false,
-    active: true,
-    sort_order: 3,
     verification: "auto",
     applies_to: null,
   },
 ];
 
-function buildMockAdmin(state: {
-  walletLinked: boolean;
-  termsAccepted: boolean;
-  manualCompleted: Set<string>;
-}) {
+function buildMockAdmin(state: { walletLinked: boolean; profileComplete: boolean }) {
   return {
     from(table: string) {
       if (table === "activation_tasks") {
@@ -65,25 +51,19 @@ function buildMockAdmin(state: {
           }),
         };
       }
-      if (table === "sale_consents") {
-        return {
-          select: (_c: string, opts?: { head?: boolean }) => ({
-            eq: () =>
-              opts?.head
-                ? Promise.resolve({ count: state.termsAccepted ? 1 : 0, error: null })
-                : Promise.resolve({ count: 0, error: null }),
-          }),
-        };
-      }
-      if (table === "user_activation_tasks") {
+      if (table === "user_game_profiles") {
         return {
           select: () => ({
-            eq: (_col: string, _val: string) => ({
-              eq: (_col2: string, taskKey: string) => ({
-                maybeSingle: async () => ({
-                  data: state.manualCompleted.has(taskKey) ? { task_key: taskKey } : null,
-                  error: null,
-                }),
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: state.profileComplete
+                  ? {
+                      display_name: "Ada",
+                      race: "dulo_rider",
+                      avatar_id: "avatar_placeholder_01",
+                    }
+                  : null,
+                error: null,
               }),
             }),
           }),
@@ -91,16 +71,19 @@ function buildMockAdmin(state: {
       }
       throw new Error(`unexpected table ${table}`);
     },
+    rpc(fn: string) {
+      if (fn === "auth_user_email_verified") return Promise.resolve({ data: true, error: null });
+      if (fn === "current_activation_terms_version") {
+        return Promise.resolve({ data: "v1", error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    },
   };
 }
 
 describe("activation eligibility", () => {
-  it("eligible when required auto + manual tasks satisfied", async () => {
-    const admin = buildMockAdmin({
-      walletLinked: true,
-      termsAccepted: false,
-      manualCompleted: new Set(["profile_complete"]),
-    });
+  it("eligible when required auto tasks satisfied", async () => {
+    const admin = buildMockAdmin({ walletLinked: true, profileComplete: true });
     const result = await evaluateActivationTasks(admin as never, "user-1");
     expect(result.eligible).toBe(true);
     expect(result.tasks.find((t) => t.key === "wallet_linked")?.completed).toBe(true);
@@ -108,11 +91,7 @@ describe("activation eligibility", () => {
   });
 
   it("not eligible lists missing required keys", async () => {
-    const admin = buildMockAdmin({
-      walletLinked: false,
-      termsAccepted: false,
-      manualCompleted: new Set(),
-    });
+    const admin = buildMockAdmin({ walletLinked: false, profileComplete: false });
     const result = await evaluateActivationTasks(admin as never, "user-1");
     expect(result.eligible).toBe(false);
     expect(result.missingRequired).toEqual(
@@ -121,11 +100,7 @@ describe("activation eligibility", () => {
   });
 
   it("requireActivationEligible returns 403 tasks_incomplete with missing keys", async () => {
-    const admin = buildMockAdmin({
-      walletLinked: false,
-      termsAccepted: false,
-      manualCompleted: new Set(),
-    });
+    const admin = buildMockAdmin({ walletLinked: false, profileComplete: false });
     const json = vi.fn();
     const res = {
       status: vi.fn(() => ({ json })),

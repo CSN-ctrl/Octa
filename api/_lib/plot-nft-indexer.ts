@@ -1,4 +1,4 @@
-import { Contract, JsonRpcProvider, id, zeroPadValue } from "ethers";
+import { Contract, JsonRpcProvider, id } from "ethers";
 import { createServiceSupabaseClient } from "./supabase-admin";
 import { readPlotNftEnv } from "./plot-nft-config";
 

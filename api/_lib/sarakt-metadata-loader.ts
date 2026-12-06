@@ -1,8 +1,10 @@
 import { createServiceSupabaseClient } from "./supabase-admin";
 import { buildLandPermitState, buildTokenMetadata, type PlotRow } from "./sarakt-token-metadata";
 import { isLandTokenId, typeOf } from "./sarakt-tribal-token-catalog";
+import { metadataPublicBaseUrl } from "./metadata-public-base";
 
 export async function loadTokenMetadataJson(tokenId: number) {
+  const siteOrigin = metadataPublicBaseUrl() ?? undefined;
   if (!typeOf(tokenId)) return null;
 
   const admin = createServiceSupabaseClient();
@@ -20,6 +22,7 @@ export async function loadTokenMetadataJson(tokenId: number) {
     return buildTokenMetadata(tokenId, {
       plot: plot as PlotRow,
       permitState: buildLandPermitState((count ?? 0) > 0),
+      siteOrigin,
     });
   }
 
@@ -32,8 +35,9 @@ export async function loadTokenMetadataJson(tokenId: number) {
   if (!nftToken) {
     return buildTokenMetadata(tokenId, {
       nftToken: { token_id: tokenId, kind: typeOf(tokenId)! },
+      siteOrigin,
     });
   }
 
-  return buildTokenMetadata(tokenId, { nftToken });
+  return buildTokenMetadata(tokenId, { nftToken, siteOrigin });
 }

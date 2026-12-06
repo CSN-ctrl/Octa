@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import wave1Manifest from "../../public/nft/wave1/manifest.json";
 import type { SaraktTokenKind } from "./sarakt-tribal-token-catalog";
+import { absoluteMetadataUrl, metadataPublicBaseUrl } from "./metadata-public-base";
 
 export type Wave1ManifestKey = keyof typeof wave1Manifest.files;
 
@@ -31,22 +32,24 @@ export function resolveManifestImageUrl(
   siteOrigin?: string,
 ): string {
   const relative = manifestRelativeFile(key);
-  if (!relative) return PLACEHOLDER_IMAGE;
+  if (!relative) return absoluteMetadataUrl(PLACEHOLDER_IMAGE);
 
   const cdn = nftImageBaseUrlOverride();
   if (cdn) {
     return `${cdn}${nftImagePublicBasePath()}/${relative}`;
   }
 
-  if (!assetExistsOnDisk(relative)) {
-    return PLACEHOLDER_IMAGE;
+  const publicPath = `${nftImagePublicBasePath()}/${relative}`;
+  const origin = siteOrigin ?? metadataPublicBaseUrl();
+  if (origin) {
+    return `${origin.replace(/\/$/, "")}${publicPath}`;
   }
 
-  const path = `${nftImagePublicBasePath()}/${relative}`;
-  if (siteOrigin) {
-    return `${siteOrigin.replace(/\/$/, "")}${path}`;
+  if (!assetExistsOnDisk(relative)) {
+    return absoluteMetadataUrl(PLACEHOLDER_IMAGE);
   }
-  return path;
+
+  return publicPath;
 }
 
 export function manifestKeyForToken(

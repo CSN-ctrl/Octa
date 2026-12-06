@@ -4,6 +4,7 @@ import { requireBearerToken } from "../../auth";
 import { resolveSupabaseUser } from "../../node-auth";
 import { createServiceSupabaseClient } from "../../supabase-admin";
 import { evaluateActivationTasks } from "../../activation-eligibility";
+import { maybeLazySyncPlotNftIndex } from "../../lazy-plot-nft-sync";
 import { plotJsonError, plotUnauthorized } from "../../plot-http";
 
 export async function handler(req: ApiRequest, res: ApiResponse) {
@@ -23,6 +24,8 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     plotUnauthorized(res);
     return;
   }
+
+  await maybeLazySyncPlotNftIndex();
 
   let admin;
   try {

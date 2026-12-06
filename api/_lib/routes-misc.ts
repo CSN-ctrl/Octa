@@ -14,7 +14,14 @@ import { handler as tokensPrerequisites } from "./handlers/tokens/prerequisites"
 import { handler as saleConsent } from "./handlers/sale/consent";
 import { handler as saleItems } from "./handlers/sale/items";
 import { handler as activationTasks } from "./handlers/activation/tasks";
+import { handler as activationQuiz } from "./handlers/activation/quiz";
+import { handler as activationWalkthrough } from "./handlers/activation/walkthrough";
+import { handler as activationTerms } from "./handlers/activation/terms";
+import { handler as profileIndex } from "./handlers/profile/index";
 import { handler as profileAvatars } from "./handlers/profile/avatars";
+import { handler as indexerSync } from "./handlers/indexer/sync";
+import { handler as metadataContract } from "./handlers/metadata/contract";
+import { handler as metadataToken } from "./handlers/metadata/_id";
 import { handler as walletChallenge } from "./handlers/wallet/challenge";
 import { handler as walletVerify } from "./handlers/wallet/verify";
 
@@ -35,7 +42,14 @@ export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
   { pattern: "sale/items", handler: saleItems },
   { pattern: "sale/consent", handler: saleConsent },
   { pattern: "activation/tasks", handler: activationTasks },
+  { pattern: "activation/quiz", handler: activationQuiz },
+  { pattern: "activation/walkthrough", handler: activationWalkthrough },
+  { pattern: "activation/terms", handler: activationTerms },
+  { pattern: "profile", handler: profileIndex },
   { pattern: "profile/avatars", handler: profileAvatars },
+  { pattern: "indexer/sync", handler: indexerSync },
+  { pattern: "metadata/contract", handler: metadataContract },
+  { pattern: "metadata/:id", handler: metadataToken },
   { pattern: "wallet/challenge", handler: walletChallenge },
   { pattern: "wallet/verify", handler: walletVerify },
 ];
