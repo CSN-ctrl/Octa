@@ -14,6 +14,7 @@ const EXPECTED_ROUTES: { path: string; sampleId?: string }[] = [
   { path: "plots/mine" },
   { path: "plots/:id/metadata", sampleId: "42" },
   { path: "tokens/contract-metadata" },
+  { path: "tokens/mine" },
   { path: "tokens/prerequisites" },
   { path: "tokens/:id/metadata", sampleId: "1000001" },
   { path: "basic-residential/claim" },

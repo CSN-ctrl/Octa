@@ -9,6 +9,7 @@ import { handler as plotsMetadata } from "./handlers/plots/_id/metadata";
 import { handler as plotsMine } from "./handlers/plots/mine";
 import { handler as tokensContractMetadata } from "./handlers/tokens/contract-metadata";
 import { handler as tokensMetadata } from "./handlers/tokens/_id/metadata";
+import { handler as tokensMine } from "./handlers/tokens/mine";
 import { handler as tokensPrerequisites } from "./handlers/tokens/prerequisites";
 
 /** Patterns relative to `/api/` for misc routes (rewrite sets `path=` query). */
@@ -19,6 +20,7 @@ export const MISC_API_ROUTE_DEFINITIONS: ApiRouteDefinition[] = [
   { pattern: "plots/mine", handler: plotsMine },
   { pattern: "plots/:id/metadata", handler: plotsMetadata },
   { pattern: "tokens/contract-metadata", handler: tokensContractMetadata },
+  { pattern: "tokens/mine", handler: tokensMine },
   { pattern: "tokens/prerequisites", handler: tokensPrerequisites },
   { pattern: "tokens/:id/metadata", handler: tokensMetadata },
   { pattern: "basic-residential/claim", handler: basicResidentialClaim },

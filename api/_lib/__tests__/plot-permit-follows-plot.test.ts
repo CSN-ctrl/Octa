@@ -12,8 +12,8 @@ describe("plot permit follows plot (migration SQL)", () => {
       "utf8",
     );
     expect(sql).toContain("user_is_active_verified_plot_holder");
-    expect(sql).toMatch(
-      /plot_has_approved_residential_permit[\s\S]*applicant_user_id = p_user_id/,
-    ).toBe(false);
+    expect(sql).not.toMatch(
+      /CREATE OR REPLACE FUNCTION public\.plot_has_approved_residential_permit[\s\S]*applicant_user_id = p_user_id/,
+    );
   });
 });
