@@ -1,6 +1,7 @@
 -- =============================================================================
 -- Sarakt Tribal Stage ERC-721 backend: wallet links, land plot activation, transfer
--- hook, area indexer, sale-rank fix, permit-follows-plot, seed land plots up to land cap (5000).
+-- hook, area indexer, sale-rank fix, permit-follows-plot, seed land plots up to type cap (5000).
+-- Wave 1 *sale* caps (e.g. 25) are on-chain only; see shared/sarakt-tribal-wave1-sale-target.json.
 -- COMMITTED ONLY — do not apply from agents.
 -- =============================================================================
 
