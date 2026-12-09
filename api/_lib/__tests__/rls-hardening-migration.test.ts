@@ -49,6 +49,44 @@ describe("RLS hardening migration", () => {
   });
 });
 
+describe("revoke PUBLIC execute migration", () => {
+  const sql = readFileSync(
+    resolve(process.cwd(), "supabase/migrations/20260612260000_revoke_public_execute.sql"),
+    "utf8",
+  );
+
+  it("revokes PUBLIC execute on economy and indexer mutators", () => {
+    expect(sql).toContain(
+      "REVOKE EXECUTE ON FUNCTION public.mint_tokens(TEXT, NUMERIC, TEXT, TEXT, JSONB) FROM PUBLIC",
+    );
+    expect(sql).toContain(
+      "REVOKE EXECUTE ON FUNCTION public.apply_plot_nft_transfer(INTEGER, TEXT, TEXT, INTEGER, TEXT, INTEGER) FROM PUBLIC",
+    );
+    expect(sql).toContain(
+      "REVOKE EXECUTE ON FUNCTION public.purchase_plot(INTEGER, TEXT, TEXT, NUMERIC, TEXT) FROM PUBLIC",
+    );
+  });
+
+  it("re-grants service_role on locked functions and authenticated on purchase_plot", () => {
+    expect(sql).toContain(
+      "GRANT EXECUTE ON FUNCTION public.mint_tokens(TEXT, NUMERIC, TEXT, TEXT, JSONB) TO service_role",
+    );
+    expect(sql).toContain(
+      "GRANT EXECUTE ON FUNCTION public.purchase_plot(INTEGER, TEXT, TEXT, NUMERIC, TEXT) TO authenticated",
+    );
+    expect(sql).toContain("GRANT EXECUTE ON FUNCTION public.get_ilo_stats() TO anon, authenticated");
+  });
+
+  it("hardens default function privileges and admin ingest view", () => {
+    expect(sql).toContain(
+      "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC",
+    );
+    expect(sql).toContain(
+      "REVOKE ALL ON TABLE public.admin_treasury_ingest_failures FROM PUBLIC, anon",
+    );
+  });
+});
+
 describe("complete_schema.sql hygiene", () => {
   it("ends at the documented marker without stray SQL", () => {
     const sql = readFileSync(resolve(process.cwd(), "supabase/complete_schema.sql"), "utf8");
