@@ -1,0 +1,69 @@
+/** Octagonal spiral plot coordinates (API copy of src/lib/plot-coordinates.ts). */
+
+export function calculatePlotCoordinates(plotId: number): { x: number; y: number } {
+  if (plotId === 1) return { x: 0, y: 0 };
+
+  let ring = 1;
+  let totalPlots = 1;
+
+  while (totalPlots < plotId) {
+    totalPlots += ring * 8;
+    if (totalPlots >= plotId) break;
+    ring++;
+  }
+
+  const positionInRing = plotId - (totalPlots - ring * 8) - 1;
+  const side = Math.floor(positionInRing / ring);
+  const posOnSide = positionInRing % ring;
+
+  let x = 0;
+  let y = 0;
+  const baseX = ring;
+  const baseY = ring;
+
+  switch (side) {
+    case 0:
+      x = -baseX + posOnSide;
+      y = -baseY;
+      break;
+    case 1:
+      x = baseX;
+      y = -baseY + posOnSide;
+      break;
+    case 2:
+      x = baseX - posOnSide;
+      y = baseY;
+      break;
+    case 3:
+      x = -baseX;
+      y = baseY - posOnSide;
+      break;
+    case 4:
+      x = -baseX + posOnSide;
+      y = baseY;
+      break;
+    case 5:
+      x = -baseX;
+      y = baseY - posOnSide;
+      break;
+    case 6:
+      x = -baseX + posOnSide;
+      y = -baseY;
+      break;
+    case 7:
+      x = -baseX;
+      y = -baseY + posOnSide;
+      break;
+  }
+
+  return { x, y };
+}
+
+export function getPlotZoneType(plotId: number): string {
+  if (plotId <= 100) return "Central District";
+  if (plotId <= 1000) return "Inner Ring - Commercial";
+  if (plotId <= 3000) return "Residential Zone";
+  if (plotId <= 6000) return "Mixed Use";
+  if (plotId <= 9000) return "Industrial Zone";
+  return "Outer Frontier";
+}
