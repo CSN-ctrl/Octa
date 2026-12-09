@@ -21,6 +21,7 @@ import {
 import { readLiveTokenOwner } from "../../../token-ownership";
 import { parsePositiveIntId } from "../../../parse-token-id";
 import { maybeLazySyncPlotNftIndex } from "../../../lazy-plot-nft-sync";
+import { reconcileLandActivationOwnership } from "../../../activation-ownership-reconcile";
 
 export async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") {
@@ -86,6 +87,32 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (!(await requireActivationEligible(admin, auth.userId, res))) {
     return;
+  }
+
+  if (isLandTokenId(tokenId)) {
+    const { data: activeLand } = await admin
+      .from("plot_activations")
+      .select("wallet")
+      .eq("user_id", auth.userId)
+      .eq("plot_id", tokenId)
+      .is("deactivated_at", null)
+      .maybeSingle();
+    if (activeLand?.wallet) {
+      const reconciled = await reconcileLandActivationOwnership(
+        admin,
+        tokenId,
+        activeLand.wallet as string,
+      );
+      if (reconciled.status === "ownership_check_unavailable") {
+        plotJsonError(
+          res,
+          503,
+          "ownership_check_unavailable",
+          "Unable to verify plot ownership on-chain",
+        );
+        return;
+      }
+    }
   }
 
   const { data: challenge, error: chErr } = await admin

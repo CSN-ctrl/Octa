@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ApiResponse } from "./types";
 import { plotJsonError } from "./plot-http";
 import { isStoredProfileComplete, loadProfileCatalog } from "./profile-registry";
+import { fetchCurrentActivationTermsVersion } from "./terms-version";
 
 export type ActivationTaskRow = {
   task_key: string;
@@ -36,11 +37,7 @@ type AutoEvalContext = {
 
 type AutoEvaluator = (ctx: AutoEvalContext) => Promise<boolean>;
 
-async function currentActivationTermsVersion(admin: SupabaseClient): Promise<string | null> {
-  const { data, error } = await admin.rpc("current_activation_terms_version");
-  if (error) return null;
-  return typeof data === "string" ? data : null;
-}
+import { fetchCurrentActivationTermsVersion } from "./terms-version";
 
 /** Task-key handlers for catalog rows with verification=auto (catalog rows come from DB). */
 const AUTO_EVALUATORS: Record<string, AutoEvaluator> = {
@@ -56,7 +53,7 @@ const AUTO_EVALUATORS: Record<string, AutoEvaluator> = {
     return !error && (count ?? 0) > 0;
   },
   activation_terms_accepted: async ({ userId, admin }) => {
-    const version = await currentActivationTermsVersion(admin);
+    const version = await fetchCurrentActivationTermsVersion(admin);
     if (!version) return false;
     const { count, error } = await admin
       .from("activation_terms_acceptances")

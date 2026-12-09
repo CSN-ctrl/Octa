@@ -6,6 +6,7 @@ import { requireBearerToken } from "../../auth";
 import { resolveSupabaseUser } from "../../node-auth";
 import { createServiceSupabaseClient } from "../../supabase-admin";
 import { plotJsonError, plotUnauthorized } from "../../plot-http";
+import { fetchCurrentSaleTermsVersion } from "../../terms-version";
 
 function clientIpHash(req: ApiRequest): string | null {
   const forwarded = req.headers["x-forwarded-for"];
@@ -87,6 +88,23 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
 
   if (!link) {
     plotJsonError(res, 409, "address_not_linked", "Wallet is not verified for this account");
+    return;
+  }
+
+  const currentSaleTerms = await fetchCurrentSaleTermsVersion(admin);
+  if (!currentSaleTerms) {
+    plotJsonError(res, 503, "terms_unconfigured", "Sale terms version not configured");
+    return;
+  }
+
+  if (termsVersion !== currentSaleTerms) {
+    plotJsonError(
+      res,
+      409,
+      "terms_version_mismatch",
+      "termsVersion is not the current checkout terms",
+      { currentTermsVersion: currentSaleTerms },
+    );
     return;
   }
 

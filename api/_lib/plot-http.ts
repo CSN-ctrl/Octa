@@ -5,10 +5,12 @@ export function plotJsonError(
   status: number,
   error: string,
   message?: string,
+  extra?: Record<string, unknown>,
 ): void {
   res.status(status).json({
     error,
     ...(message ? { message } : {}),
+    ...extra,
   });
 }
 

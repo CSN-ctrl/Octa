@@ -6,6 +6,7 @@ import { resolveSupabaseUser } from "../../node-auth";
 import { createServiceSupabaseClient } from "../../supabase-admin";
 import { maybeLazySyncPlotNftIndex } from "../../lazy-plot-nft-sync";
 import { plotJsonError, plotUnauthorized } from "../../plot-http";
+import { fetchCurrentActivationTermsVersion } from "../../terms-version";
 
 function clientIpHash(req: ApiRequest): string | null {
   const forwarded = req.headers["x-forwarded-for"];
@@ -17,8 +18,27 @@ function clientIpHash(req: ApiRequest): string | null {
 }
 
 export async function handler(req: ApiRequest, res: ApiResponse) {
+  let admin;
+  try {
+    admin = createServiceSupabaseClient();
+  } catch (e) {
+    plotJsonError(res, 503, "service_unconfigured", (e as Error).message);
+    return;
+  }
+
+  if (req.method === "GET") {
+    const currentVersion = await fetchCurrentActivationTermsVersion(admin);
+    if (!currentVersion) {
+      plotJsonError(res, 503, "terms_unconfigured", "Activation terms version not configured");
+      return;
+    }
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.status(200).json({ termsVersion: currentVersion });
+    return;
+  }
+
   if (req.method !== "POST") {
-    methodNotAllowed(res, ["POST"]);
+    methodNotAllowed(res, ["GET", "POST"]);
     return;
   }
 
@@ -43,27 +63,20 @@ export async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
-  let admin;
-  try {
-    admin = createServiceSupabaseClient();
-  } catch (e) {
-    plotJsonError(res, 503, "service_unconfigured", (e as Error).message);
-    return;
-  }
-
-  const { data: current, error: curErr } = await admin.rpc("current_activation_terms_version");
-  if (curErr) {
-    plotJsonError(res, 503, "terms_unconfigured", curErr.message);
-    return;
-  }
-  const currentVersion = typeof current === "string" ? current : null;
+  const currentVersion = await fetchCurrentActivationTermsVersion(admin);
   if (!currentVersion) {
     plotJsonError(res, 503, "terms_unconfigured", "Activation terms version not configured");
     return;
   }
 
   if (termsVersion !== currentVersion) {
-    plotJsonError(res, 409, "terms_version_mismatch", "termsVersion is not the current activation terms");
+    plotJsonError(
+      res,
+      409,
+      "terms_version_mismatch",
+      "termsVersion is not the current activation terms",
+      { currentTermsVersion: currentVersion },
+    );
     return;
   }
 

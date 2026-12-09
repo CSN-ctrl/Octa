@@ -1,4 +1,4 @@
-import { syncPlotNftTransfers } from "./plot-nft-indexer";
+import { INDEXER_MAX_BLOCK_CHUNK, syncPlotNftTransfers } from "./plot-nft-indexer";
 import { readPlotNftEnv } from "./plot-nft-config";
 
 let lastLazySyncMs = 0;
@@ -11,7 +11,7 @@ export async function maybeLazySyncPlotNftIndex(): Promise<void> {
   if (now - lastLazySyncMs < LAZY_MIN_INTERVAL_MS) return;
   lastLazySyncMs = now;
   try {
-    await syncPlotNftTransfers({ maxBlocks: 800 });
+    await syncPlotNftTransfers({ maxBlocks: INDEXER_MAX_BLOCK_CHUNK });
   } catch {
     // indexer optional when checkpoint table not migrated
   }
