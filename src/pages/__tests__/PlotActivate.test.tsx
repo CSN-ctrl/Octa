@@ -212,6 +212,8 @@ describe("PlotActivate", () => {
         return Promise.resolve(
           jsonResponse({
             activation: {
+              tokenId: land.tokenId,
+              tokenKind: "land_plot",
               plotId: land.tokenId,
               wallet: TEST_ADDRESS,
               activatedAt: "2026-06-01T12:00:00.000Z",
