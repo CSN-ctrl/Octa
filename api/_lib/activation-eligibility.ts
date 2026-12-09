@@ -37,8 +37,6 @@ type AutoEvalContext = {
 
 type AutoEvaluator = (ctx: AutoEvalContext) => Promise<boolean>;
 
-import { fetchCurrentActivationTermsVersion } from "./terms-version";
-
 /** Task-key handlers for catalog rows with verification=auto (catalog rows come from DB). */
 const AUTO_EVALUATORS: Record<string, AutoEvaluator> = {
   email_verified: async ({ userId, admin }) => {
