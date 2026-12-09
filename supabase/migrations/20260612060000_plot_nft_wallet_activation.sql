@@ -12,7 +12,7 @@
 CREATE TABLE IF NOT EXISTS public.sarakt_nft_type_config (
   kind TEXT PRIMARY KEY,
   type_base BIGINT NOT NULL,
-  supply_cap INTEGER NOT NULL CHECK (supply_cap > 0),
+  supply_cap INTEGER NOT NULL CHECK (supply_cap >= 0),
   display_type TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0
 );
