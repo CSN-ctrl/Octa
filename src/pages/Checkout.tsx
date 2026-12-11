@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
 import { AppPageShell } from "@/components/layout/AppPageShell";
@@ -42,14 +42,24 @@ import {
   isAlreadyMintedError,
   readUsdcBalance,
 } from "@/lib/sale/checkout-purchase";
+import { buyAfterAlreadyMintedWithAllowance } from "@/lib/sale/checkout-already-minted-retry";
+import {
+  catalogRowPriceDisplay,
+  selectedQuoteFromMap,
+  type ItemQuotesMap,
+} from "@/lib/sale/checkout-item-quotes";
+import {
+  CheckoutQuoteRequestCoordinator,
+  shouldDeferQuoteRefreshWhilePayInFlight,
+  shouldSuppressQuoteLoadingUi,
+} from "@/lib/sale/checkout-quote-coordinator";
+import { listItemKeysNeedingQuoteRefresh } from "@/lib/sale/checkout-quote-refresh";
 import {
   canUseCheckoutQuoteForPay,
   checkoutChargeAmountFromQuote,
   checkoutQuoteBlockedPayReason,
   fetchCheckoutUsdcQuote,
   formatUsdc6,
-  isCheckoutQuoteFresh,
-  type CheckoutUsdcQuote,
 } from "@/lib/sale/checkout-usdc-quote";
 import type { PlotNftEnvConfig } from "@/lib/sale/plot-nft-env";
 import { isSeatOfPowerItem } from "@/lib/sale/plot-type";
@@ -152,60 +162,93 @@ export default function Checkout() {
   const sellerReady = isSellerReadyForCheckout(effectiveChainId);
   const notYetOnSale = isCheckoutNotYetOnSale(effectiveChainId);
 
-  const [usdcQuote, setUsdcQuote] = useState<CheckoutUsdcQuote>({ status: "idle" });
+  const [itemQuotes, setItemQuotes] = useState<ItemQuotesMap>({});
+  const quoteCoordinatorRef = useRef(new CheckoutQuoteRequestCoordinator());
+  const itemQuotesRef = useRef(itemQuotes);
+  itemQuotesRef.current = itemQuotes;
+  const payInFlightRef = useRef(false);
+  const pendingQuoteRefreshRef = useRef(false);
 
   const walletReadyForQuote = Boolean(
-    isConnected && signer && chainConfig && !wrongNetwork && selectedItem,
+    isConnected && signer && chainConfig && !wrongNetwork && address,
   );
 
-  const runUsdcQuote = useCallback(
-    async (item: SaleCatalogItem) => {
-      if (!chainConfig || !signer) return;
-      setUsdcQuote({ status: "loading", itemKey: item.key });
+  const quoteableItemKeys = useMemo(
+    () =>
+      items
+        .filter((i) => isSaleItemSelectable(i) && !isSeatOfPowerItem(i))
+        .map((i) => i.key),
+    [items],
+  );
+
+  const patchItemQuote = useCallback((itemKey: string, entry: ItemQuotesMap[string]) => {
+    setItemQuotes((prev) => ({ ...prev, [itemKey]: entry }));
+  }, []);
+
+  const runUsdcQuoteForItem = useCallback(
+    async (item: SaleCatalogItem, opts?: { suppressLoadingUi?: boolean }) => {
+      if (!chainConfig || !signer || !address) return;
+      const requestSeq = quoteCoordinatorRef.current.beginItemQuote(item.key, address);
+      const suppressLoadingUi =
+        opts?.suppressLoadingUi ||
+        (payInFlightRef.current && shouldSuppressQuoteLoadingUi(true));
+      if (!suppressLoadingUi) {
+        patchItemQuote(item.key, { status: "loading" });
+      }
       try {
         const amount = await fetchCheckoutUsdcQuote(chainConfig, signer, item);
-        setUsdcQuote({
-          status: "ready",
-          itemKey: item.key,
-          amount,
-          quotedAtMs: Date.now(),
-        });
+        if (!quoteCoordinatorRef.current.isLatestItemQuote(item.key, address, requestSeq)) {
+          return;
+        }
+        patchItemQuote(item.key, { status: "ready", amount, quotedAtMs: Date.now() });
       } catch {
-        setUsdcQuote({
-          status: "error",
-          itemKey: item.key,
-          message: CHECKOUT_UI.quoteFailed,
-        });
+        if (!quoteCoordinatorRef.current.isLatestItemQuote(item.key, address, requestSeq)) {
+          return;
+        }
+        patchItemQuote(item.key, { status: "error", message: CHECKOUT_UI.quoteFailed });
       }
     },
-    [chainConfig, signer],
+    [chainConfig, signer, address, patchItemQuote],
+  );
+
+  const runRefreshForKeys = useCallback(
+    (keys: string[]) => {
+      for (const key of keys) {
+        const item = items.find((i) => i.key === key);
+        if (!item) continue;
+        const suppressLoadingUi =
+          payInFlightRef.current && shouldSuppressQuoteLoadingUi(true);
+        void runUsdcQuoteForItem(item, { suppressLoadingUi });
+      }
+    },
+    [items, runUsdcQuoteForItem],
   );
 
   useEffect(() => {
-    if (!selectedItem) {
-      setUsdcQuote({ status: "idle" });
-      return;
-    }
     if (!walletReadyForQuote) {
-      setUsdcQuote({ status: "idle" });
+      setItemQuotes({});
       return;
     }
-    void runUsdcQuote(selectedItem);
-  }, [selectedItem, walletReadyForQuote, runUsdcQuote]);
+    runRefreshForKeys(quoteableItemKeys);
+  }, [walletReadyForQuote, quoteableItemKeys, runRefreshForKeys]);
 
   useEffect(() => {
-    if (!walletReadyForQuote || !selectedItem) return;
+    if (!walletReadyForQuote) return;
     const id = window.setInterval(() => {
-      setUsdcQuote((current) => {
-        if (current.status !== "ready" || current.itemKey !== selectedItem.key) return current;
-        if (isCheckoutQuoteFresh(current.quotedAtMs)) return current;
-        void runUsdcQuote(selectedItem);
-        return { status: "loading", itemKey: selectedItem.key };
-      });
+      if (shouldDeferQuoteRefreshWhilePayInFlight(payInFlightRef.current)) {
+        pendingQuoteRefreshRef.current = true;
+        return;
+      }
+      const keys = listItemKeysNeedingQuoteRefresh(
+        quoteableItemKeys,
+        itemQuotesRef.current,
+      );
+      if (keys.length > 0) runRefreshForKeys(keys);
     }, 5000);
     return () => window.clearInterval(id);
-  }, [walletReadyForQuote, selectedItem, runUsdcQuote]);
+  }, [walletReadyForQuote, quoteableItemKeys, runRefreshForKeys]);
 
+  const usdcQuote = selectedQuoteFromMap(itemQuotes, selectedKey);
   const onChainQuoteReady = canUseCheckoutQuoteForPay(usdcQuote, selectedKey);
 
   const payEnabled = canEnablePay({
@@ -441,6 +484,8 @@ export default function Checkout() {
       return;
     }
 
+    const chargeSnapshot = chargeAmount;
+    payInFlightRef.current = true;
     setPayBusy(true);
     setPayError(null);
     setApproveTxHash(null);
@@ -455,7 +500,7 @@ export default function Checkout() {
       }
 
       const balance = await readUsdcBalance(chainConfig, signer, address);
-      if (balance < chargeAmount) {
+      if (balance < chargeSnapshot) {
         setPayError(CHECKOUT_UI.insufficientUsdc);
         return;
       }
@@ -466,7 +511,7 @@ export default function Checkout() {
         signer,
         address,
         chainConfig.contract,
-        chargeAmount,
+        chargeSnapshot,
       );
       if (approveHash) setApproveTxHash(approveHash);
 
@@ -497,31 +542,44 @@ export default function Checkout() {
       };
 
       try {
-        const result = await attemptBuy(selectedItem, chargeAmount);
+        const result = await attemptBuy(selectedItem, chargeSnapshot);
         setBuyTxHash(result.txHash);
         setMintedTokenId(result.tokenId.toString());
       } catch (buyErr) {
         if (isAlreadyMintedError(buyErr)) {
-          const refreshed = await fetchSaleCatalog();
-          if (!refreshed) throw buyErr;
-          setChainConfig(refreshed.config);
-          setItems(refreshed.items);
-          const next = refreshed.items.find((i) => i.key === selectedItem.key);
-          if (next?.suggestedTokenId) {
-            setSelectedKey(next.key);
-            const nextAmount = await fetchCheckoutUsdcQuote(chainConfig, signer, next);
-            setUsdcQuote({
-              status: "ready",
-              itemKey: next.key,
-              amount: nextAmount,
-              quotedAtMs: Date.now(),
-            });
-            const result = await attemptBuy(next, nextAmount);
-            setBuyTxHash(result.txHash);
-            setMintedTokenId(result.tokenId.toString());
-          } else {
-            throw buyErr;
-          }
+          const ensureForAmount = (amount: bigint) =>
+            ensureExactUsdcAllowance(
+              chainConfig,
+              signer,
+              address,
+              chainConfig.contract,
+              amount,
+            );
+
+          const retry = await buyAfterAlreadyMintedWithAllowance({
+            fetchReplacement: async () => {
+              const refreshed = await fetchSaleCatalog();
+              if (!refreshed) return null;
+              setChainConfig(refreshed.config);
+              setItems(refreshed.items);
+              const next = refreshed.items.find((i) => i.key === selectedItem.key);
+              if (!next?.suggestedTokenId) return null;
+              setSelectedKey(next.key);
+              const amount = await fetchCheckoutUsdcQuote(chainConfig, signer, next);
+              return { item: next, amount };
+            },
+            ensureAllowanceForAmount: ensureForAmount,
+            buyItem: (item, amount) => attemptBuy(item, amount),
+          });
+
+          patchItemQuote(retry.item.key, {
+            status: "ready",
+            amount: retry.amount,
+            quotedAtMs: Date.now(),
+          });
+          if (retry.approveTxHash) setApproveTxHash(retry.approveTxHash);
+          setBuyTxHash(retry.txHash);
+          setMintedTokenId(retry.tokenId.toString());
         } else {
           throw buyErr;
         }
@@ -529,8 +587,17 @@ export default function Checkout() {
     } catch (err) {
       setPayError(resolveWalletOrRpcError(err));
     } finally {
+      payInFlightRef.current = false;
       setPayBusy(false);
       setPayPhase("idle");
+      if (pendingQuoteRefreshRef.current) {
+        pendingQuoteRefreshRef.current = false;
+        const keys = listItemKeysNeedingQuoteRefresh(
+          quoteableItemKeys,
+          itemQuotesRef.current,
+        );
+        if (keys.length > 0) runRefreshForKeys(keys);
+      }
     }
   };
 
@@ -585,6 +652,8 @@ export default function Checkout() {
             error={saleError}
             items={items}
             selectedKey={selectedKey}
+            itemQuotes={itemQuotes}
+            walletReadyForQuote={walletReadyForQuote}
             previewMetadata={previewMetadata}
             onSelect={setSelectedKey}
             onRetry={loadSale}
@@ -731,6 +800,8 @@ function ItemStep(props: {
   error: string | null;
   items: SaleCatalogItem[];
   selectedKey: string | null;
+  itemQuotes: ItemQuotesMap;
+  walletReadyForQuote: boolean;
   previewMetadata: NftTokenMetadata | null;
   onSelect: (key: string) => void;
   onRetry: () => void;
@@ -791,6 +862,7 @@ function ItemStep(props: {
                 <SaleItemDetails
                   item={item}
                   disabled={disabled}
+                  itemQuote={props.walletReadyForQuote ? props.itemQuotes[item.key] : undefined}
                   traits={
                     props.selectedKey === item.key ? props.previewMetadata?.attributes : undefined
                   }
@@ -807,18 +879,26 @@ function ItemStep(props: {
 function SaleItemDetails({
   item,
   disabled,
+  itemQuote,
   traits,
 }: {
   item: SaleCatalogItem;
   disabled: boolean;
+  itemQuote?: ItemQuotesMap[string];
   traits?: NftMetadataAttribute[];
 }) {
+  const rowPrice = catalogRowPriceDisplay({
+    catalogPriceUsdc: item.priceUsdc,
+    formatUsdc6,
+    itemQuote,
+  });
   return (
     <div className="flex-1 space-y-1">
       <div className="font-medium">{formatCollectibleTitle(item)}</div>
       <div className="text-sm text-muted-foreground">
-        {fillPriceTemplate(CHECKOUT_COPY.price.amount, formatUsdc6(item.priceUsdc))}{" "}
-        {CHECKOUT_UI.catalogEstimateLabel} · {item.remaining} {CHECKOUT_UI.remainingSuffix}
+        {fillPriceTemplate(CHECKOUT_COPY.price.amount, rowPrice.priceUsdc6Formatted)}
+        {rowPrice.showCatalogEstimateLabel ? ` ${CHECKOUT_UI.catalogEstimateLabel}` : ""} ·{" "}
+        {item.remaining} {CHECKOUT_UI.remainingSuffix}
       </div>
       {disabled ? (
         <div className="text-xs text-muted-foreground">{CHECKOUT_UI.remainingUnavailable}</div>
