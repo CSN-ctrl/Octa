@@ -9,14 +9,16 @@ import { CHECKOUT_QUOTE_MAX_AGE_MS, formatUsdc6 } from "@/lib/sale/checkout-usdc
 describe("checkout-item-quotes", () => {
   const NOW = 1_700_000_000_000;
 
-  it("shows quoted amount without estimate label when row quote is ready", () => {
+  it("shows quoted amount without estimate label when row quote is ready and fresh", () => {
     const row = catalogRowPriceDisplay({
       catalogPriceUsdc: "37000000",
       formatUsdc6,
       itemQuote: { status: "ready", amount: 37_800_000n, quotedAtMs: NOW },
+      nowMs: NOW,
     });
     expect(row.priceUsdc6Formatted).toBe("37.8");
     expect(row.showCatalogEstimateLabel).toBe(false);
+    expect(row.showQuoteRefreshingLabel).toBe(false);
   });
 
   it("shows catalog estimate label before a live quote exists", () => {
@@ -24,9 +26,27 @@ describe("checkout-item-quotes", () => {
       catalogPriceUsdc: "37000000",
       formatUsdc6,
       itemQuote: undefined,
+      nowMs: NOW,
     });
     expect(row.priceUsdc6Formatted).toBe("37");
     expect(row.showCatalogEstimateLabel).toBe(true);
+    expect(row.showQuoteRefreshingLabel).toBe(false);
+  });
+
+  it("treats quotes older than 60s as non-live for catalog rows", () => {
+    const row = catalogRowPriceDisplay({
+      catalogPriceUsdc: "37000000",
+      formatUsdc6,
+      itemQuote: {
+        status: "ready",
+        amount: 37_800_000n,
+        quotedAtMs: NOW - CHECKOUT_QUOTE_MAX_AGE_MS - 1,
+      },
+      nowMs: NOW,
+    });
+    expect(row.priceUsdc6Formatted).toBe("37");
+    expect(row.showCatalogEstimateLabel).toBe(true);
+    expect(row.showQuoteRefreshingLabel).toBe(true);
   });
 
   it("keeps refreshing after error or stale ready quotes", () => {

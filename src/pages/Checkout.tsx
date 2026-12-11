@@ -49,9 +49,11 @@ import {
   type ItemQuotesMap,
 } from "@/lib/sale/checkout-item-quotes";
 import {
+  applyItemQuoteEntryIfLatest,
   CheckoutQuoteRequestCoordinator,
   shouldDeferQuoteRefreshWhilePayInFlight,
   shouldSuppressQuoteLoadingUi,
+  type QuoteRequestToken,
 } from "@/lib/sale/checkout-quote-coordinator";
 import { listItemKeysNeedingQuoteRefresh } from "@/lib/sale/checkout-quote-refresh";
 import {
@@ -168,10 +170,17 @@ export default function Checkout() {
   itemQuotesRef.current = itemQuotes;
   const payInFlightRef = useRef(false);
   const pendingQuoteRefreshRef = useRef(false);
+  const [quoteDisplayNowMs, setQuoteDisplayNowMs] = useState(() => Date.now());
 
   const walletReadyForQuote = Boolean(
     isConnected && signer && chainConfig && !wrongNetwork && address,
   );
+
+  useEffect(() => {
+    if (!walletReadyForQuote) return;
+    const id = window.setInterval(() => setQuoteDisplayNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [walletReadyForQuote]);
 
   const quoteableItemKeys = useMemo(
     () =>
@@ -188,7 +197,7 @@ export default function Checkout() {
   const runUsdcQuoteForItem = useCallback(
     async (item: SaleCatalogItem, opts?: { suppressLoadingUi?: boolean }) => {
       if (!chainConfig || !signer || !address) return;
-      const requestSeq = quoteCoordinatorRef.current.beginItemQuote(item.key, address);
+      const token = quoteCoordinatorRef.current.beginItemQuote(item.key, address);
       const suppressLoadingUi =
         opts?.suppressLoadingUi ||
         (payInFlightRef.current && shouldSuppressQuoteLoadingUi(true));
@@ -197,15 +206,20 @@ export default function Checkout() {
       }
       try {
         const amount = await fetchCheckoutUsdcQuote(chainConfig, signer, item);
-        if (!quoteCoordinatorRef.current.isLatestItemQuote(item.key, address, requestSeq)) {
-          return;
-        }
-        patchItemQuote(item.key, { status: "ready", amount, quotedAtMs: Date.now() });
+        const quotedAtMs = Date.now();
+        applyItemQuoteEntryIfLatest(
+          quoteCoordinatorRef.current,
+          token,
+          { status: "ready", amount, quotedAtMs },
+          patchItemQuote,
+        );
       } catch {
-        if (!quoteCoordinatorRef.current.isLatestItemQuote(item.key, address, requestSeq)) {
-          return;
-        }
-        patchItemQuote(item.key, { status: "error", message: CHECKOUT_UI.quoteFailed });
+        applyItemQuoteEntryIfLatest(
+          quoteCoordinatorRef.current,
+          token,
+          { status: "error", message: CHECKOUT_UI.quoteFailed },
+          patchItemQuote,
+        );
       }
     },
     [chainConfig, signer, address, patchItemQuote],
@@ -556,6 +570,7 @@ export default function Checkout() {
               amount,
             );
 
+          let retryQuoteToken: QuoteRequestToken | null = null;
           const retry = await buyAfterAlreadyMintedWithAllowance({
             fetchReplacement: async () => {
               const refreshed = await fetchSaleCatalog();
@@ -565,6 +580,7 @@ export default function Checkout() {
               const next = refreshed.items.find((i) => i.key === selectedItem.key);
               if (!next?.suggestedTokenId) return null;
               setSelectedKey(next.key);
+              retryQuoteToken = quoteCoordinatorRef.current.beginItemQuote(next.key, address);
               const amount = await fetchCheckoutUsdcQuote(chainConfig, signer, next);
               return { item: next, amount };
             },
@@ -572,11 +588,18 @@ export default function Checkout() {
             buyItem: (item, amount) => attemptBuy(item, amount),
           });
 
-          patchItemQuote(retry.item.key, {
-            status: "ready",
-            amount: retry.amount,
-            quotedAtMs: Date.now(),
-          });
+          if (retryQuoteToken) {
+            applyItemQuoteEntryIfLatest(
+              quoteCoordinatorRef.current,
+              retryQuoteToken,
+              {
+                status: "ready",
+                amount: retry.amount,
+                quotedAtMs: Date.now(),
+              },
+              patchItemQuote,
+            );
+          }
           if (retry.approveTxHash) setApproveTxHash(retry.approveTxHash);
           setBuyTxHash(retry.txHash);
           setMintedTokenId(retry.tokenId.toString());
@@ -654,6 +677,7 @@ export default function Checkout() {
             selectedKey={selectedKey}
             itemQuotes={itemQuotes}
             walletReadyForQuote={walletReadyForQuote}
+            quoteDisplayNowMs={quoteDisplayNowMs}
             previewMetadata={previewMetadata}
             onSelect={setSelectedKey}
             onRetry={loadSale}
@@ -802,6 +826,7 @@ function ItemStep(props: {
   selectedKey: string | null;
   itemQuotes: ItemQuotesMap;
   walletReadyForQuote: boolean;
+  quoteDisplayNowMs: number;
   previewMetadata: NftTokenMetadata | null;
   onSelect: (key: string) => void;
   onRetry: () => void;
@@ -863,6 +888,7 @@ function ItemStep(props: {
                   item={item}
                   disabled={disabled}
                   itemQuote={props.walletReadyForQuote ? props.itemQuotes[item.key] : undefined}
+                  quoteDisplayNowMs={props.quoteDisplayNowMs}
                   traits={
                     props.selectedKey === item.key ? props.previewMetadata?.attributes : undefined
                   }
@@ -880,24 +906,28 @@ function SaleItemDetails({
   item,
   disabled,
   itemQuote,
+  quoteDisplayNowMs,
   traits,
 }: {
   item: SaleCatalogItem;
   disabled: boolean;
   itemQuote?: ItemQuotesMap[string];
+  quoteDisplayNowMs: number;
   traits?: NftMetadataAttribute[];
 }) {
   const rowPrice = catalogRowPriceDisplay({
     catalogPriceUsdc: item.priceUsdc,
     formatUsdc6,
     itemQuote,
+    nowMs: quoteDisplayNowMs,
   });
   return (
     <div className="flex-1 space-y-1">
       <div className="font-medium">{formatCollectibleTitle(item)}</div>
       <div className="text-sm text-muted-foreground">
         {fillPriceTemplate(CHECKOUT_COPY.price.amount, rowPrice.priceUsdc6Formatted)}
-        {rowPrice.showCatalogEstimateLabel ? ` ${CHECKOUT_UI.catalogEstimateLabel}` : ""} ·{" "}
+        {rowPrice.showCatalogEstimateLabel ? ` ${CHECKOUT_UI.catalogEstimateLabel}` : ""}
+        {rowPrice.showQuoteRefreshingLabel ? ` · ${CHECKOUT_UI.quoteLoading}` : ""} ·{" "}
         {item.remaining} {CHECKOUT_UI.remainingSuffix}
       </div>
       {disabled ? (

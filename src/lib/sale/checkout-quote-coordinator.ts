@@ -1,33 +1,56 @@
+import type { ItemQuoteEntry } from "@/lib/sale/checkout-item-quotes";
+
 /**
  * Per-item quote request sequencing so late RPC responses cannot overwrite newer quotes.
- * Scoped by wallet address + item key.
+ * `walletSessionGeneration` increments on every wallet switch and never resets, so
+ * A → B → A rejects quotes from an earlier visit to A.
  */
+export type QuoteRequestToken = {
+  wallet: string;
+  walletSessionGeneration: number;
+  itemKey: string;
+  requestSeq: number;
+};
+
 export class CheckoutQuoteRequestCoordinator {
-  private walletKey = "";
+  private activeWallet = "";
+  /** Monotonic across wallet switches; never decremented or cleared. */
+  private walletSessionGeneration = 0;
   private itemSeq = new Map<string, number>();
 
-  resetForWallet(walletAddress: string): void {
-    const key = walletAddress.toLowerCase();
-    if (key !== this.walletKey) {
-      this.walletKey = key;
+  beginItemQuote(itemKey: string, walletAddress: string): QuoteRequestToken {
+    const wallet = walletAddress.toLowerCase();
+    if (wallet !== this.activeWallet) {
+      this.activeWallet = wallet;
+      this.walletSessionGeneration += 1;
       this.itemSeq.clear();
     }
+    const requestSeq = (this.itemSeq.get(itemKey) ?? 0) + 1;
+    this.itemSeq.set(itemKey, requestSeq);
+    return {
+      wallet,
+      walletSessionGeneration: this.walletSessionGeneration,
+      itemKey,
+      requestSeq,
+    };
   }
 
-  /** Returns monotonic sequence id for this item + wallet. */
-  beginItemQuote(itemKey: string, walletAddress: string): number {
-    const wallet = walletAddress.toLowerCase();
-    this.resetForWallet(wallet);
-    const next = (this.itemSeq.get(itemKey) ?? 0) + 1;
-    this.itemSeq.set(itemKey, next);
-    return next;
+  isLatestItemQuote(token: QuoteRequestToken): boolean {
+    if (token.wallet !== this.activeWallet) return false;
+    if (token.walletSessionGeneration !== this.walletSessionGeneration) return false;
+    return this.itemSeq.get(token.itemKey) === token.requestSeq;
   }
+}
 
-  isLatestItemQuote(itemKey: string, walletAddress: string, requestSeq: number): boolean {
-    const wallet = walletAddress.toLowerCase();
-    if (wallet !== this.walletKey) return false;
-    return this.itemSeq.get(itemKey) === requestSeq;
-  }
+export function applyItemQuoteEntryIfLatest(
+  coordinator: CheckoutQuoteRequestCoordinator,
+  token: QuoteRequestToken,
+  entry: ItemQuoteEntry,
+  apply: (itemKey: string, entry: ItemQuoteEntry) => void,
+): boolean {
+  if (!coordinator.isLatestItemQuote(token)) return false;
+  apply(token.itemKey, entry);
+  return true;
 }
 
 export function shouldDeferQuoteRefreshWhilePayInFlight(payInFlight: boolean): boolean {

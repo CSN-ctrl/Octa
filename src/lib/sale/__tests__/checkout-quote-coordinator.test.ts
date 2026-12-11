@@ -11,15 +11,29 @@ describe("checkout-quote-coordinator", () => {
     const wallet = "0xabc";
     const first = c.beginItemQuote("plot", wallet);
     const second = c.beginItemQuote("plot", wallet);
-    expect(c.isLatestItemQuote("plot", wallet, second)).toBe(true);
-    expect(c.isLatestItemQuote("plot", wallet, first)).toBe(false);
+    expect(c.isLatestItemQuote(second)).toBe(true);
+    expect(c.isLatestItemQuote(first)).toBe(false);
   });
 
   it("ignores responses after wallet changes", () => {
     const c = new CheckoutQuoteRequestCoordinator();
-    const seq = c.beginItemQuote("plot", "0x1");
+    const onWallet1 = c.beginItemQuote("plot", "0x1");
     c.beginItemQuote("plot", "0x2");
-    expect(c.isLatestItemQuote("plot", "0x1", seq)).toBe(false);
+    expect(c.isLatestItemQuote(onWallet1)).toBe(false);
+  });
+
+  it("drops late quotes after A → B → A (session generation never resets)", () => {
+    const c = new CheckoutQuoteRequestCoordinator();
+    const walletA = "0xaaa";
+    const walletB = "0xbbb";
+    const lateFromFirstAVisit = c.beginItemQuote("plot", walletA);
+    c.beginItemQuote("plot", walletB);
+    const latestOnSecondAVisit = c.beginItemQuote("plot", walletA);
+    expect(c.isLatestItemQuote(lateFromFirstAVisit)).toBe(false);
+    expect(c.isLatestItemQuote(latestOnSecondAVisit)).toBe(true);
+    expect(lateFromFirstAVisit.walletSessionGeneration).toBeLessThan(
+      latestOnSecondAVisit.walletSessionGeneration,
+    );
   });
 
   it("defers refresh and loading UI while pay is in flight", () => {

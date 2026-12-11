@@ -39,21 +39,38 @@ export function itemQuoteNeedsRefresh(
 export type CatalogRowPriceDisplay = {
   priceUsdc6Formatted: string;
   showCatalogEstimateLabel: boolean;
+  /** True while loading or when a ready quote is past max age (awaiting refresh). */
+  showQuoteRefreshingLabel: boolean;
 };
 
 export function catalogRowPriceDisplay(opts: {
   catalogPriceUsdc: string;
   formatUsdc6: (raw: string | bigint) => string;
   itemQuote?: ItemQuoteEntry;
+  nowMs?: number;
 }): CatalogRowPriceDisplay {
-  if (opts.itemQuote?.status === "ready") {
+  const nowMs = opts.nowMs ?? Date.now();
+  if (opts.itemQuote?.status === "loading") {
+    return {
+      priceUsdc6Formatted: opts.formatUsdc6(opts.catalogPriceUsdc),
+      showCatalogEstimateLabel: true,
+      showQuoteRefreshingLabel: true,
+    };
+  }
+  if (
+    opts.itemQuote?.status === "ready" &&
+    isCheckoutQuoteFresh(opts.itemQuote.quotedAtMs, nowMs)
+  ) {
     return {
       priceUsdc6Formatted: opts.formatUsdc6(opts.itemQuote.amount),
       showCatalogEstimateLabel: false,
+      showQuoteRefreshingLabel: false,
     };
   }
+  const staleReady = opts.itemQuote?.status === "ready";
   return {
     priceUsdc6Formatted: opts.formatUsdc6(opts.catalogPriceUsdc),
     showCatalogEstimateLabel: true,
+    showQuoteRefreshingLabel: staleReady,
   };
 }
