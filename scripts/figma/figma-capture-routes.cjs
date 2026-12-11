@@ -30,7 +30,6 @@ const ROUTES = [
   "/nanofiber-research",
   "/digital-id",
   "/quick-actions",
-  "/purchase-confirmation",
   "/lore",
   "/support",
   "/faq",
