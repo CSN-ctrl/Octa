@@ -44,12 +44,6 @@
     {
       "source": "/universe/:rest*",
       "destination": "/index.html"
-    },
-    {
-      "handle": "miss",
-      "src": "/(.*)",
-      "dest": "/404.html",
-      "status": 404
     }
   ],
   "redirects": [
