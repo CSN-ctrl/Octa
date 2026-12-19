@@ -132,21 +132,16 @@ export default function Login() {
     setSignupError(null);
     setSignupSuccess(null);
 
-    if (!isConnected || !address) {
-      setSignupError("Please connect your wallet first");
-      return;
-    }
-
     setLoading(true);
     try {
       const { email, password } = values;
+      const walletMeta =
+        isConnected && address ? { wallet_address: address.toLowerCase() } : undefined;
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: {
-            wallet_address: address.toLowerCase(),
-          },
+          ...(walletMeta ? { data: walletMeta } : {}),
           emailRedirectTo: getEmailConfirmationRedirectUrl(),
         },
       });
@@ -155,11 +150,9 @@ export default function Login() {
         throw authError;
       }
 
-      if (authData.user) {
+      if (authData.user && walletMeta) {
         const { error: updateError } = await supabase.auth.updateUser({
-          data: {
-            wallet_address: address.toLowerCase(),
-          },
+          data: walletMeta,
         });
 
         if (updateError) {
@@ -167,7 +160,7 @@ export default function Login() {
         }
 
         try {
-          if (address) {
+          if (isConnected && address) {
             const { error: identityError } = await supabase
               .from("digital_identities")
               .upsert({
@@ -233,6 +226,9 @@ export default function Login() {
 
   return (
     <AuthPageShell>
+        <h1 className="sr-only">
+          {activeTab === "signup" ? "Create your Chaos Star Universe account" : "Sign in to Chaos Star Universe"}
+        </h1>
         <Card variant="elevated" className="border-white/[0.08] overflow-hidden shadow-[var(--glow-card)]">
           <CardHeader className="space-y-1 p-4 sm:p-6">
             <div className="flex items-center gap-2 mb-1 sm:mb-2">
@@ -245,7 +241,9 @@ export default function Login() {
               >
                 <ArrowLeft className="h-4 w-4" />
               </Button>
-              <CardTitle className="text-xl sm:text-2xl font-semibold tracking-tight truncate">Account</CardTitle>
+              <CardTitle className="text-xl sm:text-2xl font-semibold tracking-tight truncate" aria-hidden>
+                Account
+              </CardTitle>
             </div>
             <CardDescription className="text-sm sm:text-base text-muted-foreground">
               Sign in to your account or create a new one
@@ -302,6 +300,8 @@ export default function Login() {
                               type="email"
                               placeholder="you@example.com"
                               className="bg-background/50 border-border/50 min-h-[44px] sm:min-h-0"
+                              required
+                              autoComplete="email"
                               {...field}
                             />
                           </FormControl>
@@ -325,6 +325,8 @@ export default function Login() {
                                 type={showPassword ? "text" : "password"}
                                 placeholder="Enter your password"
                                 className="bg-background/50 border-border/50 pr-12 sm:pr-10 min-h-[44px] sm:min-h-0"
+                                required
+                                autoComplete="current-password"
                                 {...field}
                               />
                               <Button
@@ -378,19 +380,10 @@ export default function Login() {
               <TabsContent value="signup" className="space-y-4 mt-4">
                 <Form {...signupForm}>
                   <form onSubmit={signupForm.handleSubmit(handleSignUp)} className="space-y-4">
-                    {(!isConnected || !address) && (
-                      <Alert>
-                        <Wallet className="h-4 w-4" />
-                        <AlertDescription>
-                          Connect your wallet before creating an account. Your wallet address is linked to your account for on-chain features.
-                        </AlertDescription>
-                      </Alert>
-                    )}
-
                     <div className="space-y-2">
                       <FormLabel className="flex items-center gap-2 text-sm">
                         <Wallet className="h-4 w-4 shrink-0" />
-                        Wallet Connection (Required)
+                        Wallet Connection (Optional)
                       </FormLabel>
                       {!isConnected || !address ? (
                         <WalletConnectButton
@@ -422,6 +415,8 @@ export default function Login() {
                               type="email"
                               placeholder="you@example.com"
                               className="bg-background/50 border-border/50 min-h-[44px] sm:min-h-0"
+                              required
+                              autoComplete="email"
                               {...field}
                             />
                           </FormControl>
@@ -445,6 +440,9 @@ export default function Login() {
                                 type={showPassword ? "text" : "password"}
                                 placeholder="At least 8 characters"
                                 className="bg-background/50 border-border/50 pr-12 sm:pr-10 min-h-[44px] sm:min-h-0"
+                                required
+                                autoComplete="new-password"
+                                minLength={8}
                                 {...field}
                               />
                               <Button
@@ -483,6 +481,9 @@ export default function Login() {
                                 type={showConfirmPassword ? "text" : "password"}
                                 placeholder="Confirm your password"
                                 className="bg-background/50 border-border/50 pr-12 sm:pr-10 min-h-[44px] sm:min-h-0"
+                                required
+                                autoComplete="new-password"
+                                minLength={8}
                                 {...field}
                               />
                               <Button
@@ -523,7 +524,7 @@ export default function Login() {
                     <Button
                       type="submit"
                       className="w-full min-h-[44px] sm:min-h-0"
-                      disabled={loading || !isConnected || !address}
+                      disabled={loading}
                     >
                       {loading ? "Creating Account..." : "Create Account"}
                     </Button>

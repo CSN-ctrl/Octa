@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense, lazy } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,9 @@ import { useWallet } from "@/contexts/WalletContext";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
-import { UniverseVisualization } from "@/components/UniverseVisualization";
+const UniverseVisualization = lazy(() =>
+  import("@/components/UniverseVisualization").then((m) => ({ default: m.UniverseVisualization }))
+);
 import { fetchPlots, type BackendPlot } from "@/lib/api";
 import * as supabaseService from "@/lib/supabase-service";
 import { useNavigate, useSearchParams, useParams } from "react-router-dom";
@@ -28,7 +30,7 @@ import {
   useUniverseRoutes,
 } from "@/hooks/useUniverseRoutes";
 import { SARAKT_STAR_SYSTEM_ID } from "@/config/world-ids";
-import { LazyImage } from "@/components/ui/LazyImage";
+import { IloParticipantSlotsCounter } from "@/components/IloParticipantSlotsCounter";
 import { getPlotPriceInXBGL } from "@/lib/exchange-rates";
 import { isOnChainCryptoMode } from "@/lib/chain-network";
 import { GAME_CURRENCY_SYMBOL } from "@/lib/game-currency";
@@ -150,6 +152,29 @@ export default function UnifiedUniverse() {
     maxParticipants: number;
     plotsRemaining: number;
   } | null>(null);
+
+  const [deferHeavyViz, setDeferHeavyViz] = useState(false);
+
+  useEffect(() => {
+    const enable = () => setDeferHeavyViz(true);
+    if (typeof globalThis.requestIdleCallback === "function") {
+      const id = globalThis.requestIdleCallback(enable, { timeout: 2000 });
+      return () => globalThis.cancelIdleCallback(id);
+    }
+    const t = globalThis.setTimeout(enable, 150);
+    return () => globalThis.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = heroImage;
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, []);
 
   // Load plots from backend for connected wallet
   useEffect(() => {
@@ -1022,7 +1047,15 @@ export default function UnifiedUniverse() {
     <div className="min-h-screen pt-20 bg-gradient-to-b from-background via-background to-background/80">
       <div className="relative h-[500px] overflow-hidden">
         <div className="absolute inset-0">
-          <LazyImage src={heroImage} alt="Cosmic Space" className="w-full h-full object-cover opacity-60" loading="eager" />
+          <img
+            src={heroImage}
+            alt="Cosmic space nebula above the Chaos Star Universe"
+            className="h-full w-full object-cover opacity-60"
+            fetchPriority="high"
+            decoding="async"
+            width={1920}
+            height={500}
+          />
           <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/35 to-background/60"></div>
           <div className="absolute bottom-0 right-0 w-40 h-16 bg-gradient-to-l from-background via-background/85 to-transparent"></div>
         </div>
@@ -1050,16 +1083,7 @@ export default function UnifiedUniverse() {
                 <div className="p-2 rounded-full bg-accent/20 border border-accent/30">
                   <Sparkles className="h-4 w-4 text-accent" />
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold bg-gradient-cosmic bg-clip-text text-transparent">
-                    {iloStatus ? (iloStatus.maxParticipants - iloStatus.currentParticipants).toLocaleString() : plotsRemaining.toLocaleString()}
-                  </span>
-                  <span className="text-sm text-muted-foreground">/</span>
-                  <span className="text-sm text-muted-foreground">{iloStatus ? iloStatus.maxParticipants.toLocaleString() : "10,000"}</span>
-                </div>
-                <div className="text-xs text-muted-foreground font-medium">
-                  participant slots
-                </div>
+                <IloParticipantSlotsCounter showLabel className="justify-start" />
               </div>
             </div>
           </div>
@@ -1075,17 +1099,19 @@ export default function UnifiedUniverse() {
                 <Card className="glass flex h-[min(700px,65vh)] min-h-[360px] w-full flex-1 flex-col overflow-hidden border-2 border-primary/30 sm:min-h-[420px] lg:min-h-[480px]">
                   <CardContent className="relative h-full min-h-0 flex-1 p-0">
                     <div className="absolute inset-0 overflow-hidden bg-black/90">
-                      {loadingPlanets ? (
+                      {loadingPlanets || !deferHeavyViz ? (
                         <UniverseGalaxySkeleton />
                       ) : (
-                        <UniverseVisualization
-                          onSelectPlanet={(id) =>
-                            id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
-                          }
-                          onSelectCity={(id) =>
-                            id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
-                          }
-                        />
+                        <Suspense fallback={<UniverseGalaxySkeleton />}>
+                          <UniverseVisualization
+                            onSelectPlanet={(id) =>
+                              id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
+                            }
+                            onSelectCity={(id) =>
+                              id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
+                            }
+                          />
+                        </Suspense>
                       )}
                     </div>
 

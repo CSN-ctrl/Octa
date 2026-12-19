@@ -87,8 +87,8 @@ export default defineConfig(({ mode }) => ({
     "process.browser": JSON.stringify(true),
   },
   build: {
-    // Generate source maps for production debugging (hidden = separate .map files, not embedded)
-    sourcemap: mode === "production" ? "hidden" : true,
+    // No public source maps in production (SEC-01 — .js.map must not ship to dist/assets)
+    sourcemap: mode === "production" ? false : true,
     minify: mode === "production" ? "esbuild" : false,
     rollupOptions: {
       output: {
