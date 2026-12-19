@@ -212,28 +212,34 @@ export const Navigation = () => {
                     variant="ghost"
                     size="sm"
                     className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                    onClick={() => navigate("/lore")}
+                    asChild
                   >
-                    <BookOpen className="h-4 w-4 opacity-80" />
-                    <span className="hidden sm:inline text-[13px] tracking-wide">Lore</span>
+                    <Link to="/lore">
+                      <BookOpen className="h-4 w-4 opacity-80" />
+                      <span className="hidden sm:inline text-[13px] tracking-wide">Lore</span>
+                    </Link>
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                    onClick={() => navigate("/docs")}
+                    asChild
                   >
-                    <HelpCircle className="h-4 w-4 opacity-80" />
-                    <span className="hidden sm:inline text-[13px] tracking-wide">How It Works</span>
+                    <Link to="/docs">
+                      <HelpCircle className="h-4 w-4 opacity-80" />
+                      <span className="hidden sm:inline text-[13px] tracking-wide">How It Works</span>
+                    </Link>
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                    onClick={() => navigate("/business")}
+                    asChild
                   >
-                    <Briefcase className="h-4 w-4 opacity-80" />
-                    <span className="hidden sm:inline text-[13px] tracking-wide">Business</span>
+                    <Link to="/business">
+                      <Briefcase className="h-4 w-4 opacity-80" />
+                      <span className="hidden sm:inline text-[13px] tracking-wide">Business</span>
+                    </Link>
                   </Button>
                 </>
               )}
@@ -241,10 +247,12 @@ export const Navigation = () => {
                 variant="cosmic"
                 size="sm"
                 className="gap-2 rounded-full px-3.5 shadow-md shadow-primary/12 hover:shadow-primary/22 transition-shadow duration-300"
-                onClick={() => navigate("/ilo")}
+                asChild
               >
-                <Rocket className="h-4 w-4 opacity-95" />
-                <span className="font-semibold tracking-[0.12em] text-[12px] uppercase">ILO</span>
+                <Link to="/ilo">
+                  <Rocket className="h-4 w-4 opacity-95" />
+                  <span className="font-semibold tracking-[0.12em] text-[12px] uppercase">ILO</span>
+                </Link>
               </Button>
             </div>
           </div>

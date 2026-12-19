@@ -100,6 +100,8 @@ export default function Business() {
           </p>
         </div>
 
+        <h2 className="text-2xl font-semibold text-center text-foreground/90">Enterprise offerings</h2>
+
         {/* Services Tabs */}
         <Tabs defaultValue="city" className="space-y-6">
           <TabsList className="grid w-full grid-cols-3">

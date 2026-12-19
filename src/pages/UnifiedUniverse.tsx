@@ -1032,7 +1032,8 @@ export default function UnifiedUniverse() {
               <Sparkles className="w-5 h-5 mr-2" />
               Genesis Phase Active
             </Badge>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 bg-gradient-cosmic bg-clip-text text-transparent">Chaos Star Universe</h1>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 bg-gradient-cosmic bg-clip-text text-transparent">Chaos Star Universe</h1>
+            <h2 className="text-xl sm:text-2xl font-semibold text-muted-foreground mb-6">Sarakt Genesis worlds and systems</h2>
             <p className="text-2xl text-muted-foreground mb-8">
               From ashes to empire: explore the story, seize the land, and command human and AI populations that define your era.
             </p>

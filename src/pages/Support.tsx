@@ -25,6 +25,7 @@ export default function Support() {
       description="Formal assistance channel for Early Access operations, account access, and reservation-related support."
       maxWidthClass="max-w-5xl"
     >
+      <h2 className="sr-only">Contact and escalation guidance</h2>
       <div className="grid gap-6 md:grid-cols-2">
         <Card variant="elevated" className="border-primary/15 md:col-span-2 lg:col-span-1">
           <CardHeader>

@@ -35,8 +35,21 @@
       "destination": "/api/permits"
     },
     {
-      "source": "/((?!api/|assets/|.*\\..*).*)",
+      "handle": "filesystem"
+    },
+    {
+      "source": "/:path((dashboard|admin-dashboard|admin-affiliates|admin-auth|admin|login|signup|register|reset-password|email-verified|oauth|auth|oauth-test-client|deposit|plot-purchase|plot-sell|purchase-confirmation|financial-hub|digital-id|quick-actions|land-title|affiliate|account-security|apply-permit|expat|invest|apply-expert|run-a-node|plots|test-transactions|land-test|auth)(/.*)?)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/universe/:rest*",
+      "destination": "/index.html"
+    },
+    {
+      "handle": "miss",
+      "src": "/(.*)",
+      "dest": "/404.html",
+      "status": 404
     }
   ],
   "redirects": [
@@ -49,6 +62,16 @@
         }
       ],
       "destination": "https://www.sarakt.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works/:path*",
+      "destination": "/docs",
       "permanent": true
     }
   ],

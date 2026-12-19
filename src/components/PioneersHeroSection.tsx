@@ -65,18 +65,19 @@ const PioneersHeroSection = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.8 }}
-          className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-2 text-gradient-cosmic"
+          className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-8"
         >
-          INITIAL LAND
+          <span className="block text-gradient-cosmic">Sarakt Genesis</span>
+          <span className="block text-foreground">Wave 1</span>
         </motion.h1>
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
+        <motion.h2
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.8 }}
-          className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-8 text-foreground"
+          transition={{ delay: 0.35, duration: 0.7 }}
+          className="text-xl md:text-2xl font-semibold text-muted-foreground mb-8"
         >
-          OFFERING
-        </motion.h1>
+          Digital collectibles on Base with holder benefits in Chaos Star Universe
+        </motion.h2>
 
         {/* Tagline */}
         <motion.p

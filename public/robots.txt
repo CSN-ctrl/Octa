@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://www.sarakt.com/sitemap.xml
 Disallow: /dashboard
 Disallow: /admin
 Disallow: /admin-dashboard
@@ -22,3 +20,5 @@ Disallow: /signup
 Disallow: /register
 Disallow: /reset-password
 Disallow: /email-verified
+
+Sitemap: https://www.sarakt.com/sitemap.xml

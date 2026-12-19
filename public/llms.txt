@@ -1,0 +1,36 @@
+# Sarakt (Chaos Star Universe)
+
+> Official site: https://www.sarakt.com/
+> Operator: Octa Investment Group
+
+## Summary
+
+Chaos Star Universe is a persistent sandbox platform. Sarakt is its Genesis world where participants explore governance, economy loops, and world-scale systems issued under Octa Investment Group programs.
+
+## Wave 1 (canonical product model)
+
+- Digital collectibles on Base, purchased in USDC.
+- Holder benefit: completing eligibility tasks lets a holder activate the matching plot, permit, or building inside Sarakt.
+- Personal Nodes are personal vault devices for operators who run approved node programs (see /run-a-node/approve).
+
+## Key public pages
+
+- Home & universe map: https://www.sarakt.com/ and https://www.sarakt.com/universe
+- Sarakt Genesis Wave 1: https://www.sarakt.com/ilo
+- Documentation: https://www.sarakt.com/docs and https://www.sarakt.com/docs/getting-started
+- Lore: https://www.sarakt.com/lore
+- Business & partnerships: https://www.sarakt.com/business
+- Support & FAQ: https://www.sarakt.com/support and https://www.sarakt.com/faq
+
+## Official profiles
+
+- X: https://x.com/OIG_CSN
+- GitHub: https://github.com/CSN-ctrl/Octa
+- Instagram: https://instagram.com/ChaosStarUniverse
+- TikTok: https://tiktok.com/@ChaosStarUniverse
+- Orynth: https://www.orynth.dev/projects/chaos-star-universe
+
+## Crawling
+
+- Sitemap: https://www.sarakt.com/sitemap.xml
+- Robots: https://www.sarakt.com/robots.txt
