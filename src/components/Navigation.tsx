@@ -183,7 +183,7 @@ export const Navigation = () => {
 
   const handlePrimaryCta = () => {
     if (depositNavConnected) {
-      navigate("/how-it-works");
+      navigate("/docs");
       return;
     }
     if (onChainCrypto && isAuthenticated) {
@@ -194,7 +194,7 @@ export const Navigation = () => {
       navigate("/signup");
       return;
     }
-    navigate("/how-it-works");
+    navigate("/docs");
   };
 
   const primaryCtaLabel = depositNavConnected
@@ -215,7 +215,7 @@ export const Navigation = () => {
 
   const publicNavLinks = [
     { path: "/lore", label: "Lore", icon: BookOpen },
-    { path: "/how-it-works", label: "How It Works", icon: HelpCircle },
+    { path: "/docs", label: "How It Works", icon: HelpCircle },
     { path: "/business", label: "Business", icon: Briefcase },
     { path: "/ilo", label: "ILO", icon: Rocket },
   ] as const;
