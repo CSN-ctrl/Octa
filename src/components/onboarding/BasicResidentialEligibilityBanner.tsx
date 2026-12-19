@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Building2, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { BASIC_UNIT_COPY, HOW_IT_WORKS_COPY, PRIZES_COPY } from "@/lib/genesis-product-copy";
+import { BASIC_UNIT_COPY, HOW_IT_WORKS_COPY } from "@/lib/genesis-product-copy";
 import {
   basicResidentialClaimErrorMessage,
   claimBasicResidentialPlot,
@@ -34,7 +34,7 @@ function statusBadge(row: BasicResidentialPlotEligibility) {
   }
   return (
     <Badge variant="outline" className="border-amber-500/40 text-amber-600">
-      {PRIZES_COPY.basicUnit.badge}
+      Permit pending
     </Badge>
   );
 }
@@ -89,7 +89,7 @@ export function BasicResidentialPlotEligibilityPanel() {
       <CardHeader className="pb-2">
         <CardTitle className="text-base flex items-center gap-2">
           <Building2 className="h-5 w-5 text-success" />
-          {PRIZES_COPY.basicUnit.title} (per plot)
+          Activation status (per plot)
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">

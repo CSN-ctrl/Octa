@@ -2,77 +2,60 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DocsLayout } from "@/components/DocsLayout";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getPlotPriceInXBGL } from "@/lib/exchange-rates";
 
 export default function DocsGettingStarted() {
-  const plotPriceXbgl = getPlotPriceInXBGL().toFixed(2);
-
   const steps = [
     {
       step: 1,
       title: "Create account & connect wallet",
-      description:
-        "Sign up with email and connect MetaMask, Core Wallet, or another EVM wallet. Phase 1 uses Avalanche Fuji testnet (chain 43113) — not mainnet.",
+      description: "Sign up with email and connect an EVM wallet that supports Base.",
     },
     {
       step: 2,
-      title: "Get test AVAX & deposit",
-      description:
-        "Use the official Avalanche faucet for test AVAX, then deposit on the Deposit page. AVAX is converted to in-game xBGL via the on-chain treasury contract.",
+      title: "Have USDC on Base",
+      description: "Wave 1 checkout is paid in USDC on Base.",
     },
     {
       step: 3,
-      title: "Buy your first plot",
-      description: `Open Plot Purchase and pay in xBGL. Phase 1 price is 100 EUR equivalent (~${plotPriceXbgl} xBGL per plot). Ownership is recorded on-chain on Fuji.`,
+      title: "Get a Wave 1 collectible",
+      description:
+        "Choose a Plot, Permit or Building collectible and complete checkout on sarakt.com. The price is shown before you pay. Collectibles are recorded on-chain on Base.",
     },
     {
       step: 4,
-      title: "View your land certificate",
-      description:
-        "After purchase, open your land title certificate from the dashboard. This is your proof of Genesis plot ownership for Phase 1.",
+      title: "View your collectible",
+      description: "Your collectible appears in your wallet and on your Sarakt account.",
     },
     {
       step: 5,
-      title: "Grow on your land (later phases)",
+      title: "Activate on Sarakt (when eligible)",
       description:
-        "Structures, rental income, businesses, and worker economies unlock in later phases. Phase 1 focuses on land acquisition and activation.",
+        "Once the eligibility conditions are met, activate your matching item on Sarakt as a holder benefit included with the collectible.",
     },
     {
       step: 6,
       title: "Advanced sovereignty (future)",
       description:
-        "City, planet, and star-system ownership are long-term goals — not required for Phase 1 onboarding.",
+        "City, planet, and star-system governance are long-term goals — not required for Wave 1 onboarding.",
     },
   ];
 
   return (
     <DocsLayout
       title="Getting Started"
-      description="Phase 1 on Avalanche Fuji: connect wallet, deposit test AVAX, buy a Genesis plot, view your certificate."
+      description="Wave 1 on Base: connect a wallet, complete checkout, then activate your collectible once the eligibility conditions are met."
     >
       <Card className="glass-card border-primary/30 mb-6">
         <CardContent className="pt-6 text-sm text-muted-foreground space-y-2">
           <p>
-            <strong className="text-foreground">Testnet only.</strong> Phase 1 runs on Avalanche Fuji.
-            AVAX and xBGL have no real-world value. Need gas?{" "}
-            <a
-              href="https://faucet.avax.network/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              Get test AVAX from the faucet
-            </a>
-            .
-          </p>
-          <p>
-            Ready to start?{" "}
-            <Link to="/deposit" className="text-primary underline-offset-4 hover:underline">
-              Go to Deposit
+            <strong className="text-foreground">Wave 1 on Base.</strong> Checkout is paid in USDC on Base at
+            sarakt.com. Need help?{" "}
+            <Link to="/how-it-works" className="text-primary underline-offset-4 hover:underline">
+              See how it works
             </Link>{" "}
             or{" "}
             <Link to="/plot-purchase" className="text-primary underline-offset-4 hover:underline">
-              Plot Purchase
+              open checkout
             </Link>
             .
           </p>

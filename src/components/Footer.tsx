@@ -86,15 +86,15 @@ const Footer = () => {
 
   const quickLinks = [
     { to: "/dashboard", label: "Dashboard", icon: Sparkles },
-    { to: "/invest", label: "Invest", icon: Star },
-    { to: "/deposit", label: "Deposit", icon: Zap },
+    { to: "/how-it-works", label: "How it works", icon: BookOpen },
     { to: "/universe", label: "Universe", icon: Star },
   ];
 
   const resources = [
     { to: "/support", label: "Support", icon: HelpCircle },
     { to: "/faq", label: "FAQ", icon: HelpCircle },
-    { to: "/docs", label: "How It Works", icon: BookOpen },
+    { to: "/how-it-works", label: "How it works", icon: BookOpen },
+    { to: "/docs", label: "Documentation", icon: BookOpen },
     { to: "/lore", label: "Lore", icon: BookOpen },
     { href: "mailto:support@sarakt.com", label: "Contact", icon: Mail },
   ];
@@ -126,7 +126,7 @@ const Footer = () => {
             <Cosmic3dShell className="flex w-full flex-col items-center gap-5 mb-2">
               <ChaosStarLogo3DLink variant="footer" />
               <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed tracking-wide text-center">
-                Build your empire in the Chaos Star Universe. Invest in virtual assets and grow your portfolio across galaxies.
+                Enter Sarakt, the Genesis world of Chaos Star Universe. Collect Wave 1 Plot, Permit and Building collectibles on Base.
               </p>
               <div className="parent">
                 {socialLinks.map((social, index) => (

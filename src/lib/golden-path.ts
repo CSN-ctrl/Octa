@@ -7,14 +7,15 @@ import { loadUserBalanceForUi } from "@/lib/onchain-crypto";
 export type GoldenPathStep = "wallet" | "deposit" | "plot" | "complete";
 
 /**
- * Resolves the next route for Phase 1 activation after login or email verification.
+ * Resolves the next route for Wave 1 activation after login or email verification.
+ * Legacy AVAX deposit rail is hidden in Sprint 1 — direct users to How It Works / checkout.
  */
 export async function resolveGoldenPathRedirect(
   walletAddress: string | null | undefined,
   userEmail: string | null | undefined
 ): Promise<string> {
   if (!walletAddress) {
-    return "/deposit";
+    return "/how-it-works";
   }
 
   try {
@@ -31,9 +32,9 @@ export async function resolveGoldenPathRedirect(
       }
     }
 
-    return "/deposit";
+    return "/how-it-works";
   } catch {
-    return "/deposit";
+    return "/how-it-works";
   }
 }
 

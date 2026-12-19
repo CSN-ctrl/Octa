@@ -7,8 +7,7 @@ import { goldenPathStepFromState, type GoldenPathStep } from "@/lib/golden-path"
 import { getPlotPriceInXBGL } from "@/lib/exchange-rates";
 import { cn } from "@/lib/utils";
 import { listMyPermits } from "@/lib/permits";
-import { getDepositNetworkId } from "@/config/blockchain-profile";
-import { getIloDepositStepTitle, PERMIT_STEP_COPY } from "@/lib/genesis-product-copy";
+import { PERMIT_STEP_COPY } from "@/lib/genesis-product-copy";
 
 const DISMISS_KEY = "octa_phase1_onboarding_dismissed";
 
@@ -82,22 +81,22 @@ export function OnboardingChecklist({
     return [
       {
         id: "wallet",
-        title: "Connect wallet on Fuji",
-        description: "Link MetaMask or Core on Avalanche Fuji testnet.",
-        href: "/deposit",
+        title: "Connect wallet on Base",
+        description: "Link an EVM wallet that supports Base.",
+        href: "/how-it-works",
         done: walletConnected,
       },
       {
         id: "deposit",
-        title: getIloDepositStepTitle(getDepositNetworkId()),
-        description: `Fund your account (~${plotPrice.toFixed(2)} xBGL per plot).`,
-        href: "/deposit",
+        title: "Have USDC on Base",
+        description: "Wave 1 checkout is paid in USDC on Base at sarakt.com.",
+        href: "/how-it-works",
         done: hasFunds,
       },
       {
         id: "plot",
-        title: "Buy your first plot",
-        description: "Claim land in Sarakt Genesis Phase 1.",
+        title: "Get a Plot collectible",
+        description: "Complete checkout for a Wave 1 Plot collectible on sarakt.com.",
         href: "/plot-purchase",
         done: plotCount > 0,
       },
@@ -110,9 +109,9 @@ export function OnboardingChecklist({
       },
       {
         id: "certificate",
-        title: "View land certificate",
-        description: "Open your title certificate after purchase.",
-        href: "/land-title",
+        title: "View your collectible",
+        description: "See your collectible on your Sarakt account and in your wallet.",
+        href: "/dashboard",
         done: plotCount > 0,
       },
     ];
