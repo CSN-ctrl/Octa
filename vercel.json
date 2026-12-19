@@ -35,9 +35,6 @@
       "destination": "/api/permits"
     },
     {
-      "handle": "filesystem"
-    },
-    {
       "source": "/:path((dashboard|admin-dashboard|admin-affiliates|admin-auth|admin|login|signup|register|reset-password|email-verified|oauth|auth|oauth-test-client|deposit|plot-purchase|plot-sell|purchase-confirmation|financial-hub|digital-id|quick-actions|land-title|affiliate|account-security|apply-permit|expat|invest|apply-expert|run-a-node|plots|test-transactions|land-test|auth)(/.*)?)",
       "destination": "/index.html"
     },
