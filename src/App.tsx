@@ -23,6 +23,11 @@ import { getAppOrigin } from "@/lib/app-origin";
 import { isTestRoutesEnabled } from "@/env";
 import {
   canonicalUrlForPath,
+  PUBLIC_OG_IMAGE_ALT,
+  PUBLIC_OG_IMAGE_HEIGHT,
+  PUBLIC_OG_IMAGE_URL,
+  PUBLIC_OG_IMAGE_WIDTH,
+  PUBLIC_TWITTER_CARD,
   resolveSeoConfig,
 } from "@/lib/route-seo";
 import { Analytics } from "@vercel/analytics/react";
@@ -134,6 +139,13 @@ export function RouteMetadata() {
     upsertMetaTag('meta[property="og:url"]', { property: "og:url" }, canonicalUrl);
     upsertMetaTag('meta[name="twitter:title"]', { name: "twitter:title" }, config.title);
     upsertMetaTag('meta[name="twitter:description"]', { name: "twitter:description" }, config.description);
+    upsertMetaTag('meta[name="twitter:card"]', { name: "twitter:card" }, PUBLIC_TWITTER_CARD);
+    upsertMetaTag('meta[property="og:image"]', { property: "og:image" }, PUBLIC_OG_IMAGE_URL);
+    upsertMetaTag('meta[property="og:image:width"]', { property: "og:image:width" }, PUBLIC_OG_IMAGE_WIDTH);
+    upsertMetaTag('meta[property="og:image:height"]', { property: "og:image:height" }, PUBLIC_OG_IMAGE_HEIGHT);
+    upsertMetaTag('meta[property="og:image:alt"]', { property: "og:image:alt" }, PUBLIC_OG_IMAGE_ALT);
+    upsertMetaTag('meta[name="twitter:image"]', { name: "twitter:image" }, PUBLIC_OG_IMAGE_URL);
+    upsertMetaTag('meta[name="twitter:image:alt"]', { name: "twitter:image:alt" }, PUBLIC_OG_IMAGE_ALT);
     upsertMetaTag('meta[name="robots"]', { name: "robots" }, config.indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow, noarchive");
     upsertCanonicalLink(canonicalUrl);
   }, [location.pathname, origin]);

@@ -48,6 +48,20 @@ describe("RouteMetadata SEO policy", () => {
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://www.sarakt.com/docs/features");
   });
 
+  it("sets 1200×630 Open Graph and Twitter images on public routes", () => {
+    renderRoute("/business");
+
+    expect(document.head.querySelector('meta[property="og:image"]')?.getAttribute("content")).toBe(
+      "https://www.sarakt.com/og-sarakt-1200x630.png",
+    );
+    expect(document.head.querySelector('meta[property="og:image:width"]')?.getAttribute("content")).toBe("1200");
+    expect(document.head.querySelector('meta[property="og:image:height"]')?.getAttribute("content")).toBe("630");
+    expect(document.head.querySelector('meta[name="twitter:card"]')?.getAttribute("content")).toBe("summary_large_image");
+    expect(document.head.querySelector('meta[name="twitter:image"]')?.getAttribute("content")).toBe(
+      "https://www.sarakt.com/og-sarakt-1200x630.png",
+    );
+  });
+
   it("forces noindex for auth entry routes", () => {
     renderRoute("/login");
 

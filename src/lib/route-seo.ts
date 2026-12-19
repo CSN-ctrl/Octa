@@ -15,6 +15,13 @@ export const DEFAULT_SEO_CONFIG: RouteSeoConfig = {
   indexable: true,
 };
 
+/** Canonical Open Graph / Twitter card image for public marketing routes. */
+export const PUBLIC_OG_IMAGE_URL = "https://www.sarakt.com/og-sarakt-1200x630.png";
+export const PUBLIC_OG_IMAGE_WIDTH = "1200";
+export const PUBLIC_OG_IMAGE_HEIGHT = "630";
+export const PUBLIC_OG_IMAGE_ALT = "Sarakt — Chaos Star Universe Genesis World";
+export const PUBLIC_TWITTER_CARD = "summary_large_image";
+
 const PRIVATE_OR_DEV_PREFIXES = [
   "/admin",
   "/dashboard",
