@@ -18,6 +18,8 @@ export default function Lore() {
           </p>
         </div>
 
+        <h2 className="text-2xl font-semibold text-center text-foreground/90">Story chapters</h2>
+
         {/* Main Story */}
         <Card className="border-primary/30 bg-gradient-to-br from-primary/5 via-background to-accent/5">
           <CardHeader>

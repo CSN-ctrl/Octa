@@ -6,7 +6,7 @@ const logoInner = (
   <span className="flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-xl bg-gradient-to-br from-purple-950/98 via-violet-950/98 to-black/92 p-1.5 shadow-lg">
     <img
       src={CHAOS_STAR_LOGO_URL}
-      alt=""
+      alt="Chaos Star Universe logo"
       className="h-full w-full select-none object-contain"
       draggable={false}
     />
@@ -18,7 +18,7 @@ const logoInnerNav = (
   <span className="flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-lg bg-gradient-to-br from-purple-950/98 via-violet-950/98 to-black/92 p-1 shadow-lg">
     <img
       src={CHAOS_STAR_LOGO_URL}
-      alt=""
+      alt="Chaos Star Universe logo"
       className="h-full w-full select-none object-contain"
       draggable={false}
     />

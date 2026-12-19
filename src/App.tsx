@@ -21,8 +21,16 @@ import { getAndStoreAffiliateCode } from "@/lib/affiliate-service";
 import { initSupabaseAuthRecovery, isStaleSupabaseRefreshError } from "@/lib/supabase-auth-recovery";
 import { getAppOrigin } from "@/lib/app-origin";
 import { isTestRoutesEnabled } from "@/env";
-import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
-import { HOMEPAGE_SEO } from "@/lib/genesis-product-copy";
+import {
+  canonicalUrlForPath,
+  PUBLIC_OG_IMAGE_ALT,
+  PUBLIC_OG_IMAGE_HEIGHT,
+  PUBLIC_OG_IMAGE_URL,
+  PUBLIC_OG_IMAGE_WIDTH,
+  PUBLIC_TWITTER_CARD,
+  resolveSeoConfig,
+} from "@/lib/route-seo";
+import { Analytics } from "@vercel/analytics/react";
 
 // Homepage loads synchronously to avoid CLS from an empty <main> + footer (PERF-01).
 import UnifiedUniverse from "./pages/UnifiedUniverse";
@@ -94,208 +102,6 @@ const queryClient = new QueryClient({
   },
 });
 
-type RouteSeoConfig = {
-  title: string;
-  description: string;
-  canonicalPath: string;
-  indexable: boolean;
-};
-
-const DEFAULT_SEO_CONFIG: RouteSeoConfig = {
-  title: HOMEPAGE_SEO.title,
-  description: HOMEPAGE_SEO.description,
-  canonicalPath: "/",
-  indexable: true,
-};
-
-const PRIVATE_OR_DEV_PREFIXES = ["/admin", "/dashboard", "/deposit", "/affiliate", "/account-security", "/oauth-test-client", "/oauth", "/auth"];
-
-const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
-  "/": DEFAULT_SEO_CONFIG,
-  "/universe": {
-    ...DEFAULT_SEO_CONFIG,
-    canonicalPath: "/",
-  },
-  "/business": {
-    title: "Chaos Star Business | Economy, Governance, and Strategy",
-    description: "Explore Chaos Star business systems, governance mechanics, and strategic opportunities across the universe economy.",
-    canonicalPath: "/business",
-    indexable: true,
-  },
-  "/ilo": {
-    title: "Sarakt Genesis ILO | Initial Land Offering",
-    description: "Join the Sarakt Genesis Initial Land Offering inside Chaos Star Universe and secure early world-level ownership positions.",
-    canonicalPath: "/ilo",
-    indexable: true,
-  },
-  "/invest": {
-    title: "Invest in Chaos Star Land | Early Access Opportunities",
-    description: "Access early digital land opportunities with transparent phase rules, allocation limits, and treasury-backed settlement flows.",
-    canonicalPath: "/invest",
-    indexable: true,
-  },
-  "/apply-expert": {
-    title: "Apply as Expert | Chaos Star Universe",
-    description: "Apply to become a verified expert contributor and help shape systems inside Chaos Star Universe.",
-    canonicalPath: "/apply-expert",
-    indexable: true,
-  },
-  "/nanofiber-research": {
-    title: "Nanofiber Research | Chaos Star Universe",
-    description: "Review nanofiber research pathways, strategic utility, and ecosystem implications in Chaos Star Universe.",
-    canonicalPath: "/nanofiber-research",
-    indexable: true,
-  },
-  "/how-it-works": {
-    title: "How Sarakt Works | Wave 1 Collectibles",
-    description:
-      "Learn how Wave 1 Plot, Permit and Building collectibles on Base activate in Sarakt, the Genesis world of Chaos Star Universe.",
-    canonicalPath: "/how-it-works",
-    indexable: true,
-  },
-  "/docs": {
-    title: "Documentation - Chaos Star Universe & Sarakt Genesis",
-    description: "Read official documentation for Chaos Star Universe and Sarakt Genesis: ownership paths, sovereignty, structures, economy, and onboarding.",
-    canonicalPath: "/docs",
-    indexable: true,
-  },
-  "/lore": {
-    title: "Lore - Chaos Star Universe",
-    description: "Discover the narrative and worldbuilding behind Chaos Star Universe.",
-    canonicalPath: "/lore",
-    indexable: true,
-  },
-  "/support": {
-    title: "Support Center | Chaos Star Universe",
-    description: "Get support for account access, deposits, and operational questions in Chaos Star Universe.",
-    canonicalPath: "/support",
-    indexable: true,
-  },
-  "/faq": {
-    title: "FAQ | Chaos Star Universe",
-    description: "Find quick answers about access, deposits, route protection, and legal documentation.",
-    canonicalPath: "/faq",
-    indexable: true,
-  },
-  "/terms": {
-    title: "Terms of Service | Chaos Star Universe",
-    description: "Review the terms that govern access and use of Chaos Star Universe services.",
-    canonicalPath: "/terms",
-    indexable: true,
-  },
-  "/privacy": {
-    title: "Privacy Policy | Chaos Star Universe",
-    description: "Learn how Chaos Star handles data privacy, account information, and transaction metadata.",
-    canonicalPath: "/privacy",
-    indexable: true,
-  },
-  "/cookies": {
-    title: "Cookie Policy | Chaos Star Universe",
-    description: "Understand how cookies and local storage are used for sessions, security, and product continuity.",
-    canonicalPath: "/cookies",
-    indexable: true,
-  },
-  "/compliance": {
-    title: "Compliance | Chaos Star Universe",
-    description: "Review operational controls, auditability safeguards, and compliance commitments for Chaos Star.",
-    canonicalPath: "/compliance",
-    indexable: true,
-  },
-  "/run-a-node/approve": {
-    title: NODE_APPROVE_COPY.seoTitle,
-    description: NODE_APPROVE_COPY.seoDescription,
-    canonicalPath: "/run-a-node/approve",
-    indexable: false,
-  },
-  "/login": {
-    title: "Login - Chaos Star Universe",
-    description: "Sign in to access your Chaos Star Universe account.",
-    canonicalPath: "/login",
-    indexable: false,
-  },
-  "/signup": {
-    title: "Sign Up - Chaos Star Universe",
-    description: "Create your Chaos Star Universe account.",
-    canonicalPath: "/signup",
-    indexable: false,
-  },
-  "/register": {
-    title: "Sign Up - Chaos Star Universe",
-    description: "Create your Chaos Star Universe account.",
-    canonicalPath: "/signup",
-    indexable: false,
-  },
-  "/reset-password": {
-    title: "Reset Password - Chaos Star Universe",
-    description: "Reset your Chaos Star account password.",
-    canonicalPath: "/reset-password",
-    indexable: false,
-  },
-  "/email-verified": {
-    title: "Email Verified - Chaos Star Universe",
-    description: "Your email has been verified for Chaos Star Universe.",
-    canonicalPath: "/email-verified",
-    indexable: false,
-  },
-  "/financial-hub": {
-    title: "Financial Hub - Chaos Star Universe",
-    description: "Manage balances, assets, and transactions in your Chaos Star account.",
-    canonicalPath: "/financial-hub",
-    indexable: false,
-  },
-  "/digital-id": {
-    title: "Digital ID - Chaos Star Universe",
-    description: "Manage your digital identity and account profile.",
-    canonicalPath: "/digital-id",
-    indexable: false,
-  },
-  "/quick-actions": {
-    title: "Quick Actions - Chaos Star Universe",
-    description: "Perform fast account actions across Chaos Star workflows.",
-    canonicalPath: "/quick-actions",
-    indexable: false,
-  },
-  "/purchase-confirmation": {
-    title: "Purchase Confirmation - Chaos Star Universe",
-    description: "Review your latest purchase confirmation in Chaos Star Universe.",
-    canonicalPath: "/purchase-confirmation",
-    indexable: false,
-  },
-  "/land-title": {
-    title: "Land Title Certificate - Chaos Star Universe",
-    description: "View and verify your Chaos Star land title certificate.",
-    canonicalPath: "/land-title",
-    indexable: false,
-  },
-};
-
-function resolveSeoConfig(pathname: string): RouteSeoConfig {
-  if (pathname.startsWith("/docs/")) {
-    return {
-      title: "Documentation - Chaos Star Universe & Sarakt Genesis",
-      description: "Read official documentation for Chaos Star Universe and Sarakt Genesis: paths, sovereignty, structures, economy, and onboarding.",
-      canonicalPath: pathname,
-      indexable: true,
-    };
-  }
-
-  if (PRIVATE_OR_DEV_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
-    return {
-      title: "Chaos Star Universe",
-      description: DEFAULT_SEO_CONFIG.description,
-      canonicalPath: pathname,
-      indexable: false,
-    };
-  }
-
-  return ROUTE_SEO_CONFIG[pathname] ?? {
-    title: "Chaos Star Universe",
-    description: DEFAULT_SEO_CONFIG.description,
-    canonicalPath: pathname,
-    indexable: false,
-  };
-}
-
 function upsertMetaTag(selector: string, attrs: Record<string, string>, content: string): void {
   const existing = document.head.querySelector<HTMLMetaElement>(selector);
   const tag = existing ?? document.createElement("meta");
@@ -324,7 +130,7 @@ export function RouteMetadata() {
 
   useEffect(() => {
     const config = resolveSeoConfig(location.pathname);
-    const canonicalUrl = `${origin}${config.canonicalPath === "/" ? "" : config.canonicalPath}`;
+    const canonicalUrl = canonicalUrlForPath(origin, config.canonicalPath);
 
     document.title = config.title;
     upsertMetaTag('meta[name="description"]', { name: "description" }, config.description);
@@ -333,6 +139,13 @@ export function RouteMetadata() {
     upsertMetaTag('meta[property="og:url"]', { property: "og:url" }, canonicalUrl);
     upsertMetaTag('meta[name="twitter:title"]', { name: "twitter:title" }, config.title);
     upsertMetaTag('meta[name="twitter:description"]', { name: "twitter:description" }, config.description);
+    upsertMetaTag('meta[name="twitter:card"]', { name: "twitter:card" }, PUBLIC_TWITTER_CARD);
+    upsertMetaTag('meta[property="og:image"]', { property: "og:image" }, PUBLIC_OG_IMAGE_URL);
+    upsertMetaTag('meta[property="og:image:width"]', { property: "og:image:width" }, PUBLIC_OG_IMAGE_WIDTH);
+    upsertMetaTag('meta[property="og:image:height"]', { property: "og:image:height" }, PUBLIC_OG_IMAGE_HEIGHT);
+    upsertMetaTag('meta[property="og:image:alt"]', { property: "og:image:alt" }, PUBLIC_OG_IMAGE_ALT);
+    upsertMetaTag('meta[name="twitter:image"]', { name: "twitter:image" }, PUBLIC_OG_IMAGE_URL);
+    upsertMetaTag('meta[name="twitter:image:alt"]', { name: "twitter:image:alt" }, PUBLIC_OG_IMAGE_ALT);
     upsertMetaTag('meta[name="robots"]', { name: "robots" }, config.indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow, noarchive");
     upsertCanonicalLink(canonicalUrl);
   }, [location.pathname, origin]);
@@ -384,6 +197,7 @@ const App = () => {
                 v7_relativeSplatPath: true,
               }}
             >
+              <Analytics />
               <DashboardSidebarProvider>
                 <RouteStructuredData />
                 {/* SkipNavigation component removed */}

@@ -215,7 +215,7 @@ export const Navigation = () => {
 
   const publicNavLinks = [
     { path: "/lore", label: "Lore", icon: BookOpen },
-    { path: "/docs", label: "How It Works", icon: HelpCircle },
+    { path: "/how-it-works", label: "How It Works", icon: HelpCircle },
     { path: "/business", label: "Business", icon: Briefcase },
     { path: "/ilo", label: "ILO", icon: Rocket },
   ] as const;
@@ -262,11 +262,12 @@ export const Navigation = () => {
                       variant="ghost"
                       size="sm"
                       className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                      onClick={() => navigate(item.path)}
-                      aria-label={item.label}
+                      asChild
                     >
-                      <Icon className="h-4 w-4 opacity-80" aria-hidden />
-                      <span className="text-[13px] tracking-wide">{item.label}</span>
+                      <Link to={item.path} aria-label={item.label}>
+                        <Icon className="h-4 w-4 opacity-80" aria-hidden />
+                        <span className="text-[13px] tracking-wide">{item.label}</span>
+                      </Link>
                     </Button>
                   );
                 })}
@@ -274,11 +275,12 @@ export const Navigation = () => {
                 variant="cosmic"
                 size="sm"
                 className="gap-2 rounded-full px-3.5 shadow-md shadow-primary/12 hover:shadow-primary/22 transition-shadow duration-300"
-                onClick={() => navigate("/ilo")}
-                aria-label="Initial Land Offering"
+                asChild
               >
-                <Rocket className="h-4 w-4 opacity-95" aria-hidden />
-                <span className="font-semibold tracking-[0.12em] text-[12px] uppercase">ILO</span>
+                <Link to="/ilo" aria-label="Initial Land Offering">
+                  <Rocket className="h-4 w-4 opacity-95" aria-hidden />
+                  <span className="font-semibold tracking-[0.12em] text-[12px] uppercase">ILO</span>
+                </Link>
               </Button>
             </div>
           </div>

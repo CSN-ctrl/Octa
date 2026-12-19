@@ -52,7 +52,7 @@ const Footer = () => {
     },
     {
       name: "Instagram",
-      href: "https://instagram.com/@ChaosStarUniverse",
+      href: "https://instagram.com/ChaosStarUniverse",
       svg: (
         <svg className="w-4 h-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden>
           <defs>

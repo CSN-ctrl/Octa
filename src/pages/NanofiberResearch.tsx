@@ -219,6 +219,8 @@ export default function NanofiberResearch() {
           <div className="w-[72px] shrink-0" /> {/* Spacer to balance Back button */}
         </div>
 
+        <h2 className="text-2xl font-semibold text-center text-foreground/90 mb-6">Licensed research zones</h2>
+
         {/* Info Banner */}
         <Card className="glass border-purple-500/30 bg-gradient-to-br from-purple-950/20 to-background mb-6">
           <CardContent className="p-6">

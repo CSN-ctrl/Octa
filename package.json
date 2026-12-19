@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/governance/bundle-vercel-api-entries.mjs && node scripts/governance/verify-client-bundle-env.mjs",
+    "build": "vite build && node scripts/governance/bundle-vercel-api-entries.mjs && node scripts/governance/verify-client-bundle-env.mjs && node scripts/governance/prerender-public-routes.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -133,7 +133,8 @@
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.169.0",
     "vaul": "^0.9.9",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "@vercel/analytics": "^1.6.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
@@ -156,6 +157,8 @@
     "husky": "^9.1.7",
     "jsdom": "^23.0.1",
     "postcss": "^8.5.6",
+    "@sparticuz/chromium": "^143.0.0",
+    "puppeteer-core": "^24.34.0",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
