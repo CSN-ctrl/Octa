@@ -10,6 +10,7 @@ import { AtmosphereHalo } from "@/components/planet-hud/AtmosphereHalo";
 import { ChaosStarDisc } from "@/components/planet-hud/ChaosStarDisc";
 import { PlotMarkersAndBuildings, preloadWave1Models } from "@/components/planet-hud/PlotMarkersAndBuildings";
 import { SaraktPlanetMesh } from "@/components/planet-hud/SaraktPlanetMesh";
+import { PlotFocusFillLight } from "@/components/planet-hud/PlotFocusFillLight";
 import { StarfieldBackdrop } from "@/components/planet-hud/StarfieldBackdrop";
 
 export type CameraMode = "overview" | "plot-focus";
@@ -27,8 +28,9 @@ type SaraktGlobeSceneProps = {
   idleSpinEnabled: boolean;
 };
 
-const OVERVIEW_CAMERA = new Vector3(0, 0.35, 3.05);
-const OVERVIEW_TARGET = new Vector3(0, 0, 0);
+/** Pulled back and lowered so the globe clears the fixed site header on desktop. */
+const OVERVIEW_CAMERA = new Vector3(0, 0.12, 3.35);
+const OVERVIEW_TARGET = new Vector3(0, -0.06, 0);
 
 function usePlanetTextures(manifest: PlanetHudManifest) {
   const [textures, setTextures] = useState<{
@@ -141,6 +143,10 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
         intensity={manifest.starLight.ambientIntensity}
         color={new Color(manifest.starLight.ambientColor)}
       />
+      <hemisphereLight
+        args={["#2a2450", "#09080c", 0.18]}
+        position={[0, 1, 0]}
+      />
       <directionalLight
         position={directionalPosition}
         intensity={manifest.starLight.intensity}
@@ -162,6 +168,13 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
         rimColorSecondary={manifest.atmosphere.rimColorSecondary}
         fresnelPower={manifest.atmosphere.fresnelPower}
         intensity={manifest.atmosphere.intensity}
+      />
+
+      <PlotFocusFillLight
+        focusPlotId={focusPlotId}
+        plots={plots}
+        sampler={sampler}
+        enabled={cameraMode === "plot-focus"}
       />
 
       <PlotMarkersAndBuildings

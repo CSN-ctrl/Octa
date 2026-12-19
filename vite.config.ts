@@ -90,6 +90,14 @@ export default defineConfig(({ mode }) => ({
     // No public source maps in production (SEC-01 — .js.map must not ship to dist/assets)
     sourcemap: mode === "production" ? false : true,
     minify: mode === "production" ? "esbuild" : false,
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter(
+          (dep) =>
+            !/\/three-[^/]+\.js($|\?)/.test(dep) &&
+            !/\/World-[^/]+\.js($|\?)/.test(dep),
+        ),
+    },
     rollupOptions: {
       output: {
         manualChunks: {

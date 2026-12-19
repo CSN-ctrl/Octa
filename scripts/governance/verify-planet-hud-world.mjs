@@ -1,6 +1,7 @@
 /**
  * Headless smoke test for /world against production build (dist/).
  */
+import { readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../..");
 const previewPort = 4174;
 const origin = `http://127.0.0.1:${previewPort}`;
+const indexHtmlPath = path.join(repoRoot, "dist", "index.html");
 
 async function waitForPreview(proc) {
   const start = Date.now();
@@ -27,7 +29,38 @@ async function waitForPreview(proc) {
   throw new Error("preview timeout");
 }
 
+function assertHomepageDoesNotPreloadThree() {
+  const html = readFileSync(indexHtmlPath, "utf8");
+  const preloads = [...html.matchAll(/<link[^>]+rel="modulepreload"[^>]+>/g)].map((m) => m[0]);
+  const threePreload = preloads.find((tag) => /\/three-[^"']+\.js/.test(tag));
+  if (threePreload) {
+    throw new Error(`dist/index.html must not modulepreload three.js chunk: ${threePreload}`);
+  }
+  console.log("verify-planet-hud-world: homepage modulepreload tags (no three):");
+  for (const tag of preloads) console.log(`  ${tag}`);
+}
+
+async function selectPlotFromCombobox(page, labelSubstring) {
+  await page.click("[data-testid=plot-select-trigger]");
+  await new Promise((r) => setTimeout(r, 250));
+  const options = await page.$$("[role=option]");
+  for (const opt of options) {
+    const text = await page.evaluate((el) => el.textContent ?? "", opt);
+    if (text.includes(labelSubstring)) {
+      await opt.click();
+      return text;
+    }
+  }
+  throw new Error(`Plot option not found: ${labelSubstring}`);
+}
+
+async function readHudPlotId(page) {
+  return page.$eval("[data-testid=hud-plot-id]", (el) => el.textContent?.trim() ?? "");
+}
+
 async function main() {
+  assertHomepageDoesNotPreloadThree();
+
   const preview = spawn(
     "npx",
     ["vite", "preview", "--host", "127.0.0.1", "--port", String(previewPort), "--strictPort"],
@@ -58,10 +91,22 @@ async function main() {
       { timeout: 60_000 },
     );
 
-    await page.click("#plot-select");
-    await new Promise((r) => setTimeout(r, 300));
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
+    const initialId = await readHudPlotId(page);
+    if (!initialId.startsWith("SP-")) {
+      throw new Error(`Expected initial plot id SP-* got ${initialId}`);
+    }
+
+    await selectPlotFromCombobox(page, "SP-002");
+    await page.waitForFunction(
+      () => document.querySelector("[data-testid=hud-plot-id]")?.textContent?.includes("SP-002"),
+      { timeout: 10_000 },
+    );
+
+    await selectPlotFromCombobox(page, "SP-003");
+    await page.waitForFunction(
+      () => document.querySelector("[data-testid=hud-plot-id]")?.textContent?.includes("SP-003"),
+      { timeout: 10_000 },
+    );
 
     const screenshotPath = path.join(repoRoot, "dist", "planet-hud-world-smoke.png");
     await page.screenshot({ path: screenshotPath, fullPage: false });

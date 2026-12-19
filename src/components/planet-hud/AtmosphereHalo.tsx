@@ -1,6 +1,5 @@
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, BackSide, Color, Mesh, ShaderMaterial, Vector3 } from "three";
+import { useMemo } from "react";
+import { AdditiveBlending, BackSide, Color, ShaderMaterial } from "three";
 
 const vertexShader = /* glsl */ `
   varying vec3 vNormal;
@@ -21,10 +20,12 @@ const fragmentShader = /* glsl */ `
   uniform float uFresnelPower;
   uniform float uIntensity;
   void main() {
-    float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), uFresnelPower);
-    vec3 rim = mix(uPrimary, uSecondary, fresnel);
-    float alpha = fresnel * uIntensity;
-    gl_FragColor = vec4(rim, alpha);
+    float ndv = max(dot(normalize(vNormal), normalize(vView)), 0.0);
+    float rim = pow(1.0 - ndv, uFresnelPower);
+    float softOuter = smoothstep(1.0, 0.0, rim);
+    vec3 color = mix(uPrimary, uSecondary, softOuter);
+    float alpha = rim * uIntensity * smoothstep(0.0, 0.35, rim);
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
@@ -43,7 +44,6 @@ export function AtmosphereHalo({
   fresnelPower,
   intensity,
 }: AtmosphereHaloProps) {
-  const meshRef = useRef<Mesh>(null);
   const mat = useMemo(
     () =>
       new ShaderMaterial({
@@ -63,15 +63,11 @@ export function AtmosphereHalo({
     [rimColorPrimary, rimColorSecondary, fresnelPower, intensity],
   );
 
-  useFrame(() => {
-    if (meshRef.current) {
-      meshRef.current.scale.setScalar(haloScale);
-    }
-  });
+  const scaledHalo = haloScale * 1.012;
 
   return (
-    <mesh ref={meshRef} scale={haloScale}>
-      <sphereGeometry args={[1, 96, 48]} />
+    <mesh scale={scaledHalo}>
+      <sphereGeometry args={[1, 128, 64]} />
       <primitive object={mat} attach="material" />
     </mesh>
   );

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { PERMIT_TIER_LABEL, PLOT_STATUS_LABEL } from "@/lib/planet-hud/display-copy";
 import type { PlanetHudManifest, PlotBuildingsState, SamplePlotRecord, Wave1ModelId } from "@/lib/planet-hud/types";
 
@@ -20,7 +22,6 @@ type PlanetHudOverlayProps = {
   onSelectPlot: (plotId: string) => void;
   onSetBuilding: (plotId: string, buildingId: Wave1ModelId | null) => void;
   onResetOrbit: () => void;
-  onFocusPlot: () => void;
 };
 
 const GLASS =
@@ -35,9 +36,21 @@ export function PlanetHudOverlay({
   onSelectPlot,
   onSetBuilding,
   onResetOrbit,
-  onFocusPlot,
 }: PlanetHudOverlayProps) {
-  const selected = plots.find((p) => p.id === selectedPlotId) ?? plots[0] ?? null;
+  const [panelOpen, setPanelOpen] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setPanelOpen(!mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const selected =
+    (selectedPlotId ? plots.find((p) => p.id === selectedPlotId) : null) ?? plots[0] ?? null;
+  const comboboxValue = selectedPlotId ?? selected?.id ?? "";
+
   const selectedBuilding = selected ? buildingState[selected.id] ?? null : null;
   const buildingLabel =
     selectedBuilding != null
@@ -45,7 +58,7 @@ export function PlanetHudOverlay({
       : "None placed";
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 sm:p-5">
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 pt-4 sm:p-5 sm:pt-6">
       <div className="pointer-events-auto flex flex-wrap items-center gap-2">
         <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
           Preview Mode · Sample Plots
@@ -67,105 +80,148 @@ export function PlanetHudOverlay({
           </Button>
         </div>
 
-        <div className={`pointer-events-auto max-h-[min(70vh,520px)] rounded-xl p-4 ${GLASS}`}>
-          <h1 className="text-lg font-semibold tracking-tight text-[#f2eef8]">Sarakt Prime · Asset HUD</h1>
-          <p className="mt-1 text-xs text-[#9087a1]">
-            Local preview state only — no wallet or database writes.
-          </p>
-
-          <div className="mt-4 space-y-3">
-            <div>
-              <label className="text-xs font-medium text-[#aa84eb]" htmlFor="plot-select">
-                Quick plot selector
-              </label>
-              <Select
-                value={selectedPlotId ?? selected?.id}
-                onValueChange={(id) => {
-                  onSelectPlot(id);
-                  onFocusPlot();
-                }}
+        {!panelOpen ? (
+          <button
+            type="button"
+            className={`pointer-events-auto flex w-full items-center justify-between rounded-xl px-4 py-3 text-left sm:max-w-md sm:justify-self-end ${GLASS}`}
+            onClick={() => setPanelOpen(true)}
+            aria-expanded={false}
+            data-testid="hud-collapse-bar"
+          >
+            <span className="text-sm font-medium text-[#e8e3ee]">
+              {selected ? `${selected.id} · ${selected.regionName}` : "Asset HUD"}
+            </span>
+            <span className="flex items-center gap-1 text-xs text-[#aa84eb]">
+              Expand <ChevronUp className="h-4 w-4" aria-hidden />
+            </span>
+          </button>
+        ) : (
+          <div
+            className={`pointer-events-auto max-h-[min(58vh,480px)] rounded-xl p-4 sm:max-h-[min(70vh,520px)] sm:justify-self-end lg:max-w-[360px] ${GLASS}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h1 className="text-lg font-semibold tracking-tight text-[#f2eef8]">
+                  Sarakt Prime · Asset HUD
+                </h1>
+                <p className="mt-1 text-xs text-[#9087a1]">
+                  Local preview state only — no wallet or database writes.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="shrink-0 text-[#aa84eb] hover:bg-[#29203c] hover:text-[#e8e3ee]"
+                onClick={() => setPanelOpen(false)}
+                aria-expanded={true}
+                data-testid="hud-collapse-toggle"
               >
-                <SelectTrigger id="plot-select" className="mt-1 border-[#282334] bg-[#09080c]/60">
-                  <SelectValue placeholder="Select plot" />
-                </SelectTrigger>
-                <SelectContent>
-                  {plots.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.id} · {p.regionName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <span className="sr-only">Collapse panel</span>
+                <ChevronDown className="h-4 w-4" aria-hidden />
+              </Button>
             </div>
 
-            {selected ? (
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-                <div>
-                  <dt className="text-[#9087a1]">Plot ID</dt>
-                  <dd className="font-medium text-[#e8e3ee]">{selected.id}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#9087a1]">Region</dt>
-                  <dd className="font-medium text-[#e8e3ee]">{selected.regionName}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#9087a1]">Status</dt>
-                  <dd className="font-medium text-[#d0a2ea]">{PLOT_STATUS_LABEL[selected.status]}</dd>
-                </div>
-                <div>
-                  <dt className="text-[#9087a1]">Permit tier</dt>
-                  <dd className="font-medium text-[#d0a2ea]">
-                    {PERMIT_TIER_LABEL[selected.permitTier]}
-                  </dd>
-                </div>
-                <div className="col-span-2">
-                  <dt className="text-[#9087a1]">Wave 1 structure</dt>
-                  <dd className="font-medium text-[#e8e3ee]">{buildingLabel}</dd>
-                </div>
-              </dl>
-            ) : null}
-
-            <div>
-              <p className="text-xs font-medium text-[#aa84eb]">Place / swap structure</p>
-              <ScrollArea className="mt-2 h-36 pr-2">
-                <div className="flex flex-col gap-1.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={selectedBuilding == null ? "default" : "outline"}
-                    className="justify-start"
-                    disabled={!selected}
-                    onClick={() => selected && onSetBuilding(selected.id, null)}
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="text-xs font-medium text-[#aa84eb]" htmlFor="plot-select">
+                  Quick plot selector
+                </label>
+                <Select value={comboboxValue} onValueChange={onSelectPlot}>
+                  <SelectTrigger
+                    id="plot-select"
+                    data-testid="plot-select-trigger"
+                    className="mt-1 border-[#282334] bg-[#09080c]/60"
                   >
-                    Clear slot
-                  </Button>
-                  {manifest.models.map((m) => (
+                    <SelectValue placeholder="Select plot" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {plots.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.id} · {p.regionName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {selected ? (
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <div>
+                    <dt className="text-[#9087a1]">Plot ID</dt>
+                    <dd className="font-medium text-[#e8e3ee]" data-testid="hud-plot-id">
+                      {selected.id}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#9087a1]">Region</dt>
+                    <dd className="font-medium text-[#e8e3ee]" data-testid="hud-plot-region">
+                      {selected.regionName}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#9087a1]">Status</dt>
+                    <dd className="font-medium text-[#d0a2ea]" data-testid="hud-plot-status">
+                      {PLOT_STATUS_LABEL[selected.status]}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#9087a1]">Permit tier</dt>
+                    <dd className="font-medium text-[#d0a2ea]" data-testid="hud-plot-permit">
+                      {PERMIT_TIER_LABEL[selected.permitTier]}
+                    </dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-[#9087a1]">Wave 1 structure</dt>
+                    <dd className="font-medium text-[#e8e3ee]" data-testid="hud-plot-building">
+                      {buildingLabel}
+                    </dd>
+                  </div>
+                </dl>
+              ) : null}
+
+              <div>
+                <p className="text-xs font-medium text-[#aa84eb]">Place / swap structure</p>
+                <ScrollArea className="mt-2 h-36 pr-2">
+                  <div className="flex flex-col gap-1.5">
                     <Button
-                      key={m.id}
                       type="button"
                       size="sm"
-                      variant={selectedBuilding === m.id ? "default" : "outline"}
+                      variant={selectedBuilding == null ? "default" : "outline"}
                       className="justify-start"
                       disabled={!selected}
-                      onClick={() => selected && onSetBuilding(selected.id, m.id)}
+                      onClick={() => selected && onSetBuilding(selected.id, null)}
                     >
-                      {m.label}
+                      Clear slot
                     </Button>
-                  ))}
-                </div>
-              </ScrollArea>
-            </div>
+                    {manifest.models.map((m) => (
+                      <Button
+                        key={m.id}
+                        type="button"
+                        size="sm"
+                        variant={selectedBuilding === m.id ? "default" : "outline"}
+                        className="justify-start"
+                        disabled={!selected}
+                        onClick={() => selected && onSetBuilding(selected.id, m.id)}
+                      >
+                        {m.label}
+                      </Button>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
 
-            <Button
-              type="button"
-              className="w-full sm:hidden"
-              variant="secondary"
-              onClick={onResetOrbit}
-            >
-              Reset Orbit / Overview
-            </Button>
+              <Button
+                type="button"
+                className="w-full sm:hidden"
+                variant="secondary"
+                onClick={onResetOrbit}
+              >
+                Reset Orbit / Overview
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

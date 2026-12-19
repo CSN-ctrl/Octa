@@ -30,7 +30,7 @@ export function PlanetHudCanvas({ children, className }: PlanetHudCanvasProps) {
       <Suspense fallback={<CanvasFallback />}>
         <Canvas
           dpr={[1, 2]}
-          camera={{ position: [0, 0.35, 3.05], fov: 45, near: 0.05, far: 80 }}
+          camera={{ position: [0, 0.12, 3.35], fov: 45, near: 0.05, far: 80 }}
           gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
           onCreated={onCreated}
         >

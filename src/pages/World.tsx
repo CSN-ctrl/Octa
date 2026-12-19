@@ -92,7 +92,7 @@ export default function World() {
 
   return (
     <div className="relative -mx-[max(0px,calc((100vw-100%)/2))] w-screen max-w-[100vw] bg-[#09080c]">
-      <div className="relative h-[calc(100vh-5rem)] min-h-[480px] w-full">
+      <div className="relative h-[calc(100vh-5rem)] min-h-[480px] w-full pt-2 sm:pt-4">
         {loadError ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[#aa84eb]">
             {loadError}
@@ -123,12 +123,9 @@ export default function World() {
             selectedPlotId={selectedPlotId}
             buildingState={buildingState}
             webglAvailable={webglAvailable}
-            onSelectPlot={setSelectedPlotId}
+            onSelectPlot={handleSelectPlot}
             onSetBuilding={handleSetBuilding}
             onResetOrbit={handleResetOrbit}
-            onFocusPlot={() => {
-              if (selectedPlotId) handleSelectPlot(selectedPlotId);
-            }}
           />
         ) : !loadError ? (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-[#9087a1]">
