@@ -31,6 +31,46 @@
       "destination": "/api/misc?path=expat/$1"
     },
     {
+      "source": "/api/tokens/(.*)",
+      "destination": "/api/misc?path=tokens/$1"
+    },
+    {
+      "source": "/api/plots/(.*)",
+      "destination": "/api/misc?path=plots/$1"
+    },
+    {
+      "source": "/api/sale/(.*)",
+      "destination": "/api/misc?path=sale/$1"
+    },
+    {
+      "source": "/api/activation/(.*)",
+      "destination": "/api/misc?path=activation/$1"
+    },
+    {
+      "source": "/api/profile/avatars",
+      "destination": "/api/misc?path=profile/avatars"
+    },
+    {
+      "source": "/api/profile/races",
+      "destination": "/api/misc?path=profile/races"
+    },
+    {
+      "source": "/api/profile",
+      "destination": "/api/misc?path=profile"
+    },
+    {
+      "source": "/api/indexer/sync",
+      "destination": "/api/misc?path=indexer/sync"
+    },
+    {
+      "source": "/api/metadata/(.*)",
+      "destination": "/api/misc?path=metadata/$1"
+    },
+    {
+      "source": "/api/wallet/(.*)",
+      "destination": "/api/misc?path=wallet/$1"
+    },
+    {
       "source": "/api/permits",
       "destination": "/api/permits"
     },

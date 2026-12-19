@@ -1,0 +1,1 @@
+export { handler } from "../tokens/contract-metadata";

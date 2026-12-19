@@ -1470,9 +1470,3 @@ CREATE POLICY "Public read plot-certificates"
 -- =============================================================================
 -- End complete_schema.sql
 -- =============================================================================
-
-</think>
-Fixing `purchase_plot`: removing redundant/broken logic.
-
-<｜tool▁calls▁begin｜><｜tool▁call▁begin｜>
-StrReplace

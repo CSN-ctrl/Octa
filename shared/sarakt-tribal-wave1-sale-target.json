@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "description":
+    "Node Infra target Wave 1 sale layout after on-chain reconfigure (configureSaleWave / configureSubType). Checkout APIs read live caps from chain — not this file.",
+  "perWalletLimitPerType": 3,
+  "saleWaveCapByPlotType": {
+    "land_plot": 25,
+    "permit_charter": 25,
+    "building": 25,
+    "seat_of_power": 0
+  },
+  "subTypes": [
+    {
+      "plotType": 0,
+      "kind": "land_plot",
+      "subTypeId": 0,
+      "subtypeKey": "land",
+      "cap": 25,
+      "serialStart": 1,
+      "serialEnd": 25
+    },
+    {
+      "plotType": 1,
+      "kind": "permit_charter",
+      "subTypeId": 0,
+      "subtypeKey": "freedman_seal",
+      "cap": 15,
+      "serialStart": 1,
+      "serialEnd": 15
+    },
+    {
+      "plotType": 1,
+      "kind": "permit_charter",
+      "subTypeId": 1,
+      "subtypeKey": "artisan_tamga",
+      "cap": 8,
+      "serialStart": 16,
+      "serialEnd": 23
+    },
+    {
+      "plotType": 1,
+      "kind": "permit_charter",
+      "subTypeId": 2,
+      "subtypeKey": "bagatur_noble_charter",
+      "cap": 2,
+      "serialStart": 24,
+      "serialEnd": 25
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 0,
+      "subtypeKey": "felt_yurt",
+      "cap": 7,
+      "serialStart": 1,
+      "serialEnd": 7
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 1,
+      "subtypeKey": "horse_corral",
+      "cap": 5,
+      "serialStart": 8,
+      "serialEnd": 12
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 2,
+      "subtypeKey": "kurgan_granary",
+      "cap": 4,
+      "serialStart": 13,
+      "serialEnd": 16
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 3,
+      "subtypeKey": "tannery",
+      "cap": 3,
+      "serialStart": 17,
+      "serialEnd": 19
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 4,
+      "subtypeKey": "steppe_forge",
+      "cap": 2,
+      "serialStart": 20,
+      "serialEnd": 21
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 5,
+      "subtypeKey": "bagatur_barracks",
+      "cap": 2,
+      "serialStart": 22,
+      "serialEnd": 23
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 6,
+      "subtypeKey": "aul_palisade",
+      "cap": 1,
+      "serialStart": 24,
+      "serialEnd": 24
+    },
+    {
+      "plotType": 2,
+      "kind": "building",
+      "subTypeId": 7,
+      "subtypeKey": "caravan_waystation",
+      "cap": 1,
+      "serialStart": 25,
+      "serialEnd": 25
+    }
+  ],
+  "testnet": {
+    "chainId": "84532",
+    "contract": "0x568C850757082D3F6E756cd9b86E042E036B7269",
+    "deployBlock": 68270022,
+    "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "note": "Contract may still expose legacy 250 caps until Node Infra reconfigures on-chain."
+  }
+}
