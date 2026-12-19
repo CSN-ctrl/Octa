@@ -49,8 +49,7 @@
         }
       ],
       "destination": "https://www.sarakt.com/:path*",
-      "permanent": true,
-      "statusCode": 308
+      "permanent": true
     }
   ],
   "headers": [
