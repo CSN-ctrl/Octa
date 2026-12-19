@@ -10,7 +10,6 @@ import {
   Send,
   Sparkles,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import {
   SidebarContent,
@@ -115,7 +114,7 @@ export function DashboardSidebarNav({
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton onClick={() => navigate("/docs")}>
+                  <SidebarMenuButton onClick={() => navigate("/how-it-works")}>
                     <HelpCircle />
                     <span>How It Works</span>
                   </SidebarMenuButton>
@@ -147,16 +146,6 @@ export function DashboardSidebarNav({
                   >
                     <Sparkles />
                     <span>Primary</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    isActive={activeSection === "market-speculative"}
-                    className={sectionButtonClass(activeSection === "market-speculative")}
-                    onClick={() => onSectionChange("market-speculative")}
-                  >
-                    <Zap />
-                    <span>Speculative</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

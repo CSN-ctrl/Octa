@@ -78,7 +78,6 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { DashboardMobileNav } from "@/components/dashboard/DashboardMobileNav";
 import { DashboardSidebarNav } from "@/components/dashboard/DashboardSidebarNav";
 import { PrimaryMarketSection } from "@/components/dashboard/PrimaryMarketSection";
-import { SpeculativeMarketSection } from "@/components/dashboard/SpeculativeMarketSection";
 import { HnwiPurchasesSection } from "@/components/dashboard/HnwiPurchasesSection";
 import { TransferSection } from "@/components/dashboard/TransferSection";
 import { useCelestialForge } from "@/hooks/useCelestialForge";
@@ -2550,7 +2549,7 @@ export default function Dashboard() {
             onSectionChange={setActiveSection}
             phase1Only={phase1DashboardOnly}
             onNavigateUniverse={() => navigate("/universe")}
-            onNavigateDeposit={() => navigate("/deposit")}
+            onNavigateDeposit={() => navigate("/how-it-works")}
             onNavigatePlotPurchase={() => navigate("/plot-purchase")}
           />
         }
@@ -2724,14 +2723,6 @@ export default function Dashboard() {
               }}
               onPurchaseFromMarketplace={handlePurchaseFromMarketplace}
               onCancelListing={handleCancelListing}
-            />
-          )}
-
-          {/* Market - Speculative Section */}
-          {activeSection === "market-speculative" && (
-            <SpeculativeMarketSection
-              loadingSpeculative={loadingSpeculative}
-              onRefresh={loadSpeculativeMarket}
             />
           )}
 

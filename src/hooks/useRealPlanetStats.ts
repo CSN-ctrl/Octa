@@ -90,7 +90,7 @@ export function useRealPlanetStats() {
           plots: Math.round(totalPlots * 0.18),
           price: 75,
           type: "Frontier",
-          description: "Zarathis - the notorious black market capital of Zythera. A lawless frontier city where ShadowCoin flows freely and nanofiber tech deals are made in the shadows."
+          description: "Zarathis - the notorious black market capital of Zythera. A lawless frontier city where ShadowCoin changes hands in the shadows and nanofiber tech deals are made in the shadows."
         }]
       };
 

@@ -1,18 +1,17 @@
-/** Centralized Genesis product copy — Docs Messaging final copy, 2026-11-01. */
-// Rules: CEO R1–R4; per-plot basic unit, rented Expat units, ORG_NAME relayed by Sarakt CEO.
-// Placeholders: {permitType}, {plotsSold}, {rejectionReason}. ASSUMPTION = not confirmed rules.
+/** Centralized Genesis product copy — Wave 1 (Sprint 1 compliance pack). */
 
 import { getDepositNetworkId } from "@/config/blockchain-profile";
 import { depositAssetSymbol, isAvaxDepositNetwork } from "@/lib/networks";
 import type { PermitApplicationRecord } from "@/lib/permits-api-contract";
 import { labelForPermitType } from "@/lib/permit-types";
 
-export const GENESIS_PLOTS_TOTAL = 10_000;
+export const GENESIS_PLOTS_TOTAL = 25;
 export const EXPAT_TEMP_UNITS_TOTAL = 100;
 export const BASIC_RESIDENTIAL_PLOT_CAP = 5_000;
 /** @deprecated use BASIC_RESIDENTIAL_PLOT_CAP */
 export const BASIC_RESIDENTIAL_OWNER_CAP = BASIC_RESIDENTIAL_PLOT_CAP;
 
+/** Internal reference only — do not surface issuer/seller strings in Wave 1 UI. */
 export const ORG_NAME = "Octa Investment Group";
 
 export const BASIC_RESIDENTIAL_PRIZE_HEADLINE = "Included for the first 5,000 plots sold";
@@ -23,25 +22,26 @@ export const BASIC_RESIDENTIAL_PRIZE_DETAIL_TWO =
 export const BASIC_RESIDENTIAL_PRIZE_LIMITATION =
   "Limited to the first 5,000 plots sold with an approved residential permit";
 
-export const SOCIAL_ACTIONS_BTC_ELIGIBILITY_NOTE =
-  "Social actions count only toward BTC award eligibility. They do not affect plots, residential units, or permits.";
-
 export const EXPAT_PATH_LOCKED_TITLE = "Expat path: not open yet";
 
-/** How It Works section (Pioneers /ilo strip and docs overview). Step 1 uses the deposit getters below. */
+/** How It Works section (Pioneers /ilo strip and docs overview). */
 export const HOW_IT_WORKS_COPY = {
   badge: "How It Works",
   title: "How Sarakt works",
   intro:
-    "Sarakt is the Genesis world of Chaos Star Universe. Land titles are issued by Octa Investment Group. There are two paths: Ownership, which is open now, and Expat, which opens after all 10,000 plots are sold.",
+    "Sarakt is the Genesis world of Chaos Star Universe. Wave 1 offers 25 Plot, 25 Permit and 25 Building collectibles, recorded on-chain on Base. Holding one lets you activate a matching item on Sarakt: a holder benefit included with the collectible, subject to conditions, at no extra cost.",
   steps: {
+    connect: {
+      title: "Connect your wallet",
+      body: "Sign up with email and connect an EVM wallet that supports Base.",
+    },
     buyPlot: {
-      title: "Buy a plot",
-      body: "Choose a plot and pay for it. Phase 1 has 10,000 plots, and one owner can hold more than one.",
+      title: "Get a Plot collectible",
+      body: "Choose a Plot collectible and pay in USDC on Base at checkout on sarakt.com.",
     },
     applyPermit: {
-      title: "Confirm location and apply for a permit",
-      body: "Confirm your plot's location, then apply for a permit. Approval assigns the plot a status, such as residential or commercial.",
+      title: "Activate and attach",
+      body: "Once the eligibility conditions are met, activate your plot. Permits and buildings attach to an activated plot you choose.",
     },
     build: {
       title: "Build",
@@ -50,34 +50,14 @@ export const HOW_IT_WORKS_COPY = {
   },
 } as const;
 
-/** Prizes / Genesis participation (Pioneers incentives + Prizes BTC card). */
+/** Wave 1 collectibles (How It Works prizes strip — no award mechanics). */
 export const PRIZES_COPY = {
-  sectionTitle: "Genesis participation",
-  sectionIntro: "Two separate items, with separate rules.",
-  btc: {
-    title: "BTC award",
-    body: "A BTC award draw among eligible plot owners. Draw date and terms will be published by Octa Investment Group.",
-    requirementsTitle: "Eligibility requirements",
-    requirements: [
-      "Own at least 1 plot.",
-      "Comment 3 times on X, TikTok, and Instagram (3+ hours apart).",
-      "Share content on all 3 channels.",
-    ],
-    eligibility: "Eligibility: plot owners who meet the requirements above.",
-  },
-  basicUnit: {
-    title: "Basic residential unit",
-    badge: "Requires approved residential permit",
-    body: "The first 5,000 plots each get one basic residential unit once the plot's permit is approved.",
-    note: "Counted per plot, not per owner. No social actions are required.",
-  },
-  social: {
-    title: "Social actions (BTC award only)",
-    body: "These actions count toward BTC award eligibility only.",
-  },
+  sectionTitle: "Wave 1 collectibles",
+  sectionIntro:
+    "Plot, Permit and Building collectibles. Holding one lets you activate a matching item on Sarakt once the eligibility conditions are met.",
 } as const;
 
-/** Per-plot basic unit claim UI (not per account). */
+/** Per-plot basic unit claim UI (legacy server flows). */
 export const BASIC_UNIT_COPY = {
   claimable: {
     title: "Basic residential unit available",
@@ -93,12 +73,12 @@ export const BASIC_UNIT_COPY = {
   },
 } as const;
 
-/** Expat path, locked (gate = server expat_open). Temporary units are rented, not free. */
+/** Expat path, locked (gate = server expat_open). */
 export const EXPAT_LOCKED_COPY = {
-  banner: "The Expat path opens after all 10,000 plots are sold.",
+  banner: "Expat path: not open yet. Opening details will be announced on sarakt.com.",
   title: EXPAT_PATH_LOCKED_TITLE,
-  body: "The Expat path opens after all 10,000 plots are sold. Until owners build, the government rents out temporary living and work units to Expats (up to 100).",
-  progress: "{plotsSold} of 10,000 plots sold",
+  body: "The Expat path opens after all Genesis collectibles in Wave 1 are spoken for. Until owners build, the government rents out temporary living and work units to Expats (up to 100).",
+  progress: "{plotsSold} of 25 Wave 1 Plot collectibles accounted for",
   cta: "Get notified when it opens",
 } as const;
 
@@ -135,7 +115,6 @@ export const PERMIT_STEP_COPY = {
     body: "Your plot is approved with {permitType} status. This plot is one of the first 5,000 and includes one basic residential unit.",
     cta: "View basic unit",
   },
-  // DRAFT pending CEO confirmation — backend returns rejected + rejection_reason; no reapply CTA in copy.
   rejected: {
     title: "Permit not approved",
     body: "Your permit application for this plot was not approved. Reason: {rejectionReason}",
@@ -146,7 +125,6 @@ export const PERMIT_STEP_COPY = {
 
 export type PermitStepState = keyof typeof PERMIT_STEP_COPY;
 
-/** Replace {permitType} (and any other {key}) placeholders. */
 export function formatPermitCopy(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match);
 }
@@ -208,20 +186,13 @@ export function getIloDepositHelperLine(networkId: string = getDepositNetworkId(
 }
 
 /** Step 1 title on /ilo how-it-works strip. */
-export function getIloDepositStepTitle(networkId: string = getDepositNetworkId()): string {
-  if (isAvaxDepositNetwork(networkId)) {
-    return "Deposit test AVAX";
-  }
-  return `Deposit ${depositAssetSymbol(networkId)}`;
+export function getIloDepositStepTitle(_networkId: string = getDepositNetworkId()): string {
+  return HOW_IT_WORKS_COPY.steps.connect.title;
 }
 
 /** Step 1 body on /ilo how-it-works strip. */
-export function getIloDepositStepDescription(networkId: string = getDepositNetworkId()): string {
-  const helper = getIloDepositHelperLine(networkId);
-  if (helper) {
-    return helper;
-  }
-  return `Deposit ${depositAssetSymbol(networkId)}. The treasury converts it to xBGL for use in Sarakt.`;
+export function getIloDepositStepDescription(_networkId: string = getDepositNetworkId()): string {
+  return HOW_IT_WORKS_COPY.steps.connect.body;
 }
 
 /** Invest page hero — fund line (network-aware). */
@@ -270,3 +241,16 @@ export function basicResidentialPlotStatusMessage(
   }
   return `Plot #${row.plot_id} — eligibility pending sale rank from the server.`;
 }
+
+export const WAVE1_USDC_CHECKOUT_INTRO =
+  "Wave 1 purchases are paid in USDC on Base at checkout on sarakt.com.";
+
+export const HOMEPAGE_SEO = {
+  title: "Sarakt | Chaos Star Universe Genesis World",
+  description:
+    "Sarakt is the Genesis world of Chaos Star Universe. Collect Wave 1 Plot, Permit and Building NFTs on Base and activate them in an open virtual world.",
+  h1: "Enter Sarakt, the Genesis world of Chaos Star Universe",
+  summary:
+    "An open virtual world. Collect a Wave 1 Plot, Permit or Building collectible on Base and activate it as a holder benefit.",
+  loadingScene: "Loading the Sarakt universe…",
+} as const;

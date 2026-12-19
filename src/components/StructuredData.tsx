@@ -51,11 +51,12 @@ export function DefaultStructuredData() {
         type="Organization"
         id="structured-data-organization"
         data={{
-          name: OFFICIAL_COMPANY_NAME,
-          alternateName: "Chaos Star Universe",
+          name: "Chaos Star Universe",
+          alternateName: "Sarakt",
           url: origin,
           logo: `${origin}/chaos-star-logo.png`,
-          description: `${OFFICIAL_COMPANY_NAME} operates Chaos Star Universe. Sarakt is its Genesis world where users own land, build infrastructure, and scale through a World-as-a-Service economy.`,
+          description:
+            "Chaos Star Universe is an open virtual world. Sarakt is its Genesis world, where people build, take on in-world jobs and shape their communities.",
           sameAs: [
             "https://x.com/OIG_CSN",
           ],
@@ -83,18 +84,16 @@ type RouteSchemaConfig = {
 };
 
 const ROUTE_SCHEMA_CONFIG: RouteSchemaConfig[] = [
-  { path: "/", name: "Chaos Star Universe", description: "Explore Chaos Star Universe and enter Sarakt, its Genesis world for ownership, governance, and economy participation.", indexable: true },
+  { path: "/", name: "Sarakt", description: "Enter Sarakt, the Genesis world of Chaos Star Universe. Wave 1 Plot, Permit and Building collectibles on Base.", indexable: true },
   { path: "/universe", name: "Unified Universe", description: "Navigate planets, cities, and systems in the interactive Chaos Star universe map.", indexable: true },
   { path: "/business", name: "Business", description: "Review business opportunities and governance mechanics in the Chaos Star universe.", indexable: true },
   { path: "/ilo", name: "Pioneers ILO", description: "Discover the Initial Land Offering and pioneer participation details.", indexable: true },
-  { path: "/invest", name: "Invest", description: "Learn investment pathways and growth opportunities in Chaos Star.", indexable: true },
-  { path: "/apply-expert", name: "Apply As Expert", description: "Apply to become a verified expert contributor in the Chaos Star ecosystem.", indexable: true },
   { path: "/nanofiber-research", name: "Nanofiber Research", description: "Review nanofiber research pathways and strategic ecosystem utility in Chaos Star Universe.", indexable: true },
   { path: "/docs", name: "Documentation", description: "Read Chaos Star Universe and Sarakt Genesis guides for economics, sovereignty, and onboarding.", indexable: true, schemaType: "Article" },
   { path: "/docs/getting-started", name: "Getting Started", description: "Start in Sarakt, the Genesis world of Chaos Star Universe, with step-by-step onboarding.", indexable: true, schemaType: "Article" },
   { path: "/docs/features", name: "Features", description: "Explore core platform features across Chaos Star Universe and Sarakt Genesis systems.", indexable: true, schemaType: "Article" },
   { path: "/docs/economy", name: "Economy", description: "Understand token flows, sinks, and interdependent economy systems in Sarakt Genesis.", indexable: true, schemaType: "Article" },
-  { path: "/how-it-works", name: "How It Works", description: "Legacy path redirected to documentation.", indexable: false },
+  { path: "/how-it-works", name: "How It Works", description: "How Wave 1 collectibles on Base activate in Sarakt.", indexable: true },
   { path: "/lore", name: "Lore", description: "Discover the worldbuilding and narrative foundations of Chaos Star Universe.", indexable: true },
   { path: "/support", name: "Support Center", description: "Get support for account, transaction, and platform usage questions.", indexable: true, schemaType: "WebPage" },
   { path: "/faq", name: "FAQ", description: "Find quick answers about platform access, deposits, and legal navigation.", indexable: true, schemaType: "FAQPage" },

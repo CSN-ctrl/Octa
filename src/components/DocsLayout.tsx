@@ -96,7 +96,7 @@ const docSections: DocSection[] = [
     id: "business-model",
     title: "Business Model",
     icon: Coins,
-    path: "/docs/income",
+    path: "/docs/jobs",
   },
   {
     id: "roadmap",

@@ -352,11 +352,11 @@ export const Navigation = () => {
                 onClick={() => {
                   if (onChainCrypto) {
                     if (isConnected) {
-                      navigate("/deposit");
+                      navigate("/how-it-works");
                       return;
                     }
                     if (!isAuthenticated) {
-                      toast.info("Please login to access deposit features");
+                      toast.info("Please login to continue");
                       navigate("/register");
                       return;
                     }
@@ -364,9 +364,9 @@ export const Navigation = () => {
                     return;
                   }
                   if (isAuthenticated) {
-                    navigate("/deposit");
+                    navigate("/how-it-works");
                   } else {
-                    toast.info("Please login to access deposit features");
+                    toast.info("Please login to continue");
                     navigate("/register");
                   }
                 }}
@@ -374,16 +374,16 @@ export const Navigation = () => {
                 size="default"
                 aria-label={
                   depositNavConnected
-                    ? "Go to deposit page"
+                    ? "See how Wave 1 checkout works"
                     : onChainCrypto
                       ? "Connect wallet"
-                      : "Login to deposit"
+                      : "Login to continue"
                 }
               >
                 {depositNavConnected ? (
                   <>
                     <Coins className="h-4 w-4 shrink-0 opacity-95 drop-shadow-[0_0_10px_hsl(152_55%_55%_/_0.4)]" />
-                    <span className="text-[10px] sm:text-xs">Deposit</span>
+                    <span className="text-[10px] sm:text-xs">How it works</span>
                   </>
                 ) : (
                   <>

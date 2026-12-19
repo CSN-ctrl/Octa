@@ -879,7 +879,7 @@ const DigitalID = () => {
           </p>
           <div className="mt-4 flex items-center gap-4">
             <a
-              href="/financial-hub"
+              href="/dashboard"
               className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-5 py-2 text-sm font-semibold hover:opacity-90 transition"
             >
               Proceed to Phase 1 Plot Purchase

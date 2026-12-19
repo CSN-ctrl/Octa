@@ -7,7 +7,7 @@ export default function Compliance() {
   const sections = [
     {
       title: "1. Compliance Posture",
-      body: `${OFFICIAL_COMPANY_NAME} currently applies a pre-launch compliance model for Chaos Star Universe, aligned with Early Access pre-blockchain operations.`,
+      body: `${OFFICIAL_COMPANY_NAME} currently applies a compliance model for Chaos Star Universe covering Wave 1 collectibles on Base.`,
     },
     {
       title: "2. Access and Authorization Controls",

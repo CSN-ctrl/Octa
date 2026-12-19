@@ -30,7 +30,7 @@ const CTASection = () => {
 
   const handleStartClick = () => {
     if (isAuthenticated) {
-      navigate('/deposit');
+      navigate('/how-it-works');
     } else {
       toast.info("Please register to get started");
       navigate('/register');

@@ -1,7 +1,6 @@
 import PioneersHeroSection from '@/components/PioneersHeroSection';
 import PioneersHowItWorksSection from '@/components/PioneersHowItWorksSection';
 import PrizesSection from '@/components/PrizesSection';
-import SocialTasksSection from '@/components/SocialTasksSection';
 import CTASection from '@/components/CTASection';
 
 const Pioneers = () => {
@@ -12,7 +11,6 @@ const Pioneers = () => {
         <PioneersHeroSection />
         <PioneersHowItWorksSection />
         <PrizesSection />
-        <SocialTasksSection />
         <CTASection />
       </div>
     </div>
