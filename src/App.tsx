@@ -72,6 +72,7 @@ const TestTransactions = lazy(() => import("./pages/TestTransactions"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const OAuthTestClient = lazy(() => import("./pages/OAuthTestClient"));
+const World = lazy(() => import("./pages/World"));
 const Pioneers = lazy(() => import("./pages/Pioneers"));
 const Affiliate = lazy(() => import("./pages/Affiliate"));
 const Support = lazy(() => import("./pages/Support"));
@@ -330,6 +331,14 @@ function AppContent() {
                         element={
                           <RouteErrorBoundary routeName="Unified Universe">
                             <UnifiedUniverse />
+                          </RouteErrorBoundary>
+                        }
+                      />
+                      <Route
+                        path="/world"
+                        element={
+                          <RouteErrorBoundary routeName="Sarakt Prime World HUD">
+                            <World />
                           </RouteErrorBoundary>
                         }
                       />

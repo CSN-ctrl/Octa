@@ -42,6 +42,13 @@ export const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     canonicalPath: "/universe",
     indexable: true,
   },
+  "/world": {
+    title: "Sarakt Prime 3D Preview | Chaos Star Universe",
+    description:
+      "Grey-box browser preview of Sarakt Prime: displaced globe, sample plot pins, and Wave 1 structure placement in local preview mode.",
+    canonicalPath: "/world",
+    indexable: true,
+  },
   "/business": {
     title: "Chaos Star Business | Economy, Governance, and Strategy",
     description:

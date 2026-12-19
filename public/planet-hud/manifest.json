@@ -1,0 +1,284 @@
+{
+  "version": "1.1.0",
+  "project": "Sarakt \u2014 Chaos Star Universe",
+  "preset": "Sarakt Prime (Human-AI Cities / Blue-Purple Atmosphere)",
+  "seed": 20260901,
+  "projection": "equirectangular",
+  "maps": {
+    "heightmap": {
+      "file": "sarakt-heightmap-1024x512.png",
+      "width": 1024,
+      "height": 512,
+      "mode": "L",
+      "bitDepth": 8,
+      "bytes": 151890
+    },
+    "albedo": {
+      "file": "sarakt-albedo-1024x512.png",
+      "width": 1024,
+      "height": 512,
+      "mode": "RGB",
+      "bytes": 455982
+    },
+    "nightlights": {
+      "file": "sarakt-nightlights-1024x512.png",
+      "width": 1024,
+      "height": 512,
+      "mode": "RGB",
+      "bytes": 103431
+    }
+  },
+  "heightParams": {
+    "seaLevel": 0.48,
+    "seaLevelByte": 122,
+    "planetRadius": 1.0,
+    "displacementScale": 0.055,
+    "minElevation": 0.0,
+    "maxElevation": 1.0
+  },
+  "atmosphere": {
+    "rimColorPrimary": "#4f5bd5",
+    "rimColorSecondary": "#8a46d8",
+    "rimTint": "blue-purple",
+    "fresnelPower": 2.7,
+    "intensity": 0.85,
+    "haloScale": 1.06
+  },
+  "starLight": {
+    "name": "Chaos Star (Upper-Right Directional)",
+    "direction": [
+      0.6211,
+      0.4208,
+      0.6612
+    ],
+    "color": "#e4d8f8",
+    "violetTint": "#8a46d8",
+    "intensity": 1.35,
+    "ambientColor": "#1b1a41",
+    "ambientIntensity": 0.22
+  },
+  "palette": {
+    "void": "#09080c",
+    "void_mid": "#0e0c13",
+    "card": "#100e16",
+    "night_navy": "#0c102d",
+    "ocean_abyss": "#0d1838",
+    "ocean_mid": "#18366e",
+    "ocean_shelf": "#1848a8",
+    "deep_indigo": "#1b1a41",
+    "rock_dark": "#201c3a",
+    "rock_slate": "#3d385a",
+    "border": "#282334",
+    "secondary_violet": "#29203c",
+    "biome_deep_purple": "#3a1968",
+    "biome_royal_purple": "#5e29b0",
+    "violet_mid": "#513a88",
+    "cosmic_violet": "#6d2cdd",
+    "primary_violet": "#7f47e1",
+    "accent_violet": "#8a46d8",
+    "atmo_blue_rim": "#4f5bd5",
+    "soft_violet": "#aa84eb",
+    "pale_lilac": "#d0a2ea",
+    "alpine_silver": "#d8d4e6",
+    "alpine_snow": "#f2eef8",
+    "lavender_white": "#e8e3ee",
+    "lavender_silver": "#bbb3cc",
+    "muted_lavender": "#9087a1",
+    "magenta": "#c04890",
+    "cool_blue": "#1848a8"
+  },
+  "models": [
+    {
+      "id": "yurt",
+      "label": "Felt Yurt",
+      "file": "models/yurt.glb",
+      "triangles": 660,
+      "bytes": 34684,
+      "bounds": {
+        "min": [
+          -0.43422,
+          0.0,
+          -0.44711
+        ],
+        "max": [
+          0.43422,
+          0.625,
+          0.44711
+        ],
+        "size": [
+          0.86845,
+          0.625,
+          0.89422
+        ]
+      }
+    },
+    {
+      "id": "corral",
+      "label": "Horse Corral",
+      "file": "models/corral.glb",
+      "triangles": 564,
+      "bytes": 36928,
+      "bounds": {
+        "min": [
+          -0.47,
+          0.0,
+          -0.47
+        ],
+        "max": [
+          0.47,
+          0.56,
+          0.47
+        ],
+        "size": [
+          0.94,
+          0.56,
+          0.94
+        ]
+      }
+    },
+    {
+      "id": "granary",
+      "label": "Kurgan Granary",
+      "file": "models/granary.glb",
+      "triangles": 472,
+      "bytes": 28028,
+      "bounds": {
+        "min": [
+          -0.44346,
+          0.0,
+          -0.44346
+        ],
+        "max": [
+          0.44346,
+          0.81,
+          0.44346
+        ],
+        "size": [
+          0.88692,
+          0.81,
+          0.88692
+        ]
+      }
+    },
+    {
+      "id": "tannery",
+      "label": "Tannery",
+      "file": "models/tannery.glb",
+      "triangles": 320,
+      "bytes": 21492,
+      "bounds": {
+        "min": [
+          -0.47,
+          0.0,
+          -0.44
+        ],
+        "max": [
+          0.47,
+          0.61,
+          0.44
+        ],
+        "size": [
+          0.94,
+          0.61,
+          0.88
+        ]
+      }
+    },
+    {
+      "id": "forge",
+      "label": "Steppe Forge",
+      "file": "models/forge.glb",
+      "triangles": 364,
+      "bytes": 22804,
+      "bounds": {
+        "min": [
+          -0.47,
+          0.0,
+          -0.45
+        ],
+        "max": [
+          0.47,
+          0.91,
+          0.45
+        ],
+        "size": [
+          0.94,
+          0.91,
+          0.9
+        ]
+      }
+    },
+    {
+      "id": "barracks",
+      "label": "Bagatur Barracks",
+      "file": "models/barracks.glb",
+      "triangles": 272,
+      "bytes": 20480,
+      "bounds": {
+        "min": [
+          -0.48,
+          0.0,
+          -0.42
+        ],
+        "max": [
+          0.48,
+          0.65,
+          0.42
+        ],
+        "size": [
+          0.96,
+          0.65,
+          0.84
+        ]
+      }
+    },
+    {
+      "id": "palisade",
+      "label": "Aul Palisade",
+      "file": "models/palisade.glb",
+      "triangles": 524,
+      "bytes": 31604,
+      "bounds": {
+        "min": [
+          -0.48,
+          0.0,
+          -0.26
+        ],
+        "max": [
+          0.48,
+          0.92,
+          0.26
+        ],
+        "size": [
+          0.96,
+          0.92,
+          0.52
+        ]
+      }
+    },
+    {
+      "id": "waystation",
+      "label": "Caravan Waystation",
+      "file": "models/waystation.glb",
+      "triangles": 528,
+      "bytes": 32176,
+      "bounds": {
+        "min": [
+          -0.48,
+          0.0,
+          -0.46
+        ],
+        "max": [
+          0.48,
+          0.96,
+          0.46
+        ],
+        "size": [
+          0.96,
+          0.96,
+          0.92
+        ]
+      }
+    }
+  ]
+}

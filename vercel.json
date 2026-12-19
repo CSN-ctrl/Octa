@@ -74,7 +74,8 @@
     { "source": "/universe/planet/:path*", "destination": "/index.html" },
     { "source": "/universe/system/:path*", "destination": "/index.html" },
     { "source": "/universe/octavia", "destination": "/index.html" },
-    { "source": "/universe/octavia/:path*", "destination": "/index.html" }
+    { "source": "/universe/octavia/:path*", "destination": "/index.html" },
+    { "source": "/world", "destination": "/index.html" }
   ],
   "redirects": [
     {
