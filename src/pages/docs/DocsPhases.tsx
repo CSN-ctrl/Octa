@@ -13,11 +13,11 @@ export default function DocsPhases() {
           <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
             <div className="flex items-center gap-3 mb-2">
               <Zap className="h-6 w-6 text-primary" />
-              <h4 className="font-semibold text-lg">Phase 1: Tribal Stage (Current)</h4>
+              <h4 className="font-semibold text-lg">Wave 1: Genesis collectibles (Current)</h4>
             </div>
             <p className="text-sm text-muted-foreground">
-              Buy plots, own land, foundation for future. Phase 1 is limited to 10,000 participants, 
-              but each participant can purchase multiple plots. This is the initial land acquisition phase.
+              Wave 1: 25 Plot, 25 Permit and 25 Building collectibles on Base. Activation is a holder benefit
+              included with the collectible, subject to conditions, at no extra cost.
             </p>
           </div>
           <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">

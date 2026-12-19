@@ -353,7 +353,7 @@ export default function PurchaseConfirmation() {
             <div className="flex gap-3">
               <Button
                 variant="outline"
-                onClick={() => navigate("/financial-hub")}
+                onClick={() => navigate("/dashboard")}
                 className="flex-1"
               >
                 <Home className="h-4 w-4 mr-2" />

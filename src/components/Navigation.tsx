@@ -183,7 +183,7 @@ export const Navigation = () => {
 
   const handlePrimaryCta = () => {
     if (depositNavConnected) {
-      navigate("/deposit");
+      navigate("/how-it-works");
       return;
     }
     if (onChainCrypto && isAuthenticated) {
@@ -194,16 +194,24 @@ export const Navigation = () => {
       navigate("/signup");
       return;
     }
-    navigate("/deposit");
+    navigate("/how-it-works");
   };
 
   const primaryCtaLabel = depositNavConnected
-    ? "Deposit"
+    ? "How it works"
     : onChainCrypto && isAuthenticated
       ? "Connect wallet"
       : !isAuthenticated
         ? "Sign up"
-        : "Deposit";
+        : "How it works";
+
+  const primaryCtaAriaLabel = depositNavConnected
+    ? "See how Wave 1 checkout works"
+    : onChainCrypto && isAuthenticated
+      ? "Connect wallet"
+      : !isAuthenticated
+        ? "Sign up for an account"
+        : "See how Wave 1 checkout works";
 
   const publicNavLinks = [
     { path: "/lore", label: "Lore", icon: BookOpen },
@@ -378,7 +386,7 @@ export const Navigation = () => {
                 onClick={handlePrimaryCta}
                 className="ml-1 md:ml-4 gap-2 rounded-full px-3.5 md:px-5 h-10 text-[12px] md:text-xs shrink-0"
                 size="default"
-                aria-label={primaryCtaLabel}
+                aria-label={primaryCtaAriaLabel}
               >
                 {depositNavConnected ? (
                   <>

@@ -526,7 +526,7 @@ export function UniverseCityView({
                     <p className="text-sm text-muted-foreground mb-4">
                       Manage accounts, loans, investments, and financial services
                     </p>
-                    <Button variant="cosmic" className="w-full" onClick={() => navigate("/financial-hub")}>
+                    <Button variant="cosmic" className="w-full" onClick={() => navigate("/dashboard")}>
                       Banking Services
                     </Button>
                   </CardContent>

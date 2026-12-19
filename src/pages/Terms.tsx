@@ -1,13 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
-import { OFFICIAL_COMPANY_NAME } from "@/lib/company-branding";
 
 export default function Terms() {
   const sections = [
     {
-      title: "1. Service Phase Disclosure",
-      body: "Chaos Star Universe currently operates in an Early Access pre-blockchain phase. During this phase, users may reserve priority positions and access phased platform functionality before full onchain rollout.",
+      title: "1. Service and Network",
+      body: "Sarakt is the Genesis world of Chaos Star Universe, a fictional virtual universe. From Wave 1, Plot, Permit and Building collectibles are recorded on-chain on Base.",
     },
     {
       title: "2. Acceptance of Terms",
@@ -18,12 +17,12 @@ export default function Terms() {
       body: "You must be legally permitted to use the platform in your jurisdiction. You are responsible for account credential security and for all actions performed through your account.",
     },
     {
-      title: "4. Early Access Reservation Rights",
-      body: "Early Access reservations represent priority participation and placement rights within the current product phase. Reservations do not constitute securities, guaranteed returns, or regulated financial instruments.",
+      title: "4. Nature of Collectibles",
+      body: "Collectibles are digital collectibles. They give no right to any payout, payment or financial gain, and no share in any business. They are not securities or financial instruments. Activation is a holder benefit included with the collectible, subject to conditions, at no extra cost.",
     },
     {
-      title: "5. Future Blockchain Rollout",
-      body: "Blockchain-integrated settlement, ownership, and token utility features may be introduced in later phases. Timeline and implementation details may change based on technical, legal, and compliance readiness.",
+      title: "5. Later Features",
+      body: "Further features may be added in later waves. Their timing and details may change for technical or legal reasons.",
     },
     {
       title: "6. Prohibited Conduct",
@@ -31,19 +30,19 @@ export default function Terms() {
     },
     {
       title: "7. Service Availability and Enforcement",
-      body: `${OFFICIAL_COMPANY_NAME} may restrict, suspend, or terminate access where necessary to protect platform integrity, users, operational security, or legal compliance obligations.`,
+      body: "We may restrict, suspend, or terminate access where necessary to protect platform integrity, users, operational security, or legal compliance obligations.",
     },
     {
       title: "8. Disclaimers and Liability Limitations",
-      body: `Services are provided on an \"as-is\" and \"as-available\" basis to the maximum extent permitted by law. ${OFFICIAL_COMPANY_NAME} disclaims liability for indirect, incidental, or consequential losses arising from platform use.`,
+      body: 'Services are provided on an "as-is" and "as-available" basis to the maximum extent permitted by law. Sarakt disclaims liability for indirect, incidental, or consequential losses arising from platform use.',
     },
     {
-      title: "9. Governing Law and Disputes",
-      body: `These Terms are governed by the law identified in ${OFFICIAL_COMPANY_NAME}'s legal notices. Dispute resolution procedures, including notice and escalation requirements, apply as specified in current legal documentation.`,
+      title: "9. Questions and Disputes",
+      body: "If you have a question or complaint, email support@sarakt.com first and we will try to resolve it with you. Nothing in these Terms limits the rights you have as a consumer under the law of the country where you live.",
     },
     {
       title: "10. Updates to Terms",
-      body: `${OFFICIAL_COMPANY_NAME} may update these Terms as the product evolves. Continued platform use after updates constitutes acceptance of revised Terms.`,
+      body: "We may update these Terms as the product evolves. Continued platform use after updates constitutes acceptance of revised Terms.",
     },
   ];
 
@@ -51,7 +50,7 @@ export default function Terms() {
     <PageShell
       icon={FileText}
       title="Terms of Service"
-      description="Formal terms governing Early Access participation, reservations, and platform usage."
+      description="Terms governing Wave 1 collectibles on Sarakt and use of Chaos Star Universe."
     >
       <Card variant="elevated" className="border-primary/15">
         <CardHeader className="pb-2">

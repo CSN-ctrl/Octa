@@ -5,14 +5,13 @@ import { OFFICIAL_COMPANY_NAME } from "@/lib/company-branding";
 
 const FAQ_ITEMS = [
   {
-    question: "What does Early Access reservation mean in the current phase?",
+    question: "What do I get in Wave 1?",
     answer:
-      "Chaos Star currently operates in a pre-blockchain Early Access phase. Reservations represent priority participation and placement rights for phased access, not guaranteed returns or securities rights.",
+      "A digital collectible on Base: a Plot, Permit or Building collectible. Holding it lets you activate a matching item on Sarakt once the eligibility conditions are met. Collectibles give no right to any payout, payment or financial gain.",
   },
   {
-    question: "Is full blockchain settlement already live?",
-    answer:
-      "Not yet. Blockchain-integrated settlement and onchain ownership mechanics are planned for later release phases and may evolve with technical and compliance readiness.",
+    question: "Are collectibles on-chain?",
+    answer: "Yes. From Wave 1, collectibles are recorded on-chain on Base.",
   },
   {
     question: "Why are some routes inaccessible to me?",
@@ -20,9 +19,9 @@ const FAQ_ITEMS = [
       "Certain routes are protected by authentication, role requirements, or operational controls. Access restrictions are applied to protect account security, platform integrity, and compliance obligations.",
   },
   {
-    question: "How are deposit-related cases handled?",
+    question: "How are checkout-related cases handled?",
     answer:
-      "Deposit and bookkeeping cases are reviewed through the support channel and require complete context, including transaction identifiers, account details, and supporting evidence.",
+      "Checkout and account cases are reviewed through the support channel and require complete context, including transaction identifiers, account details, and supporting evidence.",
   },
   {
     question: "Will support ever ask for private keys or seed phrases?",
@@ -41,7 +40,7 @@ export default function FAQ() {
     <PageShell
       icon={HelpCircle}
       title="Frequently Asked Questions"
-      description="Formal guidance for Early Access operations, reservations, access controls, and policy references."
+      description="Guidance on Wave 1 collectibles on Base, access controls, and policy references."
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-4">

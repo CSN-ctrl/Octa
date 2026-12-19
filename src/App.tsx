@@ -22,6 +22,7 @@ import { initSupabaseAuthRecovery, isStaleSupabaseRefreshError } from "@/lib/sup
 import { getAppOrigin } from "@/lib/app-origin";
 import { isTestRoutesEnabled } from "@/env";
 import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
+import { HOMEPAGE_SEO } from "@/lib/genesis-product-copy";
 
 // Homepage loads synchronously to avoid CLS from an empty <main> + footer (PERF-01).
 import UnifiedUniverse from "./pages/UnifiedUniverse";
@@ -35,7 +36,6 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminAffiliates = lazy(() => import("./pages/AdminAffiliates"));
 const Business = lazy(() => import("./pages/Business"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const FinancialHub = lazy(() => import("./pages/FinancialHub"));
 const NanofiberResearch = lazy(() => import("./pages/NanofiberResearch"));
 const DigitalID = lazy(() => import("./pages/DigitalID"));
 const QuickActions = lazy(() => import("./pages/QuickActions"));
@@ -50,7 +50,6 @@ const AdminAuth = lazy(() => import("./pages/AdminAuth"));
 // Documentation pages
 const DocsOverview = lazy(() => import("./pages/docs/DocsOverview"));
 const DocsPaths = lazy(() => import("./pages/docs/DocsPaths"));
-const DocsIncome = lazy(() => import("./pages/docs/DocsIncome"));
 const DocsStructures = lazy(() => import("./pages/docs/DocsStructures"));
 const DocsJobs = lazy(() => import("./pages/docs/DocsJobs"));
 const DocsSovereignty = lazy(() => import("./pages/docs/DocsSovereignty"));
@@ -65,12 +64,8 @@ const TestTransactions = lazy(() => import("./pages/TestTransactions"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const OAuthTestClient = lazy(() => import("./pages/OAuthTestClient"));
-const Deposit = lazy(() => import("./pages/Deposit"));
 const Pioneers = lazy(() => import("./pages/Pioneers"));
-const Invest = lazy(() => import("./pages/Invest"));
-const ApplyExpert = lazy(() => import("./pages/ApplyExpert"));
 const Affiliate = lazy(() => import("./pages/Affiliate"));
-const LandTitleCertificate = lazy(() => import("./pages/LandTitleCertificate"));
 const Support = lazy(() => import("./pages/Support"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -80,6 +75,7 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const ApplyForPermit = lazy(() => import("./pages/ApplyForPermit"));
 const ExpatPath = lazy(() => import("./pages/ExpatPath"));
 const RunANodeApprove = lazy(() => import("./pages/RunANodeApprove"));
+const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 
 // Configure React Query with optimized defaults
 const queryClient = new QueryClient({
@@ -106,8 +102,8 @@ type RouteSeoConfig = {
 };
 
 const DEFAULT_SEO_CONFIG: RouteSeoConfig = {
-  title: "Chaos Star Universe | Sandbox",
-  description: "Discover Chaos Star Universe and enter Sarakt, its Genesis world. Own digital land, build economies, and scale through a World-as-a-Service platform.",
+  title: HOMEPAGE_SEO.title,
+  description: HOMEPAGE_SEO.description,
   canonicalPath: "/",
   indexable: true,
 };
@@ -151,10 +147,11 @@ const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     indexable: true,
   },
   "/how-it-works": {
-    title: "How Sarakt Works | Genesis World Overview",
-    description: "Learn how Sarakt, the Genesis world of Chaos Star Universe, connects ownership, economy, governance, and progression.",
-    canonicalPath: "/docs",
-    indexable: false,
+    title: "How Sarakt Works | Wave 1 Collectibles",
+    description:
+      "Learn how Wave 1 Plot, Permit and Building collectibles on Base activate in Sarakt, the Genesis world of Chaos Star Universe.",
+    canonicalPath: "/how-it-works",
+    indexable: true,
   },
   "/docs": {
     title: "Documentation - Chaos Star Universe & Sarakt Genesis",
@@ -528,17 +525,9 @@ function AppContent() {
                           <Pioneers />
                         </RouteErrorBoundary>
                       } />
-                      <Route path="/invest" element={
-                        <RouteErrorBoundary routeName="Invest">
-                          <Invest />
-                        </RouteErrorBoundary>
-                      } />
-                      <Route path="/apply-expert" element={
-                        <RouteErrorBoundary routeName="Apply Expert">
-                          <ApplyExpert />
-                        </RouteErrorBoundary>
-                      } />
-                      <Route path="/financial-hub" element={<FinancialHub />} />
+                      <Route path="/invest" element={<Navigate to="/how-it-works" replace />} />
+                      <Route path="/apply-expert" element={<Navigate to="/support" replace />} />
+                      <Route path="/financial-hub" element={<Navigate to="/how-it-works" replace />} />
                       {testRoutesEnabled ? (
                         <Route path="/nanofiber-research" element={<NanofiberResearch />} />
                       ) : (
@@ -563,21 +552,35 @@ function AppContent() {
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/cookies" element={<Cookies />} />
                       <Route path="/compliance" element={<Compliance />} />
-                      <Route path="/how-it-works" element={<Navigate to="/docs" replace />} />
+                      <Route
+                        path="/how-it-works"
+                        element={
+                          <RouteErrorBoundary routeName="How It Works">
+                            <HowItWorks />
+                          </RouteErrorBoundary>
+                        }
+                      />
                       <Route path="/email-verified" element={<EmailVerified />} />
                       <Route path="/reset-password" element={<ResetPassword />} />
-                      <Route path="/land-title" element={<LandTitleCertificate />} />
+                      <Route
+                        path="/land-title"
+                        element={
+                          <ProtectedRoute>
+                            <Navigate to="/dashboard" replace />
+                          </ProtectedRoute>
+                        }
+                      />
                       
                       {/* Documentation routes */}
                       <Route path="/docs" element={<DocsOverview />} />
                       <Route path="/docs/paths" element={<DocsPaths />} />
                       <Route path="/docs/paths/landowner" element={<DocsPaths />} />
                       <Route path="/docs/paths/worker" element={<DocsPaths />} />
-                      <Route path="/docs/income" element={<DocsIncome />} />
-                      <Route path="/docs/income/rental" element={<DocsIncome />} />
-                      <Route path="/docs/income/wages" element={<DocsIncome />} />
-                      <Route path="/docs/income/business" element={<DocsIncome />} />
-                      <Route path="/docs/income/supporting" element={<DocsIncome />} />
+                      <Route path="/docs/income" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/rental" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/wages" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/business" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/supporting" element={<Navigate to="/docs/jobs" replace />} />
                       <Route path="/docs/structures" element={<DocsStructures />} />
                       <Route path="/docs/jobs" element={<DocsJobs />} />
                       <Route path="/docs/sovereignty" element={<DocsSovereignty />} />
@@ -649,13 +652,10 @@ function AppContent() {
                         </RouteErrorBoundary>
                       </ProtectedRoute>
                     } />
-                    <Route path="/deposit" element={
-                      <ProtectedRoute>
-                        <RouteErrorBoundary routeName="Deposit">
-                          <Deposit />
-                        </RouteErrorBoundary>
-                      </ProtectedRoute>
-                    } />
+                    <Route
+                      path="/deposit"
+                      element={<Navigate to="/how-it-works" replace />}
+                    />
                     <Route path="/apply-permit" element={
                       <ProtectedRoute>
                         <RouteErrorBoundary routeName="Apply for permit">

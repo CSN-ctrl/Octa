@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense, lazy } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,11 +37,19 @@ import { GAME_CURRENCY_SYMBOL } from "@/lib/game-currency";
 import { AppPageShell } from "@/components/layout/AppPageShell";
 import { UniverseGalaxySkeleton } from "@/components/unified-universe/UniverseLoadingSkeleton";
 import { cn } from "@/lib/utils";
+import { HOMEPAGE_SEO } from "@/lib/genesis-product-copy";
+import { Link } from "react-router-dom";
 
 // Real planet data is now fetched from blockchain contracts via useRealPlanetStats hook
 
 export default function UnifiedUniverse() {
+  const galaxyViewportRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  const focusGalaxyScene = useCallback(() => {
+    galaxyViewportRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    galaxyViewportRef.current?.focus({ preventScroll: true });
+  }, []);
   const { systemId, planetId, citySlug } = useParams<{
     systemId?: string;
     planetId?: string;
@@ -1060,24 +1068,30 @@ export default function UnifiedUniverse() {
           <div className="absolute bottom-0 right-0 w-40 h-16 bg-gradient-to-l from-background via-background/85 to-transparent"></div>
         </div>
         <div className="relative container mx-auto px-4 h-full flex items-center justify-center text-center">
-          <div className="max-w-4xl">
-            <Badge className="mb-6 bg-gradient-cosmic text-white border-primary text-lg px-6 py-2">
-              <Sparkles className="w-5 h-5 mr-2" />
-              Genesis Phase Active
-            </Badge>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 bg-gradient-cosmic bg-clip-text text-transparent">Chaos Star Universe</h1>
-            <p className="text-2xl text-muted-foreground mb-8">
-              From ashes to empire: explore the story, seize the land, and command human and AI populations that define your era.
-            </p>
-            <div className="mt-6 flex items-center justify-center gap-4 flex-wrap">
+          <div className="max-w-3xl space-y-6">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight bg-gradient-cosmic bg-clip-text text-transparent">
+              {HOMEPAGE_SEO.h1}
+            </h1>
+            <p className="text-lg sm:text-xl text-muted-foreground">{HOMEPAGE_SEO.summary}</p>
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <Button
                 variant="cosmic"
-                onClick={() => navigate("/ilo")}
                 size="lg"
-                className="gap-2 rounded-full px-10 tracking-[0.08em] uppercase text-sm"
+                className="gap-2 rounded-full px-8"
+                asChild
               >
-                Get Started
-                <ArrowRight className="h-4 w-4 shrink-0 opacity-90" />
+                <Link to="/how-it-works">
+                  See how it works
+                  <ArrowRight className="h-4 w-4 shrink-0 opacity-90" />
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-2 rounded-full px-8 border-primary/40"
+                onClick={focusGalaxyScene}
+              >
+                Explore the universe
               </Button>
               <div className="glass border-2 border-accent/50 bg-accent/10 rounded-lg px-4 py-3 flex items-center gap-3 shadow-lg hover:shadow-glow-accent transition-all">
                 <div className="p-2 rounded-full bg-accent/20 border border-accent/30">
@@ -1096,7 +1110,11 @@ export default function UnifiedUniverse() {
             <div className="grid lg:grid-cols-3 gap-6 items-stretch">
               {/* Galaxy Visualization - Takes 2/3 width */}
               <div className="lg:col-span-2 flex min-h-0">
-                <Card className="glass flex h-[min(700px,65vh)] min-h-[360px] w-full flex-1 flex-col overflow-hidden border-2 border-primary/30 sm:min-h-[420px] lg:min-h-[480px]">
+                <Card
+                  ref={galaxyViewportRef}
+                  tabIndex={-1}
+                  className="glass flex h-[min(700px,65vh)] min-h-[360px] w-full flex-1 flex-col overflow-hidden border-2 border-primary/30 sm:min-h-[420px] lg:min-h-[480px] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
                   <CardContent className="relative h-full min-h-0 flex-1 p-0">
                     <div className="absolute inset-0 overflow-hidden bg-black/90">
                       {loadingPlanets || !deferHeavyViz ? (

@@ -15,7 +15,7 @@ function CanvasFallback() {
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-black/90 text-muted-foreground">
       <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
-      <span className="sr-only">Loading 3D scene</span>
+      <span className="sr-only">Loading the Sarakt universe…</span>
     </div>
   );
 }

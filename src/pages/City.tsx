@@ -61,7 +61,7 @@ export default function CityPage() {
       population: 0,
       tax_rate: 5,
       treasury: "0",
-      description: "The notorious black market capital of Zythera. A lawless frontier city where ShadowCoin flows freely and nanofiber tech deals are made in the shadows.",
+      description: "The notorious black market capital of Zythera. A lawless frontier city where ShadowCoin changes hands in the shadows and nanofiber tech deals are made in the shadows.",
       features: ["Black Market", "Nanofiber Web", "Bioluminescent Flora", "Chaos Energy"],
       resource_allocation: {
         agriculture: 10,
