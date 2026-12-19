@@ -24,8 +24,10 @@ import { isTestRoutesEnabled } from "@/env";
 import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
 import { HOMEPAGE_SEO } from "@/lib/genesis-product-copy";
 
-// Lazy load all pages for code splitting
-const UnifiedUniverse = lazy(() => import("./pages/UnifiedUniverse"));
+// Homepage loads synchronously to avoid CLS from an empty <main> + footer (PERF-01).
+import UnifiedUniverse from "./pages/UnifiedUniverse";
+
+// Lazy load non-critical pages for code splitting
 const PlotPurchase = lazy(() => import("./pages/PlotPurchase"));
 const PlotSell = lazy(() => import("./pages/PlotSell"));
 const Login = lazy(() => import("./pages/Login"));
@@ -467,7 +469,7 @@ function AppContent() {
       <RouteMetadata />
       {/* Show navigation on all pages */}
       <Navigation />
-      <main id="main-content" className="flex-1 w-full" tabIndex={-1}>
+      <main id="main-content" className="flex-1 w-full min-h-[calc(100vh-5rem)]" tabIndex={-1}>
                   <Suspense fallback={<LoadingSpinner />}>
                     <Routes>
                       {/* Landing page - Unified Universe */}
@@ -539,7 +541,9 @@ function AppContent() {
                             <LandTest />
                           </RouteErrorBoundary>
                         } />
-                      ) : null}
+                      ) : (
+                        <Route path="/land-test" element={<Navigate to="/" replace />} />
+                      )}
                       <Route path="/purchase-confirmation" element={<PurchaseConfirmation />} />
                       <Route path="/lore" element={<Lore />} />
                       <Route path="/support" element={<Support />} />
@@ -589,8 +593,10 @@ function AppContent() {
                       <Route path="/docs/features" element={<DocsFeatures />} />
                       
                       {/* Test/Dev Routes */}
-                      {testRoutesEnabled && (
+                      {testRoutesEnabled ? (
                         <Route path="/test-transactions" element={<TestTransactions />} />
+                      ) : (
+                        <Route path="/test-transactions" element={<Navigate to="/" replace />} />
                       )}
                       <Route path="/auth/callback" element={<AuthCallback />} />
                       <Route path="/oauth/consent" element={<OAuthConsent />} />
@@ -602,8 +608,10 @@ function AppContent() {
                           </RouteErrorBoundary>
                         }
                       />
-                      {testRoutesEnabled && (
+                      {testRoutesEnabled ? (
                         <Route path="/oauth-test-client" element={<OAuthTestClient />} />
+                      ) : (
+                        <Route path="/oauth-test-client" element={<Navigate to="/" replace />} />
                       )}
                       <Route path="/plots" element={<Navigate to="/dashboard" replace />} />
                       

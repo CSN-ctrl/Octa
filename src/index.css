@@ -7,8 +7,13 @@ All colors MUST be HSL.
 */
 
 @layer base {
+  html {
+    background-color: #09080c;
+  }
+
   /* Readable content: allow selection (docs, marketing copy). UI controls remain explicit. */
   body {
+    background-color: #09080c;
     user-select: text;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

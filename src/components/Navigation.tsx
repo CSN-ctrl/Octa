@@ -28,6 +28,14 @@ import { isOnChainCryptoMode } from "@/lib/chain-network";
 import { isTestRoutesEnabled } from "@/env";
 import { Cosmic3dShell } from "@/components/cosmic-3d-shell";
 import { ChaosStarLogo3DLink } from "@/components/chaos-star-logo-3d-link";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+} from "@/components/ui/sheet";
 
 export const Navigation = () => {
   const location = useLocation();
@@ -43,6 +51,7 @@ export const Navigation = () => {
   const { isOpen: isDashboardSidebarOpen, toggle: toggleDashboardSidebar } = useDashboardSidebar();
   const [treasuryBalance, setTreasuryBalance] = useState<number>(1_000_000);
   const [canOpenAdminDashboard, setCanOpenAdminDashboard] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   
   // Listen for treasury balance updates from AdminDashboard
   useEffect(() => {
@@ -172,6 +181,45 @@ export const Navigation = () => {
   const showDepositNav = !location.pathname.startsWith("/admin");
   const depositNavConnected = onChainCrypto ? isConnected : isAuthenticated;
 
+  const handlePrimaryCta = () => {
+    if (depositNavConnected) {
+      navigate("/how-it-works");
+      return;
+    }
+    if (onChainCrypto && isAuthenticated) {
+      void handleConnectWallet();
+      return;
+    }
+    if (!isAuthenticated) {
+      navigate("/signup");
+      return;
+    }
+    navigate("/how-it-works");
+  };
+
+  const primaryCtaLabel = depositNavConnected
+    ? "How it works"
+    : onChainCrypto && isAuthenticated
+      ? "Connect wallet"
+      : !isAuthenticated
+        ? "Sign up"
+        : "How it works";
+
+  const primaryCtaAriaLabel = depositNavConnected
+    ? "See how Wave 1 checkout works"
+    : onChainCrypto && isAuthenticated
+      ? "Connect wallet"
+      : !isAuthenticated
+        ? "Sign up for an account"
+        : "See how Wave 1 checkout works";
+
+  const publicNavLinks = [
+    { path: "/lore", label: "Lore", icon: BookOpen },
+    { path: "/docs", label: "How It Works", icon: HelpCircle },
+    { path: "/business", label: "Business", icon: Briefcase },
+    { path: "/ilo", label: "ILO", icon: Rocket },
+  ] as const;
+
   return (
     <nav
       className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.06] bg-background/70 backdrop-blur-xl backdrop-saturate-150 shadow-[0_1px_0_0_hsl(260_22%_100%/0.04)]"
@@ -204,46 +252,32 @@ export const Navigation = () => {
             <Cosmic3dShell className="cosmic-3d-shell--fit inline-flex shrink-0 items-center">
               <ChaosStarLogo3DLink variant="nav" />
             </Cosmic3dShell>
-            <div className="flex items-center gap-1 ml-2">
-              {/* Navigation buttons - only show when NOT logged in */}
-              {!isAuthenticated && (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                    onClick={() => navigate("/lore")}
-                  >
-                    <BookOpen className="h-4 w-4 opacity-80" />
-                    <span className="hidden sm:inline text-[13px] tracking-wide">Lore</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                    onClick={() => navigate("/docs")}
-                  >
-                    <HelpCircle className="h-4 w-4 opacity-80" />
-                    <span className="hidden sm:inline text-[13px] tracking-wide">How It Works</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                    onClick={() => navigate("/business")}
-                  >
-                    <Briefcase className="h-4 w-4 opacity-80" />
-                    <span className="hidden sm:inline text-[13px] tracking-wide">Business</span>
-                  </Button>
-                </>
-              )}
+            <div className="hidden md:flex items-center gap-1 ml-2">
+              {!isAuthenticated &&
+                publicNavLinks.slice(0, 3).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Button
+                      key={item.path}
+                      variant="ghost"
+                      size="sm"
+                      className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
+                      onClick={() => navigate(item.path)}
+                      aria-label={item.label}
+                    >
+                      <Icon className="h-4 w-4 opacity-80" aria-hidden />
+                      <span className="text-[13px] tracking-wide">{item.label}</span>
+                    </Button>
+                  );
+                })}
               <Button
                 variant="cosmic"
                 size="sm"
                 className="gap-2 rounded-full px-3.5 shadow-md shadow-primary/12 hover:shadow-primary/22 transition-shadow duration-300"
                 onClick={() => navigate("/ilo")}
+                aria-label="Initial Land Offering"
               >
-                <Rocket className="h-4 w-4 opacity-95" />
+                <Rocket className="h-4 w-4 opacity-95" aria-hidden />
                 <span className="font-semibold tracking-[0.12em] text-[12px] uppercase">ILO</span>
               </Button>
             </div>
@@ -349,46 +383,20 @@ export const Navigation = () => {
             {showDepositNav && (
               <Button
                 variant="deposit"
-                onClick={() => {
-                  if (onChainCrypto) {
-                    if (isConnected) {
-                      navigate("/how-it-works");
-                      return;
-                    }
-                    if (!isAuthenticated) {
-                      toast.info("Please login to continue");
-                      navigate("/register");
-                      return;
-                    }
-                    void handleConnectWallet();
-                    return;
-                  }
-                  if (isAuthenticated) {
-                    navigate("/how-it-works");
-                  } else {
-                    toast.info("Please login to continue");
-                    navigate("/register");
-                  }
-                }}
-                className="ml-2 sm:ml-4 gap-2 rounded-full px-5 h-10 text-[11px] sm:text-xs"
+                onClick={handlePrimaryCta}
+                className="ml-1 md:ml-4 gap-2 rounded-full px-3.5 md:px-5 h-10 text-[12px] md:text-xs shrink-0"
                 size="default"
-                aria-label={
-                  depositNavConnected
-                    ? "See how Wave 1 checkout works"
-                    : onChainCrypto
-                      ? "Connect wallet"
-                      : "Login to continue"
-                }
+                aria-label={primaryCtaAriaLabel}
               >
                 {depositNavConnected ? (
                   <>
-                    <Coins className="h-4 w-4 shrink-0 opacity-95 drop-shadow-[0_0_10px_hsl(152_55%_55%_/_0.4)]" />
-                    <span className="text-[10px] sm:text-xs">How it works</span>
+                    <Coins className="h-4 w-4 shrink-0 opacity-95 drop-shadow-[0_0_10px_hsl(152_55%_55%_/_0.4)]" aria-hidden />
+                    <span>{primaryCtaLabel}</span>
                   </>
                 ) : (
                   <>
-                    <Wallet className="h-4 w-4 shrink-0 opacity-95" />
-                    <span className="text-[10px] sm:text-xs">Connect wallet</span>
+                    <Wallet className="h-4 w-4 shrink-0 opacity-95" aria-hidden />
+                    <span>{primaryCtaLabel}</span>
                   </>
                 )}
               </Button>
@@ -555,15 +563,62 @@ export const Navigation = () => {
                   </Dialog>
                 </DropdownMenu>
               ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
-                  onClick={() => navigate("/login")}
-                >
-                  <LogIn className="h-4 w-4 opacity-80" />
-                  <span className="hidden sm:inline text-[13px] tracking-wide">Login</span>
-                </Button>
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="hidden md:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-white/[0.04] font-medium"
+                    onClick={() => navigate("/login")}
+                    aria-label="Login"
+                  >
+                    <LogIn className="h-4 w-4 opacity-80" aria-hidden />
+                    <span className="text-[13px] tracking-wide">Login</span>
+                  </Button>
+                  <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                    <SheetTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="md:hidden h-10 w-10 shrink-0 border-white/15"
+                        aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+                      >
+                        {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[min(100vw-2rem,20rem)]">
+                      <SheetHeader>
+                        <SheetTitle>Menu</SheetTitle>
+                      </SheetHeader>
+                      <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile navigation">
+                        {publicNavLinks.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <SheetClose asChild key={item.path}>
+                              <Button
+                                variant="ghost"
+                                className="w-full justify-start gap-3 min-h-11 text-[15px]"
+                                onClick={() => navigate(item.path)}
+                              >
+                                <Icon className="h-4 w-4 opacity-80" aria-hidden />
+                                {item.label}
+                              </Button>
+                            </SheetClose>
+                          );
+                        })}
+                        <SheetClose asChild>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start gap-3 min-h-11 text-[15px]"
+                            onClick={() => navigate("/login")}
+                          >
+                            <LogIn className="h-4 w-4 opacity-80" aria-hidden />
+                            Login
+                          </Button>
+                        </SheetClose>
+                      </nav>
+                    </SheetContent>
+                  </Sheet>
+                </>
               )}
             </div>
           </div>

@@ -38,7 +38,7 @@ const Footer = () => {
     },
     {
       name: "Reddit",
-      href: "https://reddit.com",
+      href: "https://www.reddit.com/r/ChaosStarUniverse",
       svg: (
         <svg className="w-4 h-4 overflow-visible" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden>
           <g transform="translate(12 12) scale(1.1) translate(-12 -12)">
@@ -52,7 +52,7 @@ const Footer = () => {
     },
     {
       name: "Instagram",
-      href: "https://instagram.com",
+      href: "https://instagram.com/@ChaosStarUniverse",
       svg: (
         <svg className="w-4 h-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden>
           <defs>
@@ -72,7 +72,7 @@ const Footer = () => {
     },
     {
       name: "TikTok",
-      href: "https://tiktok.com",
+      href: "https://tiktok.com/@ChaosStarUniverse",
       svg: (
         <svg className="w-4 h-4 overflow-visible" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden>
           {/* TikTok brand palette: #69C9D0 (Sea Serpent), #EE1D52 (red), #FFFFFF, #010101 */}
@@ -175,7 +175,7 @@ const Footer = () => {
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="group flex items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-300 hover:translate-x-1"
+                      className="group flex items-center gap-2.5 min-h-11 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-300 hover:translate-x-1 sm:min-h-0 sm:py-0"
                     >
                       <div className="w-7 h-7 rounded-lg bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:bg-primary/10 group-hover:border-primary/20 transition-all shrink-0">
                         <link.icon className="w-3.5 h-3.5 text-primary" />
@@ -202,7 +202,7 @@ const Footer = () => {
               <ul className="space-y-2">
                 {resources.map((resource) => {
                   const content = (
-                    <span className="group flex items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-300 hover:translate-x-1">
+                    <span className="group flex items-center gap-2.5 min-h-11 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-300 hover:translate-x-1 sm:min-h-0 sm:py-0">
                       <div className="w-7 h-7 rounded-lg bg-primary/5 border border-primary/10 flex items-center justify-center group-hover:bg-primary/10 group-hover:border-primary/20 transition-all shrink-0">
                         <resource.icon className="w-3.5 h-3.5 text-primary" />
                       </div>
@@ -240,7 +240,7 @@ const Footer = () => {
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="group flex items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-300 hover:translate-x-1"
+                      className="group flex items-center gap-2.5 min-h-11 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-all duration-300 hover:translate-x-1 sm:min-h-0 sm:py-0"
                     >
                       <div className="w-1.5 h-1.5 rounded-full bg-primary/30 group-hover:bg-primary group-hover:scale-150 transition-all shrink-0" />
                       <span className="flex-1 font-medium">{link.label}</span>
