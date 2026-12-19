@@ -4,14 +4,13 @@ export type FaqItem = { question: string; answer: string };
 
 export const PUBLIC_FAQ_ITEMS: FaqItem[] = [
   {
-    question: "What does Early Access reservation mean in the current phase?",
+    question: "What do I get in Wave 1?",
     answer:
-      "Chaos Star currently operates in a pre-blockchain Early Access phase. Reservations represent priority participation and placement rights for phased access, not a securities offering.",
+      "A digital collectible on Base: a Plot, Permit or Building collectible. Holding it lets you activate a matching item on Sarakt once the eligibility conditions are met. Collectibles give no right to any payout, payment or financial gain.",
   },
   {
-    question: "Is full blockchain settlement already live?",
-    answer:
-      "Not yet. Blockchain-integrated settlement and onchain collectible mechanics are planned for later release phases and may evolve with technical and compliance readiness.",
+    question: "Are collectibles on-chain?",
+    answer: "Yes. From Wave 1, collectibles are recorded on-chain on Base.",
   },
   {
     question: "Why are some routes inaccessible to me?",
@@ -19,14 +18,13 @@ export const PUBLIC_FAQ_ITEMS: FaqItem[] = [
       "Certain routes are protected by authentication, role requirements, or operational controls. Access restrictions are applied to protect account security, platform integrity, and compliance obligations.",
   },
   {
-    question: "How are deposit-related cases handled?",
+    question: "How are checkout-related cases handled?",
     answer:
-      "Deposit and bookkeeping cases are reviewed through the support channel and require complete context, including transaction identifiers, account details, and supporting evidence.",
+      "Checkout and account cases are reviewed through the support channel and require complete context, including transaction identifiers, account details, and supporting evidence.",
   },
   {
     question: "Will support ever ask for private keys or seed phrases?",
-    answer:
-      `No. ${OFFICIAL_COMPANY_NAME} support will never request private keys, seed phrases, or direct custody credentials.`,
+    answer: `No. ${OFFICIAL_COMPANY_NAME} support will never request private keys, seed phrases, or direct custody credentials.`,
   },
   {
     question: "Where can I review formal policies?",

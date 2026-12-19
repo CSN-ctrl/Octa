@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Zap, Sparkles } from 'lucide-react';
-import AnimatedCounter from '@/components/AnimatedCounter';
 import heroBackground from '@/assets/ChatGPT Image Apr 27, 2026, 08_49_47 AM.png';
 import { useILOStats } from '@/hooks/useILOStats';
 import { getDepositNetworkId } from '@/config/blockchain-profile';
@@ -15,7 +14,7 @@ const PioneersHeroSection = () => {
   const { stats } = useILOStats();
 
   const handleJoinClick = () => {
-    navigate('/deposit');
+    navigate('/how-it-works');
   };
   
   const totalSpots = stats.totalSpots;
@@ -103,7 +102,7 @@ const PioneersHeroSection = () => {
               Progress
             </span>
             <span className="text-white font-semibold tabular-nums text-right [text-shadow:0_1px_3px_rgba(0,0,0,0.85)]">
-              <AnimatedCounter target={spotsLeft} duration={2} /> spots remaining
+              {spotsLeft.toLocaleString()} spots remaining
             </span>
           </div>
           <div className="h-4 bg-muted/50 rounded-full overflow-hidden backdrop-blur-sm border border-white/5">

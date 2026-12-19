@@ -4,6 +4,7 @@
  */
 export const ORGANIZATION_SAME_AS: readonly string[] = [
   "https://x.com/OIG_CSN",
+  "https://www.reddit.com/r/ChaosStarUniverse",
   "https://github.com/CSN-ctrl/Octa",
   "https://instagram.com/ChaosStarUniverse",
   "https://tiktok.com/@ChaosStarUniverse",

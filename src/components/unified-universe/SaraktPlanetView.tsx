@@ -524,7 +524,7 @@ export function SaraktPlanetView({
                         <Button variant="outline" size="sm">
                           View Transactions
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => navigate("/financial-hub")}>
+                        <Button variant="outline" size="sm" onClick={() => navigate("/dashboard")}>
                           Financial Hub
                         </Button>
                       </div>

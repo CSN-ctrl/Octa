@@ -1,3 +1,4 @@
+import { HOMEPAGE_SEO } from "@/lib/genesis-product-copy";
 import { NODE_APPROVE_COPY } from "@/lib/node-approve-copy";
 
 export type RouteSeoConfig = {
@@ -8,9 +9,8 @@ export type RouteSeoConfig = {
 };
 
 export const DEFAULT_SEO_CONFIG: RouteSeoConfig = {
-  title: "Sarakt Genesis | Chaos Star Universe",
-  description:
-    "Explore Sarakt, the Genesis world of Chaos Star Universe, operated by Octa Investment Group. Wave 1 digital collectibles on Base (USDC) include holder benefits to activate matching plots, permits, and builds.",
+  title: HOMEPAGE_SEO.title,
+  description: HOMEPAGE_SEO.description,
   canonicalPath: "/",
   indexable: true,
 };

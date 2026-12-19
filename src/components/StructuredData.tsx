@@ -53,8 +53,8 @@ export function DefaultStructuredData() {
         type="Organization"
         id="structured-data-organization"
         data={{
-          name: OFFICIAL_COMPANY_NAME,
-          alternateName: "Chaos Star Universe",
+          name: "Chaos Star Universe",
+          alternateName: "Sarakt",
           url: origin,
           logo: `${origin}/chaos-star-logo.png`,
           description: `${OFFICIAL_COMPANY_NAME} operates Chaos Star Universe. Sarakt is its Genesis world with Wave 1 digital collectibles on Base and holder benefits to activate matching in-world plots, permits, and builds.`,
@@ -87,9 +87,8 @@ type RouteSchemaConfig = {
 const ROUTE_SCHEMA_CONFIG: RouteSchemaConfig[] = [
   {
     path: "/",
-    name: "Chaos Star Universe",
-    description:
-      "Explore Chaos Star Universe and enter Sarakt, its Genesis world for governance and economy participation.",
+    name: "Sarakt",
+    description: "Enter Sarakt, the Genesis world of Chaos Star Universe. Wave 1 Plot, Permit and Building collectibles on Base.",
     indexable: true,
   },
   {
@@ -106,11 +105,26 @@ const ROUTE_SCHEMA_CONFIG: RouteSchemaConfig[] = [
   },
   { path: "/ilo", name: "Sarakt Genesis Wave 1", description: "Sarakt Genesis Wave 1 participation on Base.", indexable: true },
   { path: "/nanofiber-research", name: "Nanofiber Research", description: "Nanofiber research pathways in Chaos Star Universe.", indexable: true },
+  { path: "/how-it-works", name: "How It Works", description: "How Wave 1 collectibles on Base activate in Sarakt.", indexable: true },
   { path: "/docs", name: "Documentation", description: "Chaos Star Universe and Sarakt Genesis guides.", indexable: true, schemaType: "Article" },
   {
     path: "/docs/getting-started",
     name: "Getting Started",
     description: "Start in Sarakt with step-by-step onboarding.",
+    indexable: true,
+    schemaType: "Article",
+  },
+  {
+    path: "/docs/features",
+    name: "Features",
+    description: "Explore core platform features across Chaos Star Universe and Sarakt Genesis systems.",
+    indexable: true,
+    schemaType: "Article",
+  },
+  {
+    path: "/docs/economy",
+    name: "Economy",
+    description: "Understand token flows, sinks, and interdependent economy systems in Sarakt Genesis.",
     indexable: true,
     schemaType: "Article",
   },
@@ -128,6 +142,9 @@ const ROUTE_SCHEMA_CONFIG: RouteSchemaConfig[] = [
   { path: "/privacy", name: "Privacy Policy", description: `Privacy controls for ${OFFICIAL_COMPANY_NAME}.`, indexable: true, schemaType: "WebPage" },
   { path: "/cookies", name: "Cookie Policy", description: "Cookies and local storage for service operations.", indexable: true, schemaType: "WebPage" },
   { path: "/compliance", name: "Compliance", description: "Operational safeguards and compliance commitments.", indexable: true, schemaType: "WebPage" },
+  { path: "/financial-hub", name: "Financial Hub", description: "Manage assets, portfolio tools, and transactions from the Chaos Star hub.", indexable: false },
+  { path: "/digital-id", name: "Digital ID", description: "Manage your account identity and verification controls.", indexable: false },
+  { path: "/quick-actions", name: "Quick Actions", description: "Use shortcut operations for frequent account actions.", indexable: false },
 ];
 
 function getRouteSchemaConfig(pathname: string): RouteSchemaConfig {

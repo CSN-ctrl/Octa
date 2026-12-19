@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import AnimatedCounter from '@/components/AnimatedCounter';
 import { useILOStats } from '@/hooks/useILOStats';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
@@ -30,7 +29,7 @@ const CTASection = () => {
 
   const handleStartClick = () => {
     if (isAuthenticated) {
-      navigate('/deposit');
+      navigate('/how-it-works');
     } else {
       toast.info("Please register to get started");
       navigate('/register');
@@ -62,7 +61,7 @@ const CTASection = () => {
           </h2>
 
           <p className="text-lg text-muted-foreground mb-10">
-            Join <span className="text-foreground font-semibold"><AnimatedCounter target={joined} duration={1.5} /></span> participants who have already secured early access to Sarakt, the Genesis world of Chaos Star Universe.
+            Join <span className="text-foreground font-semibold">{joined.toLocaleString()}</span> participants who have already secured early access to Sarakt, the Genesis world of Chaos Star Universe.
           </p>
 
           {/* Buttons */}
@@ -86,7 +85,7 @@ const CTASection = () => {
 
           {/* Remaining spots */}
           <p className="text-sm text-muted-foreground">
-            Only <span className="text-accent font-semibold"><AnimatedCounter target={spotsLeft} duration={1.5} /></span> spots remaining
+            Only <span className="text-accent font-semibold">{spotsLeft.toLocaleString()}</span> spots remaining
           </p>
         </motion.div>
       </div>

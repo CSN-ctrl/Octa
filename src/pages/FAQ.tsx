@@ -8,7 +8,7 @@ export default function FAQ() {
     <PageShell
       icon={HelpCircle}
       title="Frequently Asked Questions"
-      description="Formal guidance for Early Access operations, reservations, access controls, and policy references."
+      description="Guidance on Wave 1 collectibles on Base, access controls, and policy references."
       maxWidthClass="max-w-3xl"
     >
       <h2 className="sr-only">Platform guidance topics</h2>

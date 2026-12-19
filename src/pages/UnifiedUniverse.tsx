@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,9 @@ import { useWallet } from "@/contexts/WalletContext";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
-import { UniverseVisualization } from "@/components/UniverseVisualization";
+const UniverseVisualization = lazy(() =>
+  import("@/components/UniverseVisualization").then((m) => ({ default: m.UniverseVisualization }))
+);
 import { fetchPlots, type BackendPlot } from "@/lib/api";
 import * as supabaseService from "@/lib/supabase-service";
 import { useNavigate, useSearchParams, useParams } from "react-router-dom";
@@ -28,18 +30,26 @@ import {
   useUniverseRoutes,
 } from "@/hooks/useUniverseRoutes";
 import { SARAKT_STAR_SYSTEM_ID } from "@/config/world-ids";
-import { LazyImage } from "@/components/ui/LazyImage";
+import { IloParticipantSlotsCounter } from "@/components/IloParticipantSlotsCounter";
 import { getPlotPriceInXBGL } from "@/lib/exchange-rates";
 import { isOnChainCryptoMode } from "@/lib/chain-network";
 import { GAME_CURRENCY_SYMBOL } from "@/lib/game-currency";
 import { AppPageShell } from "@/components/layout/AppPageShell";
 import { UniverseGalaxySkeleton } from "@/components/unified-universe/UniverseLoadingSkeleton";
 import { cn } from "@/lib/utils";
+import { HOMEPAGE_SEO } from "@/lib/genesis-product-copy";
+import { Link } from "react-router-dom";
 
 // Real planet data is now fetched from blockchain contracts via useRealPlanetStats hook
 
 export default function UnifiedUniverse() {
+  const galaxyViewportRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  const focusGalaxyScene = useCallback(() => {
+    galaxyViewportRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    galaxyViewportRef.current?.focus({ preventScroll: true });
+  }, []);
   const { systemId, planetId, citySlug } = useParams<{
     systemId?: string;
     planetId?: string;
@@ -150,6 +160,29 @@ export default function UnifiedUniverse() {
     maxParticipants: number;
     plotsRemaining: number;
   } | null>(null);
+
+  const [deferHeavyViz, setDeferHeavyViz] = useState(false);
+
+  useEffect(() => {
+    const enable = () => setDeferHeavyViz(true);
+    if (typeof globalThis.requestIdleCallback === "function") {
+      const id = globalThis.requestIdleCallback(enable, { timeout: 2000 });
+      return () => globalThis.cancelIdleCallback(id);
+    }
+    const t = globalThis.setTimeout(enable, 150);
+    return () => globalThis.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = heroImage;
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, []);
 
   // Load plots from backend for connected wallet
   useEffect(() => {
@@ -1022,45 +1055,49 @@ export default function UnifiedUniverse() {
     <div className="min-h-screen pt-20 bg-gradient-to-b from-background via-background to-background/80">
       <div className="relative h-[500px] overflow-hidden">
         <div className="absolute inset-0">
-          <LazyImage src={heroImage} alt="Cosmic Space" className="w-full h-full object-cover opacity-60" loading="eager" />
+          <img
+            src={heroImage}
+            alt="Cosmic space nebula above the Chaos Star Universe"
+            className="h-full w-full object-cover opacity-60"
+            fetchPriority="high"
+            decoding="async"
+            width={1920}
+            height={500}
+          />
           <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/35 to-background/60"></div>
           <div className="absolute bottom-0 right-0 w-40 h-16 bg-gradient-to-l from-background via-background/85 to-transparent"></div>
         </div>
         <div className="relative container mx-auto px-4 h-full flex items-center justify-center text-center">
-          <div className="max-w-4xl">
-            <Badge className="mb-6 bg-gradient-cosmic text-white border-primary text-lg px-6 py-2">
-              <Sparkles className="w-5 h-5 mr-2" />
-              Genesis Phase Active
-            </Badge>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 bg-gradient-cosmic bg-clip-text text-transparent">Chaos Star Universe</h1>
-            <h2 className="text-xl sm:text-2xl font-semibold text-muted-foreground mb-6">Sarakt Genesis worlds and systems</h2>
-            <p className="text-2xl text-muted-foreground mb-8">
-              From ashes to empire: explore the story, seize the land, and command human and AI populations that define your era.
-            </p>
-            <div className="mt-6 flex items-center justify-center gap-4 flex-wrap">
+          <div className="max-w-3xl space-y-6">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight bg-gradient-cosmic bg-clip-text text-transparent">
+              {HOMEPAGE_SEO.h1}
+            </h1>
+            <p className="text-lg sm:text-xl text-muted-foreground">{HOMEPAGE_SEO.summary}</p>
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <Button
                 variant="cosmic"
-                onClick={() => navigate("/ilo")}
                 size="lg"
-                className="gap-2 rounded-full px-10 tracking-[0.08em] uppercase text-sm"
+                className="gap-2 rounded-full px-8"
+                asChild
               >
-                Get Started
-                <ArrowRight className="h-4 w-4 shrink-0 opacity-90" />
+                <Link to="/how-it-works">
+                  See how it works
+                  <ArrowRight className="h-4 w-4 shrink-0 opacity-90" />
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-2 rounded-full px-8 border-primary/40"
+                onClick={focusGalaxyScene}
+              >
+                Explore the universe
               </Button>
               <div className="glass border-2 border-accent/50 bg-accent/10 rounded-lg px-4 py-3 flex items-center gap-3 shadow-lg hover:shadow-glow-accent transition-all">
                 <div className="p-2 rounded-full bg-accent/20 border border-accent/30">
                   <Sparkles className="h-4 w-4 text-accent" />
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold bg-gradient-cosmic bg-clip-text text-transparent">
-                    {iloStatus ? (iloStatus.maxParticipants - iloStatus.currentParticipants).toLocaleString() : plotsRemaining.toLocaleString()}
-                  </span>
-                  <span className="text-sm text-muted-foreground">/</span>
-                  <span className="text-sm text-muted-foreground">{iloStatus ? iloStatus.maxParticipants.toLocaleString() : "10,000"}</span>
-                </div>
-                <div className="text-xs text-muted-foreground font-medium">
-                  participant slots
-                </div>
+                <IloParticipantSlotsCounter showLabel className="justify-start" />
               </div>
             </div>
           </div>
@@ -1073,20 +1110,26 @@ export default function UnifiedUniverse() {
             <div className="grid lg:grid-cols-3 gap-6 items-stretch">
               {/* Galaxy Visualization - Takes 2/3 width */}
               <div className="lg:col-span-2 flex min-h-0">
-                <Card className="glass flex h-[min(700px,65vh)] min-h-[360px] w-full flex-1 flex-col overflow-hidden border-2 border-primary/30 sm:min-h-[420px] lg:min-h-[480px]">
+                <Card
+                  ref={galaxyViewportRef}
+                  tabIndex={-1}
+                  className="glass flex h-[min(700px,65vh)] min-h-[360px] w-full flex-1 flex-col overflow-hidden border-2 border-primary/30 sm:min-h-[420px] lg:min-h-[480px] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
                   <CardContent className="relative h-full min-h-0 flex-1 p-0">
                     <div className="absolute inset-0 overflow-hidden bg-black/90">
-                      {loadingPlanets ? (
+                      {loadingPlanets || !deferHeavyViz ? (
                         <UniverseGalaxySkeleton />
                       ) : (
-                        <UniverseVisualization
-                          onSelectPlanet={(id) =>
-                            id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
-                          }
-                          onSelectCity={(id) =>
-                            id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
-                          }
-                        />
+                        <Suspense fallback={<UniverseGalaxySkeleton />}>
+                          <UniverseVisualization
+                            onSelectPlanet={(id) =>
+                              id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
+                            }
+                            onSelectCity={(id) =>
+                              id === "sarakt-prime" ? handleEnterOctaviaCapital() : handlePlanetSelect(id)
+                            }
+                          />
+                        </Suspense>
                       )}
                     </div>
 

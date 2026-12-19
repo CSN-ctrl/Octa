@@ -211,7 +211,7 @@ export default function Lore() {
                   reclaiming their world through the ChaosStar platform. This is their story 
                   of survival, resilience, and the reclamation of their cosmic destiny. Through 
                   blockchain technology and decentralized ownership, they are building a new 
-                  future—one where they control their own destiny, own their own land, and 
+                  future—one where they control their own destiny, build their own homes, and 
                   create prosperity for generations to come.
                 </p>
               </div>

@@ -9,7 +9,7 @@ export function LoadingSpinner({ size = "default" }: { size?: "sm" | "default" |
 
   return (
     <div
-      className="flex flex-col items-center justify-center gap-3 min-h-[min(50vh,280px)] py-16"
+      className="flex flex-col items-center justify-center gap-3 min-h-[calc(100vh-5rem)] py-16"
       role="status"
       aria-live="polite"
       aria-busy="true"

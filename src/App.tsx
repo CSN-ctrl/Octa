@@ -27,8 +27,10 @@ import {
 } from "@/lib/route-seo";
 import { Analytics } from "@vercel/analytics/react";
 
-// Lazy load all pages for code splitting
-const UnifiedUniverse = lazy(() => import("./pages/UnifiedUniverse"));
+// Homepage loads synchronously to avoid CLS from an empty <main> + footer (PERF-01).
+import UnifiedUniverse from "./pages/UnifiedUniverse";
+
+// Lazy load non-critical pages for code splitting
 const PlotPurchase = lazy(() => import("./pages/PlotPurchase"));
 const PlotSell = lazy(() => import("./pages/PlotSell"));
 const Login = lazy(() => import("./pages/Login"));
@@ -37,7 +39,6 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminAffiliates = lazy(() => import("./pages/AdminAffiliates"));
 const Business = lazy(() => import("./pages/Business"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const FinancialHub = lazy(() => import("./pages/FinancialHub"));
 const NanofiberResearch = lazy(() => import("./pages/NanofiberResearch"));
 const DigitalID = lazy(() => import("./pages/DigitalID"));
 const QuickActions = lazy(() => import("./pages/QuickActions"));
@@ -52,7 +53,6 @@ const AdminAuth = lazy(() => import("./pages/AdminAuth"));
 // Documentation pages
 const DocsOverview = lazy(() => import("./pages/docs/DocsOverview"));
 const DocsPaths = lazy(() => import("./pages/docs/DocsPaths"));
-const DocsIncome = lazy(() => import("./pages/docs/DocsIncome"));
 const DocsStructures = lazy(() => import("./pages/docs/DocsStructures"));
 const DocsJobs = lazy(() => import("./pages/docs/DocsJobs"));
 const DocsSovereignty = lazy(() => import("./pages/docs/DocsSovereignty"));
@@ -67,12 +67,8 @@ const TestTransactions = lazy(() => import("./pages/TestTransactions"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const OAuthConsent = lazy(() => import("./pages/OAuthConsent"));
 const OAuthTestClient = lazy(() => import("./pages/OAuthTestClient"));
-const Deposit = lazy(() => import("./pages/Deposit"));
 const Pioneers = lazy(() => import("./pages/Pioneers"));
-const Invest = lazy(() => import("./pages/Invest"));
-const ApplyExpert = lazy(() => import("./pages/ApplyExpert"));
 const Affiliate = lazy(() => import("./pages/Affiliate"));
-const LandTitleCertificate = lazy(() => import("./pages/LandTitleCertificate"));
 const Support = lazy(() => import("./pages/Support"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -82,6 +78,7 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const ApplyForPermit = lazy(() => import("./pages/ApplyForPermit"));
 const ExpatPath = lazy(() => import("./pages/ExpatPath"));
 const RunANodeApprove = lazy(() => import("./pages/RunANodeApprove"));
+const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 
 // Configure React Query with optimized defaults
 const queryClient = new QueryClient({
@@ -274,7 +271,7 @@ function AppContent() {
       <RouteMetadata />
       {/* Show navigation on all pages */}
       <Navigation />
-      <main id="main-content" className="flex-1 w-full" tabIndex={-1}>
+      <main id="main-content" className="flex-1 w-full min-h-[calc(100vh-5rem)]" tabIndex={-1}>
                   <Suspense fallback={<LoadingSpinner />}>
                     <Routes>
                       {/* Landing page - Unified Universe */}
@@ -330,17 +327,9 @@ function AppContent() {
                           <Pioneers />
                         </RouteErrorBoundary>
                       } />
-                      <Route path="/invest" element={
-                        <RouteErrorBoundary routeName="Invest">
-                          <Invest />
-                        </RouteErrorBoundary>
-                      } />
-                      <Route path="/apply-expert" element={
-                        <RouteErrorBoundary routeName="Apply Expert">
-                          <ApplyExpert />
-                        </RouteErrorBoundary>
-                      } />
-                      <Route path="/financial-hub" element={<FinancialHub />} />
+                      <Route path="/invest" element={<Navigate to="/how-it-works" replace />} />
+                      <Route path="/apply-expert" element={<Navigate to="/support" replace />} />
+                      <Route path="/financial-hub" element={<Navigate to="/how-it-works" replace />} />
                       {testRoutesEnabled ? (
                         <Route path="/nanofiber-research" element={<NanofiberResearch />} />
                       ) : (
@@ -354,7 +343,9 @@ function AppContent() {
                             <LandTest />
                           </RouteErrorBoundary>
                         } />
-                      ) : null}
+                      ) : (
+                        <Route path="/land-test" element={<Navigate to="/" replace />} />
+                      )}
                       <Route path="/purchase-confirmation" element={<PurchaseConfirmation />} />
                       <Route path="/lore" element={<Lore />} />
                       <Route path="/support" element={<Support />} />
@@ -363,21 +354,35 @@ function AppContent() {
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/cookies" element={<Cookies />} />
                       <Route path="/compliance" element={<Compliance />} />
-                      <Route path="/how-it-works" element={<Navigate to="/docs" replace />} />
+                      <Route
+                        path="/how-it-works"
+                        element={
+                          <RouteErrorBoundary routeName="How It Works">
+                            <HowItWorks />
+                          </RouteErrorBoundary>
+                        }
+                      />
                       <Route path="/email-verified" element={<EmailVerified />} />
                       <Route path="/reset-password" element={<ResetPassword />} />
-                      <Route path="/land-title" element={<LandTitleCertificate />} />
+                      <Route
+                        path="/land-title"
+                        element={
+                          <ProtectedRoute>
+                            <Navigate to="/dashboard" replace />
+                          </ProtectedRoute>
+                        }
+                      />
                       
                       {/* Documentation routes */}
                       <Route path="/docs" element={<DocsOverview />} />
                       <Route path="/docs/paths" element={<DocsPaths />} />
                       <Route path="/docs/paths/landowner" element={<DocsPaths />} />
                       <Route path="/docs/paths/worker" element={<DocsPaths />} />
-                      <Route path="/docs/income" element={<DocsIncome />} />
-                      <Route path="/docs/income/rental" element={<DocsIncome />} />
-                      <Route path="/docs/income/wages" element={<DocsIncome />} />
-                      <Route path="/docs/income/business" element={<DocsIncome />} />
-                      <Route path="/docs/income/supporting" element={<DocsIncome />} />
+                      <Route path="/docs/income" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/rental" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/wages" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/business" element={<Navigate to="/docs/jobs" replace />} />
+                      <Route path="/docs/income/supporting" element={<Navigate to="/docs/jobs" replace />} />
                       <Route path="/docs/structures" element={<DocsStructures />} />
                       <Route path="/docs/jobs" element={<DocsJobs />} />
                       <Route path="/docs/sovereignty" element={<DocsSovereignty />} />
@@ -390,8 +395,10 @@ function AppContent() {
                       <Route path="/docs/features" element={<DocsFeatures />} />
                       
                       {/* Test/Dev Routes */}
-                      {testRoutesEnabled && (
+                      {testRoutesEnabled ? (
                         <Route path="/test-transactions" element={<TestTransactions />} />
+                      ) : (
+                        <Route path="/test-transactions" element={<Navigate to="/" replace />} />
                       )}
                       <Route path="/auth/callback" element={<AuthCallback />} />
                       <Route path="/oauth/consent" element={<OAuthConsent />} />
@@ -403,8 +410,10 @@ function AppContent() {
                           </RouteErrorBoundary>
                         }
                       />
-                      {testRoutesEnabled && (
+                      {testRoutesEnabled ? (
                         <Route path="/oauth-test-client" element={<OAuthTestClient />} />
+                      ) : (
+                        <Route path="/oauth-test-client" element={<Navigate to="/" replace />} />
                       )}
                       <Route path="/plots" element={<Navigate to="/dashboard" replace />} />
                       
@@ -445,13 +454,10 @@ function AppContent() {
                         </RouteErrorBoundary>
                       </ProtectedRoute>
                     } />
-                    <Route path="/deposit" element={
-                      <ProtectedRoute>
-                        <RouteErrorBoundary routeName="Deposit">
-                          <Deposit />
-                        </RouteErrorBoundary>
-                      </ProtectedRoute>
-                    } />
+                    <Route
+                      path="/deposit"
+                      element={<Navigate to="/how-it-works" replace />}
+                    />
                     <Route path="/apply-permit" element={
                       <ProtectedRoute>
                         <RouteErrorBoundary routeName="Apply for permit">

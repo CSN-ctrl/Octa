@@ -128,13 +128,6 @@ export function DashboardMobileNav({
                   >
                     <span>Primary</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => closeAnd(() => onSectionChange("market-speculative"))}
-                    className={sectionButtonClass(activeSection === "market-speculative")}
-                  >
-                    <span>Speculative</span>
-                  </button>
                 </div>
                 <button
                   type="button"

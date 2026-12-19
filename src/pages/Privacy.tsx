@@ -1,29 +1,28 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Shield } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
-import { OFFICIAL_COMPANY_NAME } from "@/lib/company-branding";
 
 export default function Privacy() {
   const sections = [
     {
       title: "1. Scope",
-      body: `This Privacy Policy explains how ${OFFICIAL_COMPANY_NAME} (operator of Chaos Star Universe) collects, uses, stores, and protects personal and operational information.`,
+      body: "This Privacy Policy explains how we (Sarakt / Chaos Star Universe) collect, use, store, and protect personal and operational information.",
     },
     {
-      title: "2. Current Service Phase Processing",
-      body: "In the Early Access pre-blockchain phase, data processing supports account provisioning, reservation management, eligibility checks, security monitoring, and support operations.",
+      title: "2. What We Process and Why",
+      body: "We process data to run your account, checkout, eligibility checks for activation, security and support.",
     },
     {
       title: "3. Categories of Data Collected",
-      body: "Data categories may include account identifiers, wallet-linked metadata, session and device usage signals, reservation records, and support communications.",
+      body: "Data categories may include account identifiers, wallet-linked metadata, session and device usage signals, checkout records, and support communications.",
     },
     {
       title: "4. Purpose of Processing",
-      body: `${OFFICIAL_COMPANY_NAME} processes data to provide services, maintain account security, prevent abuse, fulfill legal and compliance obligations, and improve platform reliability.`,
+      body: "We process data to provide services, maintain account security, prevent abuse, fulfill legal and compliance obligations, and improve platform reliability.",
     },
     {
-      title: "5. Blockchain Transition Notice",
-      body: "As blockchain features are introduced in later phases, additional transaction metadata processing may apply. Policy updates will be published to reflect those changes.",
+      title: "5. Blockchain and On-Chain Records",
+      body: "Wave 1 collectible transactions are recorded on Base. Public chain data may be visible to anyone. We link wallet addresses to accounts where you connect a wallet.",
     },
     {
       title: "6. Data Sharing and Processors",
@@ -39,11 +38,15 @@ export default function Privacy() {
     },
     {
       title: "9. Security Commitments",
-      body: `${OFFICIAL_COMPANY_NAME} applies technical and organizational safeguards designed to reduce unauthorized access, misuse, or data loss risks.`,
+      body: "We apply technical and organizational safeguards designed to reduce unauthorized access, misuse, or data loss risks.",
     },
     {
       title: "10. Security Reminder",
-      body: `${OFFICIAL_COMPANY_NAME} support will never ask for private keys or seed phrases.`,
+      body: "Sarakt support will never ask for private keys or seed phrases.",
+    },
+    {
+      title: "11. Contact and Your Rights",
+      body: null as string | null,
     },
   ];
 
@@ -51,7 +54,7 @@ export default function Privacy() {
     <PageShell
       icon={Shield}
       title="Privacy Policy"
-      description="Formal privacy disclosures for Early Access operations and phased platform rollout."
+      description="Privacy disclosures for Wave 1 collectibles on Sarakt and Chaos Star Universe accounts."
     >
       <Card variant="elevated" className="border-primary/15">
         <CardHeader className="pb-2">
@@ -61,7 +64,29 @@ export default function Privacy() {
           {sections.map((section) => (
             <div key={section.title} className="space-y-2 border-b border-border/40 pb-5 last:border-0 last:pb-0">
               <p className="font-medium text-foreground text-sm">{section.title}</p>
-              <p>{section.body}</p>
+              {section.title === "11. Contact and Your Rights" ? (
+                <div className="space-y-3 text-sm">
+                  <p className="font-medium text-foreground">Contact and your rights</p>
+                  <p>
+                    For any question about your personal data, or to use your rights under the GDPR (access,
+                    correction, deletion, restriction, objection, data portability and withdrawal of consent),
+                    email <strong>support@sarakt.com</strong> with the subject &quot;Privacy request&quot;. We reply
+                    within one month. You may also complain to your local data protection authority; in Bulgaria
+                    this is the Commission for Personal Data Protection (
+                    <a
+                      href="https://www.cpdp.bg"
+                      className="text-primary underline underline-offset-4"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      cpdp.bg
+                    </a>
+                    ).
+                  </p>
+                </div>
+              ) : (
+                <p>{section.body}</p>
+              )}
             </div>
           ))}
         </CardContent>
