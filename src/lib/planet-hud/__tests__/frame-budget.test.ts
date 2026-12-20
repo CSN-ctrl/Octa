@@ -16,16 +16,27 @@ describe("graphics tier defaults", () => {
 describe("shouldTriggerAutoDowngrade", () => {
   const slow = {
     manualTierLocked: false,
+    userHasInteracted: true,
     mountElapsedMs: FRAME_BUDGET_WARMUP_MS + 100,
     avgFrameMs: FRAME_BUDGET_MAX_AVG_MS + 5,
     sampleCount: FRAME_BUDGET_MIN_SAMPLES,
   };
 
-  it("does not trigger during the 5s warm-up window", () => {
+  it("does not trigger during the 10s warm-up window", () => {
     expect(
       shouldTriggerAutoDowngrade({
         ...slow,
         mountElapsedMs: FRAME_BUDGET_WARMUP_MS - 1,
+      }),
+    ).toBe(false);
+  });
+
+  it("does not trigger on a fresh load before user interaction", () => {
+    expect(
+      shouldTriggerAutoDowngrade({
+        ...slow,
+        userHasInteracted: false,
+        mountElapsedMs: FRAME_BUDGET_WARMUP_MS + 5000,
       }),
     ).toBe(false);
   });
@@ -39,7 +50,7 @@ describe("shouldTriggerAutoDowngrade", () => {
     ).toBe(false);
   });
 
-  it("triggers after warm-up when average frame time exceeds budget", () => {
+  it("triggers after warm-up and interaction when average frame time exceeds budget", () => {
     expect(shouldTriggerAutoDowngrade(slow)).toBe(true);
   });
 

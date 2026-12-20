@@ -10,6 +10,7 @@ import {
 type FrameBudgetMonitorProps = {
   /** False when the user manually picked a tier (auto-downgrade disabled). */
   autoDowngradeEnabled: boolean;
+  userHasInteracted: boolean;
   onSuggestDowngrade: () => void;
 };
 
@@ -18,6 +19,7 @@ type FrameBudgetMonitorProps = {
  */
 export function FrameBudgetMonitor({
   autoDowngradeEnabled,
+  userHasInteracted,
   onSuggestDowngrade,
 }: FrameBudgetMonitorProps) {
   const samplesRef = useRef<{ t: number; dt: number }[]>([]);
@@ -39,6 +41,7 @@ export function FrameBudgetMonitor({
     if (
       shouldTriggerAutoDowngrade({
         manualTierLocked: false,
+        userHasInteracted,
         mountElapsedMs,
         avgFrameMs: avg,
         sampleCount: samples.length,

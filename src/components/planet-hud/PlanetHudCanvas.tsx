@@ -2,6 +2,7 @@ import { Suspense, useCallback, useMemo, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import type { WebGLRenderer } from "three";
 import { Loader2 } from "lucide-react";
+import { OVERVIEW_HERO_CAMERA } from "@/lib/planet-hud/camera-framing";
 import type { GraphicsTierSettings } from "@/lib/planet-hud/types";
 
 type PlanetHudCanvasProps = {
@@ -38,7 +39,12 @@ export function PlanetHudCanvas({ children, className, graphicsTier }: PlanetHud
         <Canvas
           dpr={dpr}
           shadows={graphicsTier.shadows}
-          camera={{ position: [0, 0.12, 3.35], fov: 45, near: 0.05, far: 80 }}
+          camera={{
+            position: OVERVIEW_HERO_CAMERA.toArray(),
+            fov: 45,
+            near: 0.05,
+            far: 80,
+          }}
           gl={{ antialias: graphicsTier.pixelRatioCap > 1, alpha: false, powerPreference: "high-performance" }}
           onCreated={onCreated}
         >

@@ -27,6 +27,7 @@ import {
   SaraktPrimePlanet,
 } from "@/components/planet-hud/SaraktPrimePlanet";
 import { StarfieldBackdrop } from "@/components/planet-hud/StarfieldBackdrop";
+import { overviewHeroFraming } from "@/lib/planet-hud/camera-framing";
 import { plotPositionVec } from "@/lib/planet-hud/plot-surface";
 import { usePlotZoomLod } from "@/lib/planet-hud/use-plot-zoom-lod";
 
@@ -46,10 +47,8 @@ type SaraktGlobeSceneProps = {
   graphicsTierId: GraphicsTierId;
   onAutoDowngrade: () => void;
   autoDowngradeEnabled: boolean;
+  userHasInteracted: boolean;
 };
-
-const OVERVIEW_CAMERA = new Vector3(0, 0.12, 3.35);
-const OVERVIEW_TARGET = new Vector3(0, -0.06, 0);
 
 function CameraRig({
   cameraMode,
@@ -62,14 +61,15 @@ function CameraRig({
   plots: SamplePlotRecord[];
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
 }) {
-  const { camera } = useThree();
+  const { camera, viewport } = useThree();
   const desiredCam = useRef(new Vector3());
   const desiredTarget = useRef(new Vector3());
 
   useEffect(() => {
     if (cameraMode === "overview") {
-      desiredCam.current.copy(OVERVIEW_CAMERA);
-      desiredTarget.current.copy(OVERVIEW_TARGET);
+      const hero = overviewHeroFraming(viewport.aspect);
+      desiredCam.current.copy(hero.camera);
+      desiredTarget.current.copy(hero.target);
       return;
     }
     const plot = plots.find((p) => p.id === focusPlotId);
@@ -85,7 +85,7 @@ function CameraRig({
       .add(tangent.multiplyScalar(0.05));
     desiredCam.current.copy(camPos);
     desiredTarget.current.copy(surf);
-  }, [cameraMode, focusPlotId, plots]);
+  }, [cameraMode, focusPlotId, plots, viewport.aspect]);
 
   useFrame(() => {
     const controls = controlsRef.current;
@@ -152,6 +152,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
     graphicsTierId,
     onAutoDowngrade,
     autoDowngradeEnabled,
+    userHasInteracted,
   } = props;
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -239,6 +240,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
       <FrameBudgetMonitor
         key={graphicsTierId}
         autoDowngradeEnabled={autoDowngradeEnabled}
+        userHasInteracted={userHasInteracted}
         onSuggestDowngrade={onAutoDowngrade}
       />
     </>

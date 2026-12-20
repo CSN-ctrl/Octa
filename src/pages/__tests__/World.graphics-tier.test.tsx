@@ -71,7 +71,7 @@ const mockManifest = {
   models: [{ id: "yurt", label: "Felt Yurt", file: "models/yurt.glb" }],
 } as PlanetHudManifest;
 
-let autoDowngradeEnabled = true;
+let sceneAutoDowngradeEnabled = true;
 
 vi.mock("@/components/planet-hud/PlanetHudCanvas", () => ({
   PlanetHudCanvas: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -80,12 +80,12 @@ vi.mock("@/components/planet-hud/PlanetHudCanvas", () => ({
 vi.mock("@/components/planet-hud/SaraktGlobeScene", () => ({
   SaraktGlobeScene: ({
     onAutoDowngrade,
-    autoDowngradeEnabled: enabled,
+    autoDowngradeEnabled,
   }: {
     onAutoDowngrade: () => void;
     autoDowngradeEnabled: boolean;
   }) => {
-    autoDowngradeEnabled = enabled;
+    sceneAutoDowngradeEnabled = autoDowngradeEnabled;
     return (
       <button type="button" data-testid="trigger-auto-downgrade" onClick={onAutoDowngrade}>
         Auto downgrade
@@ -117,6 +117,19 @@ describe("World graphics tier", () => {
     );
     render(<World />);
     expect(await screen.findByTestId("graphics-tier-badge")).toHaveTextContent("Medium");
+    expect(sceneAutoDowngradeEnabled).toBe(false);
+  });
+
+  it("does not arm auto-downgrade until the user interacts", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => ({}) as unknown as CanvasRenderingContext2D,
+    );
+    const user = userEvent.setup();
+    render(<World />);
+    await screen.findByTestId("graphics-tier-select");
+    expect(sceneAutoDowngradeEnabled).toBe(false);
+    await user.click(screen.getByTestId("trigger-auto-downgrade"));
+    expect(screen.getByTestId("graphics-tier-badge")).toHaveTextContent("Medium");
   });
 
   it("keeps user-selected tier when auto-downgrade is invoked after manual pick", async () => {
@@ -129,15 +142,16 @@ describe("World graphics tier", () => {
     await user.click(screen.getByTestId("graphics-tier-select"));
     await user.click(await screen.findByRole("option", { name: "High" }));
     expect(screen.getByTestId("graphics-tier-badge")).toHaveTextContent("High");
-    expect(autoDowngradeEnabled).toBe(false);
+    expect(sceneAutoDowngradeEnabled).toBe(false);
     await user.click(screen.getByTestId("trigger-auto-downgrade"));
     expect(screen.getByTestId("graphics-tier-badge")).toHaveTextContent("High");
   });
 
-  it("documents warm-up gate: auto-downgrade blocked under 5s", () => {
+  it("blocks auto-downgrade during 10s warm-up even after interaction", () => {
     expect(
       shouldTriggerAutoDowngrade({
         manualTierLocked: false,
+        userHasInteracted: true,
         mountElapsedMs: FRAME_BUDGET_WARMUP_MS - 100,
         avgFrameMs: 40,
         sampleCount: 20,

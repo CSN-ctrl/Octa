@@ -45,6 +45,7 @@ export default function World() {
   const [graphicsTierId, setGraphicsTierId] = useState<GraphicsTierId>(DEFAULT_GRAPHICS_TIER);
   const [autoTierNotice, setAutoTierNotice] = useState(false);
   const [manualTierLocked, setManualTierLocked] = useState(false);
+  const [userHasInteracted, setUserHasInteracted] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,6 +80,7 @@ export default function World() {
   );
 
   const handleSelectPlot = useCallback((plotId: string) => {
+    setUserHasInteracted(true);
     setSelectedPlotId(plotId);
     setFocusPlotId(plotId);
     setCameraMode("plot-focus");
@@ -96,18 +98,19 @@ export default function World() {
   }, []);
 
   const handleGraphicsTierChange = useCallback((tier: GraphicsTierId) => {
+    setUserHasInteracted(true);
     setManualTierLocked(true);
     setGraphicsTierId(tier);
     setAutoTierNotice(false);
   }, []);
 
   const handleAutoDowngrade = useCallback(() => {
-    if (manualTierLocked) return;
+    if (manualTierLocked || !userHasInteracted) return;
     const next = downgradeTier(graphicsTierId);
     if (!next) return;
     setGraphicsTierId(next);
     setAutoTierNotice(true);
-  }, [graphicsTierId, manualTierLocked]);
+  }, [graphicsTierId, manualTierLocked, userHasInteracted]);
 
   const ready = manifest && plots.length > 0 && graphicsTier;
 
@@ -130,12 +133,16 @@ export default function World() {
               onSelectPlot={handleSelectPlot}
               cameraMode={cameraMode}
               focusPlotId={focusPlotId}
-              onUserInteract={() => setUserPausedSpin(true)}
+              onUserInteract={() => {
+                setUserHasInteracted(true);
+                setUserPausedSpin(true);
+              }}
               idleSpinEnabled={idleSpinEnabled}
               graphicsTier={graphicsTier}
               graphicsTierId={graphicsTierId}
               onAutoDowngrade={handleAutoDowngrade}
-              autoDowngradeEnabled={!manualTierLocked}
+              autoDowngradeEnabled={!manualTierLocked && userHasInteracted}
+              userHasInteracted={userHasInteracted}
             />
           </PlanetHudCanvas>
         ) : null}
