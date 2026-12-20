@@ -241,6 +241,19 @@ async function main() {
     if (!indexHtml.includes('<div id="root">') || indexHtml.length < 500) {
       throw new Error("Prerendered index.html looks too small or missing #root markup");
     }
+
+    const worldHtmlPath = path.join(distDir, "world/index.html");
+    try {
+      const worldHtml = await readFile(worldHtmlPath, "utf8");
+      if (!worldHtml.includes(canonicalOrigin) || worldHtml.length < 500) {
+        throw new Error("Prerendered world/index.html looks invalid");
+      }
+    } catch (err) {
+      if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
+        throw new Error("Missing dist/world/index.html after prerender");
+      }
+      throw err;
+    }
   } finally {
     if (browser) await browser.close();
     preview.kill("SIGTERM");
