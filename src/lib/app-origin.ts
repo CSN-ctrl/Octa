@@ -3,6 +3,11 @@ const PROD_ORIGIN = "https://www.sarakt.com";
 export function getAppOrigin(): string {
   if (typeof window === "undefined") return PROD_ORIGIN;
 
+  const w = window as Window & { __OCTA_PRERENDER__?: boolean };
+  if (w.__OCTA_PRERENDER__) {
+    return PROD_ORIGIN;
+  }
+
   const { hostname, origin } = window.location;
 
   // Keep localhost/dev environments working without forcing production URL.

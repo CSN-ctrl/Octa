@@ -3,18 +3,41 @@
  * Must run after `vite build`; uses `vite preview` locally (no live Supabase required).
  */
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
+import { handlePrerenderRequest } from "./prerender-request-policy.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../..");
 const distDir = path.join(repoRoot, "dist");
-const previewPort = 4173;
-const previewOrigin = `http://127.0.0.1:${previewPort}`;
+const previewHost = "127.0.0.1";
 const canonicalOrigin = "https://www.sarakt.com";
+
+async function reserveLocalPort() {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, previewHost, () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      server.close((closeError) => {
+        if (closeError) reject(closeError);
+        else resolve(port);
+      });
+    });
+  });
+}
+
+const previewPort = await reserveLocalPort();
+const previewOrigin = `http://${previewHost}:${previewPort}`;
+const previewNet = { host: previewHost, port: previewPort };
+
+const NAV_TIMEOUT_MS = 30_000;
+const SEO_READY_TIMEOUT_MS = 15_000;
 
 function normalizePrerenderedHtml(html) {
   return html.split(previewOrigin).join(canonicalOrigin);
@@ -38,6 +61,15 @@ function routeToDistRelative(route) {
     return "index.html";
   }
   return `${route.replace(/^\//, "")}/index.html`;
+}
+
+function canonicalUrlForRoute(route) {
+  return route === "/" ? `${canonicalOrigin}/` : `${canonicalOrigin}${route}`;
+}
+
+/** WebPage JSON-LD uses origin + path (homepage omits trailing slash). */
+function webpageJsonLdUrlForRoute(route) {
+  return route === "/" ? canonicalOrigin : `${canonicalOrigin}${route}`;
 }
 
 async function waitForPreviewReady(proc, timeoutMs = 120_000) {
@@ -64,10 +96,82 @@ async function writeHtmlForRoute(route, html) {
   await writeFile(outPath, normalizePrerenderedHtml(html), "utf8");
 }
 
+async function settlePaint(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+}
+
+/**
+ * @param {import("puppeteer-core").Page} page
+ * @param {string} expectedPageUrl
+ */
+async function waitForRouteSeoReady(page, route, expectedCanonicalUrl, expectedWebPageJsonUrl) {
+  const normalizedRoute = route === "/" ? "/" : route.replace(/\/$/, "");
+
+  await page.waitForFunction(
+    (expectedPath) => {
+      const path = window.location.pathname.replace(/\/$/, "") || "/";
+      return path === expectedPath;
+    },
+    { timeout: SEO_READY_TIMEOUT_MS },
+    normalizedRoute,
+  );
+
+  await page.waitForSelector("#main-content h1", { timeout: SEO_READY_TIMEOUT_MS });
+
+  await page.waitForFunction(
+    (canonicalUrl, webpageUrl) => {
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical?.getAttribute("href") !== canonicalUrl) return false;
+      if (!document.title?.trim()) return false;
+      const desc = document.querySelector('meta[name="description"]')?.getAttribute("content");
+      if (!desc?.trim()) return false;
+
+      const webpage = document.querySelector('script[data-seo-jsonld="webpage"]');
+      if (!webpage?.textContent) {
+        // e.g. /world: route meta is set but WebPage JSON-LD is omitted (non-indexable schema config).
+        return true;
+      }
+      try {
+        return JSON.parse(webpage.textContent).url === webpageUrl;
+      } catch {
+        return false;
+      }
+    },
+    { timeout: SEO_READY_TIMEOUT_MS },
+    expectedCanonicalUrl,
+    expectedWebPageJsonUrl,
+  );
+
+  await settlePaint(page);
+}
+
+/**
+ * @param {import("puppeteer-core").Page} page
+ * @param {string} targetUrl
+ * @param {string} expectedPageUrl
+ */
+async function prerenderUrl(page, targetUrl, route) {
+  await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: NAV_TIMEOUT_MS });
+  await waitForRouteSeoReady(
+    page,
+    route,
+    canonicalUrlForRoute(route),
+    webpageJsonLdUrlForRoute(route),
+  );
+  return page.content();
+}
+
 async function main() {
+  const prerenderStarted = Date.now();
+
   const preview = spawn(
     "npx",
-    ["vite", "preview", "--host", "127.0.0.1", "--port", String(previewPort), "--strictPort"],
+    ["vite", "preview", "--host", previewHost, "--port", String(previewPort), "--strictPort"],
     {
       cwd: repoRoot,
       stdio: ["ignore", "pipe", "pipe"],
@@ -83,7 +187,15 @@ async function main() {
     await waitForPreviewReady(preview);
 
     browser = await puppeteer.launch({
-      args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+      args: [
+        ...chromium.args,
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-background-networking",
+        "--disable-sync",
+        "--disable-translate",
+      ],
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
       headless: chromium.headless,
@@ -91,59 +203,42 @@ async function main() {
 
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
-    page.setDefaultNavigationTimeout(90_000);
-    page.setDefaultTimeout(45_000);
+    page.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
+    page.setDefaultTimeout(SEO_READY_TIMEOUT_MS);
 
-    await page.setRequestInterception(true);
-    page.on("request", (req) => {
-      const url = req.url();
-      if (url.includes("supabase.co") && req.resourceType() !== "document") {
-        void req.respond({
-          status: 200,
-          contentType: "application/json",
-          body: req.resourceType() === "fetch" ? "{}" : "[]",
-        });
-        return;
-      }
-      void req.continue();
+    await page.evaluateOnNewDocument(() => {
+      window.__OCTA_PRERENDER__ = true;
     });
 
+    await page.setRequestInterception(true);
+    page.on("request", (req) => handlePrerenderRequest(req, previewNet));
+
     for (const route of PUBLIC_PRERENDER_ROUTES) {
+      const routeStarted = Date.now();
       const target = `${previewOrigin}${route === "/" ? "/" : route}`;
-      process.stdout.write(`[prerender] ${route}\n`);
-      await page.goto(target, { waitUntil: "networkidle2" });
-      await page.waitForSelector("#main-content", { timeout: 60_000 }).catch(() => undefined);
-      await page.waitForSelector("#main-content h1", { timeout: 30_000 }).catch(() => undefined);
-      const expectedPageUrl =
-        route === "/" ? `${canonicalOrigin}` : `${canonicalOrigin}${route}`;
-      await page
-        .waitForFunction(
-          (url) => {
-            const el = document.querySelector('script[data-seo-jsonld="webpage"]');
-            if (!el?.textContent) return false;
-            try {
-              const json = JSON.parse(el.textContent);
-              return json.url === url;
-            } catch {
-              return false;
-            }
-          },
-          { timeout: 45_000 },
-          expectedPageUrl,
-        )
-        .catch(() => undefined);
-      const html = await page.content();
+      process.stdout.write(`[prerender] ${route} …\n`);
+      const html = await prerenderUrl(page, target, route);
       await writeHtmlForRoute(route, html);
+      const elapsedSec = ((Date.now() - routeStarted) / 1000).toFixed(2);
+      process.stdout.write(`[prerender] ${route} done in ${elapsedSec}s\n`);
     }
 
-    process.stdout.write(`[prerender] 404 shell ${NOT_FOUND_PROBE}\n`);
-    await page.goto(`${previewOrigin}${NOT_FOUND_PROBE}`, { waitUntil: "networkidle2" });
-    await page.waitForSelector("#main-content h1", { timeout: 30_000 });
+    const notFoundStarted = Date.now();
+    process.stdout.write(`[prerender] 404 shell ${NOT_FOUND_PROBE} …\n`);
+    await page.goto(`${previewOrigin}${NOT_FOUND_PROBE}`, {
+      waitUntil: "domcontentloaded",
+      timeout: NAV_TIMEOUT_MS,
+    });
+    await page.waitForSelector("#main-content h1", { timeout: SEO_READY_TIMEOUT_MS });
+    await settlePaint(page);
     const notFoundHtml = await page.content();
     await writeFile(path.join(distDir, "404.html"), normalizePrerenderedHtml(notFoundHtml), "utf8");
+    process.stdout.write(
+      `[prerender] 404 shell done in ${((Date.now() - notFoundStarted) / 1000).toFixed(2)}s\n`,
+    );
 
     const indexHtml = await readFile(path.join(distDir, "index.html"), "utf8");
-    if (!indexHtml.includes("<div id=\"root\">") || indexHtml.length < 500) {
+    if (!indexHtml.includes('<div id="root">') || indexHtml.length < 500) {
       throw new Error("Prerendered index.html looks too small or missing #root markup");
     }
   } finally {
@@ -151,7 +246,8 @@ async function main() {
     preview.kill("SIGTERM");
   }
 
-  process.stdout.write("[prerender] done\n");
+  const totalSec = ((Date.now() - prerenderStarted) / 1000).toFixed(2);
+  process.stdout.write(`[prerender] all routes done in ${totalSec}s\n`);
 }
 
 await main();

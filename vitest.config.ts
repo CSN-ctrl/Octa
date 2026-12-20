@@ -9,7 +9,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: true,
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'api/_lib/**/*.{test,spec}.ts'],
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'api/_lib/**/*.{test,spec}.ts',
+      'scripts/governance/**/*.test.mjs',
+    ],
     exclude: [
       '**/node_modules/**',
       '**/dist/**',
