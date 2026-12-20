@@ -1,29 +1,11 @@
 import type { HeightmapSampler } from "@/lib/planet-hud/heightmap-sampler";
 import type {
   PermitTierId,
+  PlanetHudManifest,
   PlotActivationStatus,
   SamplePlotRecord,
   Wave1ModelId,
 } from "@/lib/planet-hud/types";
-
-const REGION_NAMES = [
-  "Northern Alpine Reach",
-  "Violet Steppe",
-  "Chaos Coast Shelf",
-  "Deep Indigo Basin",
-  "Lilac Ridgeline",
-  "Starlit Moor",
-  "Obsidian Foothills",
-  "Crystal Barrens",
-  "Ember Prairie",
-  "Twilight Pass",
-  "Sapphire Expanse",
-  "Mirage Flats",
-  "Aurora Spur",
-  "Granite Crown",
-  "Silverwind Vale",
-  "Moonlit Narrows",
-] as const;
 
 const BUILDING_ROTATION: Wave1ModelId[] = [
   "yurt",
@@ -35,6 +17,42 @@ const BUILDING_ROTATION: Wave1ModelId[] = [
   "palisade",
   "waystation",
 ];
+
+/**
+ * Build preview plot records from manifest v1.2.0 `samplePlots` (authoritative lat/lon/name).
+ */
+export function samplePlotsFromManifest(manifest: PlanetHudManifest): SamplePlotRecord[] {
+  const tierCycle: PermitTierId[] = ["freedman", "artisan", "bagatur"];
+  const statusCycle: PlotActivationStatus[] = [
+    "held-activated",
+    "held-unactivated",
+    "available",
+  ];
+
+  const plots = manifest.samplePlots.map((p, idx) => {
+    if (!p.isLand) {
+      throw new Error(`Manifest sample plot ${p.id} is not on land`);
+    }
+    const buildingId =
+      idx % 3 === 2 ? null : BUILDING_ROTATION[idx % BUILDING_ROTATION.length];
+
+    return {
+      id: p.id,
+      regionName: p.name,
+      latDeg: p.lat,
+      lonDeg: p.lon,
+      status: statusCycle[idx % statusCycle.length],
+      permitTier: tierCycle[idx % tierCycle.length],
+      buildingId,
+    };
+  });
+
+  if (plots.length < 12) {
+    throw new Error(`Expected at least 12 manifest sample plots, got ${plots.length}`);
+  }
+
+  return plots;
+}
 
 function mulberry32(seed: number) {
   let t = seed >>> 0;
@@ -67,9 +85,7 @@ export type GenerateSamplePlotsOptions = {
   maxSlope?: number;
 };
 
-/**
- * Place 12–16 preview plots on land using the same CPU heightmap sampler as the globe mesh.
- */
+/** Procedural land plot placement (tests / legacy); production uses `samplePlotsFromManifest`. */
 export function generateSamplePlots(
   sampler: HeightmapSampler,
   options: GenerateSamplePlotsOptions = {},
@@ -113,7 +129,7 @@ export function generateSamplePlots(
 
     plots.push({
       id: `SP-${String(idx + 1).padStart(3, "0")}`,
-      regionName: REGION_NAMES[idx % REGION_NAMES.length],
+      regionName: `Preview Region ${idx + 1}`,
       latDeg,
       lonDeg,
       status: statusCycle[idx % statusCycle.length],

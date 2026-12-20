@@ -2,11 +2,15 @@
  * Shared equirectangular mapping and displacement math for CPU sampling and GPU mesh displacement.
  */
 
-export type HeightParams = {
+export type DisplacementParams = {
   seaLevel: number;
   planetRadius: number;
   displacementScale: number;
+  displacementBias: number;
 };
+
+/** @deprecated use DisplacementParams */
+export type HeightParams = DisplacementParams;
 
 /** Equirectangular (lat °N, lon °E) → normalized UV in [0, 1]. */
 export function latLonToUv(latDeg: number, lonDeg: number): { u: number; v: number } {
@@ -22,18 +26,19 @@ export function uvToLatLon(u: number, v: number): { latDeg: number; lonDeg: numb
   return { latDeg, lonDeg };
 }
 
-export function elevationToDisplacement(
-  elevationNormalized: number,
-  params: Pick<HeightParams, "seaLevel" | "displacementScale">,
+/** Matches Three.js `MeshStandardMaterial` displacement: scale * sample + bias. */
+export function displacementFromHeightSample(
+  heightSampleNormalized: number,
+  params: Pick<DisplacementParams, "displacementScale" | "displacementBias">,
 ): number {
-  return params.displacementScale * (elevationNormalized - params.seaLevel);
+  return params.displacementScale * heightSampleNormalized + params.displacementBias;
 }
 
-export function radialDistanceForElevation(
-  elevationNormalized: number,
-  params: HeightParams,
+export function radialDistanceForHeightSample(
+  heightSampleNormalized: number,
+  params: DisplacementParams,
 ): number {
-  return params.planetRadius + elevationToDisplacement(elevationNormalized, params);
+  return params.planetRadius + displacementFromHeightSample(heightSampleNormalized, params);
 }
 
 /** Unit sphere normal from geographic coordinates (Y = north pole). */

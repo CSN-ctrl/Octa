@@ -34,7 +34,7 @@ const plots: SamplePlotRecord[] = [
 ];
 
 const manifest = {
-  version: "1.1.0",
+  version: "1.2.0",
   models: [
     { id: "yurt", label: "Felt Yurt", file: "models/yurt.glb" },
     { id: "corral", label: "Horse Corral", file: "models/corral.glb" },

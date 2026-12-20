@@ -5,10 +5,13 @@ import {
   SaraktGlobeScene,
   type CameraMode,
 } from "@/components/planet-hud/SaraktGlobeScene";
-import { fetchPlanetHudManifest } from "@/lib/planet-hud/manifest";
+import {
+  displacementParamsFromManifest,
+  fetchPlanetHudManifest,
+} from "@/lib/planet-hud/manifest";
 import { loadHeightmapSamplerFromUrl } from "@/lib/planet-hud/heightmap-sampler";
 import { initialBuildingStateFromPlots, setPlotBuilding } from "@/lib/planet-hud/plot-state";
-import { generateSamplePlots } from "@/lib/planet-hud/sample-plots";
+import { samplePlotsFromManifest } from "@/lib/planet-hud/sample-plots";
 import type {
   PlanetHudManifest,
   PlotBuildingsState,
@@ -47,8 +50,9 @@ export default function World() {
       try {
         const m = await fetchPlanetHudManifest();
         const heightUrl = manifestTextureUrl(m, "heightmap");
-        const s = await loadHeightmapSamplerFromUrl(heightUrl, m.heightParams);
-        const samplePlots = generateSamplePlots(s);
+        const displacement = displacementParamsFromManifest(m);
+        const s = await loadHeightmapSamplerFromUrl(heightUrl, displacement);
+        const samplePlots = samplePlotsFromManifest(m);
         if (cancelled) return;
         setManifest(m);
         setSampler(s);

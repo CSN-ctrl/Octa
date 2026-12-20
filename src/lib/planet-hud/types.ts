@@ -1,5 +1,12 @@
 export const PLANET_HUD_ASSET_BASE = "/planet-hud";
 
+export type PlanetHudMapKey =
+  | "albedo"
+  | "heightmap"
+  | "roughness"
+  | "normal"
+  | "nightlights";
+
 export type PlanetHudManifest = {
   version: string;
   projection: string;
@@ -8,9 +15,18 @@ export type PlanetHudManifest = {
     planetRadius: number;
     displacementScale: number;
   };
+  pbr: {
+    displacementScale: number;
+    displacementBias: number;
+    normalScale: [number, number];
+    metalness: number;
+    emissiveColor: string;
+    emissiveIntensity: number;
+  };
   atmosphere: {
     rimColorPrimary: string;
     rimColorSecondary: string;
+    opacity: number;
     fresnelPower: number;
     intensity: number;
     haloScale: number;
@@ -22,12 +38,20 @@ export type PlanetHudManifest = {
     ambientColor: string;
     ambientIntensity: number;
   };
-  maps: {
-    heightmap: { file: string; width: number; height: number };
-    albedo: { file: string };
-    nightlights: { file: string };
-  };
+  maps: Record<PlanetHudMapKey, { file: string; width?: number; height?: number }>;
+  samplePlots: ManifestSamplePlot[];
   models: PlanetHudModelDef[];
+};
+
+export type ManifestSamplePlot = {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  u: number;
+  v: number;
+  biome: string;
+  isLand: boolean;
 };
 
 export type Wave1ModelId =
@@ -61,3 +85,10 @@ export type SamplePlotRecord = {
 };
 
 export type PlotBuildingsState = Record<string, Wave1ModelId | null>;
+
+export type DisplacementParams = {
+  planetRadius: number;
+  displacementScale: number;
+  displacementBias: number;
+  seaLevel: number;
+};

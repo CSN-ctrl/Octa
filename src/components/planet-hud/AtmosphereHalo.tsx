@@ -19,12 +19,13 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uSecondary;
   uniform float uFresnelPower;
   uniform float uIntensity;
+  uniform float uOpacity;
   void main() {
     float ndv = max(dot(normalize(vNormal), normalize(vView)), 0.0);
     float rim = pow(1.0 - ndv, uFresnelPower);
     float softOuter = smoothstep(1.0, 0.0, rim);
     vec3 color = mix(uPrimary, uSecondary, softOuter);
-    float alpha = rim * uIntensity * smoothstep(0.0, 0.35, rim);
+    float alpha = rim * uIntensity * uOpacity * smoothstep(0.0, 0.35, rim);
     gl_FragColor = vec4(color, alpha);
   }
 `;
@@ -33,6 +34,7 @@ type AtmosphereHaloProps = {
   haloScale: number;
   rimColorPrimary: string;
   rimColorSecondary: string;
+  opacity: number;
   fresnelPower: number;
   intensity: number;
 };
@@ -41,6 +43,7 @@ export function AtmosphereHalo({
   haloScale,
   rimColorPrimary,
   rimColorSecondary,
+  opacity,
   fresnelPower,
   intensity,
 }: AtmosphereHaloProps) {
@@ -52,6 +55,7 @@ export function AtmosphereHalo({
           uSecondary: { value: new Color(rimColorSecondary) },
           uFresnelPower: { value: fresnelPower },
           uIntensity: { value: intensity },
+          uOpacity: { value: opacity },
         },
         vertexShader,
         fragmentShader,
@@ -60,7 +64,7 @@ export function AtmosphereHalo({
         blending: AdditiveBlending,
         side: BackSide,
       }),
-    [rimColorPrimary, rimColorSecondary, fresnelPower, intensity],
+    [rimColorPrimary, rimColorSecondary, opacity, fresnelPower, intensity],
   );
 
   const scaledHalo = haloScale * 1.012;

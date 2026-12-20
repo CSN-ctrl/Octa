@@ -1,17 +1,17 @@
 import {
-  elevationToDisplacement,
+  displacementFromHeightSample,
   latLonToUv,
   normalFromLatLon,
   positionOnSphere,
-  radialDistanceForElevation,
-  type HeightParams,
+  radialDistanceForHeightSample,
+  type DisplacementParams,
 } from "@/lib/planet-hud/geodesy";
 
 export type HeightmapSampler = {
   width: number;
   height: number;
   seaLevel: number;
-  params: HeightParams;
+  params: DisplacementParams;
   elevationAtUv: (u: number, v: number) => number;
   elevationAtLatLon: (latDeg: number, lonDeg: number) => number;
   isLandAtLatLon: (latDeg: number, lonDeg: number, margin?: number) => boolean;
@@ -55,7 +55,7 @@ export function createHeightmapSamplerFromRgba(
   data: Uint8ClampedArray,
   width: number,
   height: number,
-  params: HeightParams,
+  params: DisplacementParams,
 ): HeightmapSampler {
   const seaLevel = params.seaLevel;
 
@@ -72,7 +72,7 @@ export function createHeightmapSamplerFromRgba(
 
   const surfaceAtLatLon = (latDeg: number, lonDeg: number) => {
     const elev = elevationAtLatLon(latDeg, lonDeg);
-    const r = radialDistanceForElevation(elev, params);
+    const r = radialDistanceForHeightSample(elev, params);
     const normal = normalFromLatLon(latDeg, lonDeg);
     const position = positionOnSphere(latDeg, lonDeg, r);
     return { position, normal };
@@ -109,14 +109,14 @@ export function createHeightmapSamplerFromRgba(
 /** Decode heightmap PNG into a CPU sampler (RGBA ImageData; L channel in R). */
 export function createHeightmapSamplerFromImageData(
   imageData: ImageData,
-  params: HeightParams,
+  params: DisplacementParams,
 ): HeightmapSampler {
   return createHeightmapSamplerFromRgba(imageData.data, imageData.width, imageData.height, params);
 }
 
 export async function loadHeightmapSamplerFromUrl(
   url: string,
-  params: HeightParams,
+  params: DisplacementParams,
 ): Promise<HeightmapSampler> {
   const img = new Image();
   img.crossOrigin = "anonymous";
@@ -153,8 +153,8 @@ export function displaceUnitSphereVertex(
   const latDeg = (Math.asin(Math.max(-1, Math.min(1, ny))) * 180) / Math.PI;
   const lonDeg = (Math.atan2(nx, nz) * 180) / Math.PI;
   const elev = sampler.elevationAtLatLon(latDeg, lonDeg);
-  const r = radialDistanceForElevation(elev, sampler.params);
+  const r = radialDistanceForHeightSample(elev, sampler.params);
   return [nx * r, ny * r, nz * r];
 }
 
-export { elevationToDisplacement };
+export { displacementFromHeightSample };

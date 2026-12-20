@@ -13,6 +13,8 @@ const repoRoot = path.resolve(__dirname, "../..");
 const previewPort = 4174;
 const origin = `http://127.0.0.1:${previewPort}`;
 const indexHtmlPath = path.join(repoRoot, "dist", "index.html");
+const manifestPath = path.join(repoRoot, "public", "planet-hud", "manifest.json");
+const PLANET_HUD_BASE = "/planet-hud";
 
 async function waitForPreview(proc) {
   const start = Date.now();
@@ -58,6 +60,27 @@ async function readHudPlotId(page) {
   return page.$eval("[data-testid=hud-plot-id]", (el) => el.textContent?.trim() ?? "");
 }
 
+async function assertPlanetHudV120Assets(origin) {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  if (manifest.version !== "1.2.0") {
+    throw new Error(`Expected manifest v1.2.0, got ${manifest.version}`);
+  }
+  const required = [
+    "sarakt-albedo-2048x1024.webp",
+    "sarakt-heightmap-2048x1024.png",
+    "sarakt-roughness-2048x1024.webp",
+    "sarakt-normal-2048x1024.webp",
+    "sarakt-nightlights-2048x1024.webp",
+  ];
+  for (const file of required) {
+    const res = await fetch(`${origin}${PLANET_HUD_BASE}/${file}`);
+    if (res.status !== 200) {
+      throw new Error(`Expected HTTP 200 for ${file}, got ${res.status}`);
+    }
+  }
+  console.log("verify-planet-hud-world: manifest v1.2.0 + 5× 2048×1024 maps OK");
+}
+
 async function main() {
   assertHomepageDoesNotPreloadThree();
 
@@ -72,6 +95,7 @@ async function main() {
 
   try {
     await waitForPreview(preview);
+    await assertPlanetHudV120Assets(origin);
     const executablePath = await chromium.executablePath();
     const browser = await puppeteer.launch({
       args: chromium.args,

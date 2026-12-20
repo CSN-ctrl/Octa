@@ -1,24 +1,28 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   createHeightmapSamplerFromRgba,
   displaceUnitSphereVertex,
 } from "@/lib/planet-hud/heightmap-sampler";
 import {
-  elevationToDisplacement,
+  displacementFromHeightSample,
   latLonToUv,
-  radialDistanceForElevation,
+  radialDistanceForHeightSample,
 } from "@/lib/planet-hud/geodesy";
-import { generateSamplePlots } from "@/lib/planet-hud/sample-plots";
+import { generateSamplePlots, samplePlotsFromManifest } from "@/lib/planet-hud/sample-plots";
 import {
   getPlotBuilding,
   initialBuildingStateFromPlots,
   setPlotBuilding,
 } from "@/lib/planet-hud/plot-state";
+import type { PlanetHudManifest } from "@/lib/planet-hud/types";
 
-const HEIGHT_PARAMS = {
+const DISPLACEMENT_PARAMS = {
   seaLevel: 0.48,
   planetRadius: 1.0,
-  displacementScale: 0.055,
+  displacementScale: 0.06,
+  displacementBias: -0.03,
 };
 
 function syntheticLandHeightmap(width = 128, height = 64) {
@@ -34,7 +38,7 @@ function syntheticLandHeightmap(width = 128, height = 64) {
       data[i + 3] = 255;
     }
   }
-  return createHeightmapSamplerFromRgba(data, width, height, HEIGHT_PARAMS);
+  return createHeightmapSamplerFromRgba(data, width, height, DISPLACEMENT_PARAMS);
 }
 
 describe("planet-hud geodesy", () => {
@@ -44,9 +48,9 @@ describe("planet-hud geodesy", () => {
     expect(v).toBeCloseTo(0.5);
   });
 
-  it("applies manifest displacement formula", () => {
-    expect(elevationToDisplacement(0.6, HEIGHT_PARAMS)).toBeCloseTo(0.0066, 4);
-    expect(radialDistanceForElevation(0.6, HEIGHT_PARAMS)).toBeCloseTo(1.0066, 4);
+  it("applies Three.js displacement scale * sample + bias", () => {
+    expect(displacementFromHeightSample(0.6, DISPLACEMENT_PARAMS)).toBeCloseTo(0.006, 4);
+    expect(radialDistanceForHeightSample(0.6, DISPLACEMENT_PARAMS)).toBeCloseTo(1.006, 4);
   });
 });
 
@@ -54,7 +58,7 @@ describe("heightmap sampler", () => {
   it("classifies land above sea level", () => {
     const sampler = syntheticLandHeightmap();
     expect(sampler.isLandAtLatLon(0, 0)).toBe(true);
-    expect(sampler.elevationAtLatLon(0, 0)).toBeGreaterThan(HEIGHT_PARAMS.seaLevel);
+    expect(sampler.elevationAtLatLon(0, 0)).toBeGreaterThan(DISPLACEMENT_PARAMS.seaLevel);
   });
 
   it("displaces sphere vertices consistently with surface sampling", () => {
@@ -70,7 +74,7 @@ describe("heightmap sampler", () => {
 });
 
 describe("sample plots", () => {
-  it("places 12–16 plots on land", () => {
+  it("places 12–16 procedural plots on land", () => {
     const sampler = syntheticLandHeightmap();
     const plots = generateSamplePlots(sampler, {
       targetCount: 14,
@@ -82,6 +86,21 @@ describe("sample plots", () => {
     for (const plot of plots) {
       expect(sampler.isLandAtLatLon(plot.latDeg, plot.lonDeg, 0.025)).toBe(true);
     }
+  });
+
+  it("loads 14 manifest samplePlots with v1.2.0 coordinates", () => {
+    const manifestPath = path.join(
+      process.cwd(),
+      "public/planet-hud/manifest.json",
+    );
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as PlanetHudManifest;
+    expect(manifest.version).toBe("1.2.0");
+    expect(manifest.maps.heightmap.file).toBe("sarakt-heightmap-2048x1024.png");
+    const plots = samplePlotsFromManifest(manifest);
+    expect(plots).toHaveLength(14);
+    expect(plots[0]?.id).toBe("SP-001");
+    expect(plots[0]?.regionName).toBe("Northern Alpine Reach");
+    expect(plots[1]?.latDeg).toBeCloseTo(-39.2871, 3);
   });
 });
 

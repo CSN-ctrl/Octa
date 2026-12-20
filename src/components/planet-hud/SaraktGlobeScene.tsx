@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { Color, TextureLoader, Vector3 } from "three";
+import { Color, NoColorSpace, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import type { HeightmapSampler } from "@/lib/planet-hud/heightmap-sampler";
 import type { PlanetHudManifest, PlotBuildingsState, SamplePlotRecord } from "@/lib/planet-hud/types";
 import { manifestTextureUrl } from "@/lib/planet-hud/manifest";
 import { AtmosphereHalo } from "@/components/planet-hud/AtmosphereHalo";
 import { ChaosStarDisc } from "@/components/planet-hud/ChaosStarDisc";
 import { PlotMarkersAndBuildings, preloadWave1Models } from "@/components/planet-hud/PlotMarkersAndBuildings";
-import { SaraktPlanetMesh } from "@/components/planet-hud/SaraktPlanetMesh";
+import {
+  SaraktPlanetMesh,
+  type PlanetPbrTextures,
+} from "@/components/planet-hud/SaraktPlanetMesh";
 import { PlotFocusFillLight } from "@/components/planet-hud/PlotFocusFillLight";
 import { StarfieldBackdrop } from "@/components/planet-hud/StarfieldBackdrop";
 
@@ -32,20 +35,24 @@ type SaraktGlobeSceneProps = {
 const OVERVIEW_CAMERA = new Vector3(0, 0.12, 3.35);
 const OVERVIEW_TARGET = new Vector3(0, -0.06, 0);
 
-function usePlanetTextures(manifest: PlanetHudManifest) {
-  const [textures, setTextures] = useState<{
-    albedo: import("three").Texture;
-    night: import("three").Texture;
-  } | null>(null);
+function usePlanetPbrTextures(manifest: PlanetHudManifest) {
+  const [textures, setTextures] = useState<PlanetPbrTextures | null>(null);
 
   useEffect(() => {
     const loader = new TextureLoader();
     let cancelled = false;
     Promise.all([
       loader.loadAsync(manifestTextureUrl(manifest, "albedo")),
+      loader.loadAsync(manifestTextureUrl(manifest, "roughness")),
+      loader.loadAsync(manifestTextureUrl(manifest, "normal")),
       loader.loadAsync(manifestTextureUrl(manifest, "nightlights")),
-    ]).then(([albedo, night]) => {
-      if (!cancelled) setTextures({ albedo, night });
+    ]).then(([albedo, roughness, normal, night]) => {
+      if (cancelled) return;
+      albedo.colorSpace = SRGBColorSpace;
+      night.colorSpace = SRGBColorSpace;
+      roughness.colorSpace = NoColorSpace;
+      normal.colorSpace = NoColorSpace;
+      setTextures({ albedo, roughness, normal, night });
     });
     return () => {
       cancelled = true;
@@ -121,7 +128,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
   } = props;
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const textures = usePlanetTextures(manifest);
+  const textures = usePlanetPbrTextures(manifest);
   const sunDirection = useMemo(
     () => new Vector3(...manifest.starLight.direction).normalize(),
     [manifest.starLight.direction],
@@ -143,10 +150,8 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
         intensity={manifest.starLight.ambientIntensity}
         color={new Color(manifest.starLight.ambientColor)}
       />
-      <hemisphereLight
-        args={["#2a2450", "#09080c", 0.18]}
-        position={[0, 1, 0]}
-      />
+      <hemisphereLight args={["#2a2450", "#09080c", 0.18]} position={[0, 1, 0]} />
+
       <directionalLight
         position={directionalPosition}
         intensity={manifest.starLight.intensity}
@@ -158,14 +163,15 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
 
       <SaraktPlanetMesh
         sampler={sampler}
-        albedoMap={textures.albedo}
-        nightMap={textures.night}
+        manifest={manifest}
+        textures={textures}
         sunDirection={sunDirection}
       />
       <AtmosphereHalo
         haloScale={manifest.atmosphere.haloScale}
         rimColorPrimary={manifest.atmosphere.rimColorPrimary}
         rimColorSecondary={manifest.atmosphere.rimColorSecondary}
+        opacity={manifest.atmosphere.opacity}
         fresnelPower={manifest.atmosphere.fresnelPower}
         intensity={manifest.atmosphere.intensity}
       />
