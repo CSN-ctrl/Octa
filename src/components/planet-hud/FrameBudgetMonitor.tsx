@@ -1,32 +1,49 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-
-const WINDOW_MS = 2000;
-const MAX_FRAME_MS = 20;
+import {
+  FRAME_BUDGET_MIN_SAMPLES,
+  FRAME_BUDGET_WINDOW_MS,
+  rollingAverageFrameMs,
+  shouldTriggerAutoDowngrade,
+} from "@/lib/planet-hud/frame-budget";
 
 type FrameBudgetMonitorProps = {
-  enabled: boolean;
+  /** False when the user manually picked a tier (auto-downgrade disabled). */
+  autoDowngradeEnabled: boolean;
   onSuggestDowngrade: () => void;
 };
 
 /**
- * If the rolling 2s average frame time exceeds 20ms, trigger a one-step tier downgrade.
+ * If the rolling 2s average frame time exceeds 20ms after warm-up, trigger a one-step tier downgrade.
  */
-export function FrameBudgetMonitor({ enabled, onSuggestDowngrade }: FrameBudgetMonitorProps) {
+export function FrameBudgetMonitor({
+  autoDowngradeEnabled,
+  onSuggestDowngrade,
+}: FrameBudgetMonitorProps) {
   const samplesRef = useRef<{ t: number; dt: number }[]>([]);
   const firedRef = useRef(false);
+  const mountAtRef = useRef(typeof performance !== "undefined" ? performance.now() : 0);
 
   useFrame((_, delta) => {
-    if (!enabled || firedRef.current) return;
+    if (!autoDowngradeEnabled || firedRef.current) return;
     const now = performance.now();
     const dtMs = delta * 1000;
     const samples = samplesRef.current;
     samples.push({ t: now, dt: dtMs });
-    const cutoff = now - WINDOW_MS;
+    const cutoff = now - FRAME_BUDGET_WINDOW_MS;
     while (samples.length && samples[0]!.t < cutoff) samples.shift();
-    if (samples.length < 8) return;
-    const avg = samples.reduce((s, x) => s + x.dt, 0) / samples.length;
-    if (avg > MAX_FRAME_MS) {
+
+    const mountElapsedMs = now - mountAtRef.current;
+    const avg = rollingAverageFrameMs(samples);
+
+    if (
+      shouldTriggerAutoDowngrade({
+        manualTierLocked: false,
+        mountElapsedMs,
+        avgFrameMs: avg,
+        sampleCount: samples.length,
+      })
+    ) {
       firedRef.current = true;
       onSuggestDowngrade();
     }
@@ -35,6 +52,4 @@ export function FrameBudgetMonitor({ enabled, onSuggestDowngrade }: FrameBudgetM
   return null;
 }
 
-export function resetFrameBudgetMonitor(firedRef: { current: boolean }) {
-  firedRef.current = false;
-}
+export { FRAME_BUDGET_MIN_SAMPLES };

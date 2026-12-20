@@ -1,6 +1,20 @@
+import fs from "node:fs";
 import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+
+function productionCspFromVercel(): string | undefined {
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(__dirname, "vercel.json"), "utf8"));
+    return (
+      config.headers
+        ?.find((block: { source?: string }) => block.source === "/(.*)")
+        ?.headers?.find((h: { key?: string }) => h.key === "Content-Security-Policy")?.value ?? undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
 import { landMetadataDevPlugin } from "./plugins/land-metadata-dev";
 
 /** Figma MCP html-to-design capture — dev only (blocked by production CSP in vercel.json). */
@@ -129,5 +143,10 @@ export default defineConfig(({ mode }) => ({
       },
     },
     chunkSizeWarningLimit: 1000,
+  },
+  preview: {
+    headers: productionCspFromVercel()
+      ? { "Content-Security-Policy": productionCspFromVercel()! }
+      : {},
   },
 }));

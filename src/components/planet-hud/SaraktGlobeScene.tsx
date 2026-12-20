@@ -45,7 +45,7 @@ type SaraktGlobeSceneProps = {
   graphicsTier: GraphicsTierSettings;
   graphicsTierId: GraphicsTierId;
   onAutoDowngrade: () => void;
-  autoDowngradeArmed: boolean;
+  autoDowngradeEnabled: boolean;
 };
 
 const OVERVIEW_CAMERA = new Vector3(0, 0.12, 3.35);
@@ -151,7 +151,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
     graphicsTier,
     graphicsTierId,
     onAutoDowngrade,
-    autoDowngradeArmed,
+    autoDowngradeEnabled,
   } = props;
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -238,7 +238,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
 
       <FrameBudgetMonitor
         key={graphicsTierId}
-        enabled={autoDowngradeArmed}
+        autoDowngradeEnabled={autoDowngradeEnabled}
         onSuggestDowngrade={onAutoDowngrade}
       />
     </>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PlanetHudCanvas } from "@/components/planet-hud/PlanetHudCanvas";
 import { PlanetHudOverlay } from "@/components/planet-hud/PlanetHudOverlay";
 import {
@@ -44,8 +44,7 @@ export default function World() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [graphicsTierId, setGraphicsTierId] = useState<GraphicsTierId>(DEFAULT_GRAPHICS_TIER);
   const [autoTierNotice, setAutoTierNotice] = useState(false);
-  const tierManualRef = useRef({ downgradedOnce: false });
-  const [frameBudgetEnabled, setFrameBudgetEnabled] = useState(true);
+  const [manualTierLocked, setManualTierLocked] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,21 +96,18 @@ export default function World() {
   }, []);
 
   const handleGraphicsTierChange = useCallback((tier: GraphicsTierId) => {
-    tierManualRef.current.downgradedOnce = false;
-    setFrameBudgetEnabled(true);
+    setManualTierLocked(true);
     setGraphicsTierId(tier);
     setAutoTierNotice(false);
   }, []);
 
   const handleAutoDowngrade = useCallback(() => {
-    if (tierManualRef.current.downgradedOnce) return;
+    if (manualTierLocked) return;
     const next = downgradeTier(graphicsTierId);
     if (!next) return;
-    tierManualRef.current.downgradedOnce = true;
-    setFrameBudgetEnabled(false);
     setGraphicsTierId(next);
     setAutoTierNotice(true);
-  }, [graphicsTierId]);
+  }, [graphicsTierId, manualTierLocked]);
 
   const ready = manifest && plots.length > 0 && graphicsTier;
 
@@ -139,7 +135,7 @@ export default function World() {
               graphicsTier={graphicsTier}
               graphicsTierId={graphicsTierId}
               onAutoDowngrade={handleAutoDowngrade}
-              autoDowngradeArmed={frameBudgetEnabled}
+              autoDowngradeEnabled={!manualTierLocked}
             />
           </PlanetHudCanvas>
         ) : null}

@@ -93,8 +93,26 @@ async function readHudPlotId(page) {
   return page.$eval("[data-testid=hud-plot-id]", (el) => el.textContent?.trim() ?? "");
 }
 
+function assertVercelCspAllowsGltfBlobTextures() {
+  const vercel = JSON.parse(
+    readFileSync(path.join(repoRoot, "vercel.json"), "utf8"),
+  );
+  const header =
+    vercel.headers
+      ?.find((b) => b.source === "/(.*)")
+      ?.headers?.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+  if (!/connect-src[^;]*\bblob:/.test(header)) {
+    throw new Error("vercel.json CSP connect-src must include blob: for GLTF textures");
+  }
+  if (!/img-src[^;]*\bblob:/.test(header)) {
+    throw new Error("vercel.json CSP img-src must include blob: for GLTF textures");
+  }
+  console.log("verify-planet-hud-world: vercel CSP allows blob: textures");
+}
+
 async function main() {
   assertHomepageDoesNotPreloadThree();
+  assertVercelCspAllowsGltfBlobTextures();
 
   const preview = spawn(
     "npx",
@@ -115,7 +133,22 @@ async function main() {
       headless: true,
     });
     const page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => {
+      window.__cspViolations = [];
+      document.addEventListener("securitypolicyviolation", (e) => {
+        window.__cspViolations.push(`${e.violatedDirective}: ${e.blockedURI}`);
+      });
+    });
     page.on("pageerror", (err) => errors.push(`pageerror: ${err}`));
+    page.on("console", (msg) => {
+      const text = msg.text();
+      if (text.includes("GLTFLoader") && text.includes("blob:")) {
+        errors.push(`console: ${text}`);
+      }
+      if (text.includes("securitypolicyviolation") || text.includes("Content Security Policy")) {
+        errors.push(`console: ${text}`);
+      }
+    });
 
     const response = await page.goto(`${origin}/world`, { waitUntil: "networkidle0", timeout: 90_000 });
     if (!response || response.status() !== 200) {
@@ -130,6 +163,17 @@ async function main() {
     const initialId = await readHudPlotId(page);
     if (!initialId.startsWith("SP-")) {
       throw new Error(`Expected initial plot id SP-* got ${initialId}`);
+    }
+
+    await page.waitForFunction(
+      () =>
+        document.querySelector("[data-testid=graphics-tier-badge]")?.textContent?.includes("Medium"),
+      { timeout: 10_000 },
+    );
+
+    const cspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+    if (cspViolations.length) {
+      throw new Error(`CSP violations on /world: ${cspViolations.join("; ")}`);
     }
 
     await selectGraphicsTier(page, "High");
@@ -152,6 +196,11 @@ async function main() {
 
     const screenshotPath = path.join(repoRoot, "dist", "planet-hud-world-smoke.png");
     await page.screenshot({ path: screenshotPath, fullPage: false });
+
+    const cspAfter = await page.evaluate(() => window.__cspViolations ?? []);
+    if (cspAfter.length) {
+      throw new Error(`CSP violations after interaction: ${cspAfter.join("; ")}`);
+    }
 
     await browser.close();
 
