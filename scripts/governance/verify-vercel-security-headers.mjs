@@ -46,6 +46,14 @@ if (!csp) {
       failed = true;
     }
   }
+  if (!/connect-src[^;]*\bblob:/.test(csp)) {
+    console.error("CSP connect-src must include blob: (embedded GLTF textures)");
+    failed = true;
+  }
+  if (!/img-src[^;]*\bblob:/.test(csp)) {
+    console.error("CSP img-src must include blob: (embedded GLTF textures)");
+    failed = true;
+  }
   for (const required of [
     "https://*.supabase.co",
     "https://*.g.alchemy.com",
