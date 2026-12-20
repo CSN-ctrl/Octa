@@ -86,14 +86,14 @@ const Footer = () => {
 
   const quickLinks = [
     { to: "/dashboard", label: "Dashboard", icon: Sparkles },
-    { to: "/how-it-works", label: "How it works", icon: BookOpen },
+    { to: "/docs", label: "How it works", icon: BookOpen },
     { to: "/universe", label: "Universe", icon: Star },
   ];
 
   const resources = [
     { to: "/support", label: "Support", icon: HelpCircle },
     { to: "/faq", label: "FAQ", icon: HelpCircle },
-    { to: "/how-it-works", label: "How it works", icon: BookOpen },
+    { to: "/docs", label: "How it works", icon: BookOpen },
     { to: "/docs", label: "Documentation", icon: BookOpen },
     { to: "/lore", label: "Lore", icon: BookOpen },
     { href: "mailto:support@sarakt.com", label: "Contact", icon: Mail },

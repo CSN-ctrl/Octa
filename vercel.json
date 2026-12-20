@@ -79,6 +79,16 @@
   ],
   "redirects": [
     {
+      "source": "/how-it-works",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
+      "source": "/how-it-works/:path*",
+      "destination": "/docs",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {

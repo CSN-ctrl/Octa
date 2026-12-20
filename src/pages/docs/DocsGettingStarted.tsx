@@ -50,7 +50,7 @@ export default function DocsGettingStarted() {
           <p>
             <strong className="text-foreground">Wave 1 on Base.</strong> Checkout is paid in USDC on Base at
             sarakt.com. Need help?{" "}
-            <Link to="/how-it-works" className="text-primary underline-offset-4 hover:underline">
+            <Link to="/docs" className="text-primary underline-offset-4 hover:underline">
               See how it works
             </Link>{" "}
             or{" "}

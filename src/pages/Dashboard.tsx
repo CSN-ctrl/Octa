@@ -2549,7 +2549,7 @@ export default function Dashboard() {
             onSectionChange={setActiveSection}
             phase1Only={phase1DashboardOnly}
             onNavigateUniverse={() => navigate("/universe")}
-            onNavigateDeposit={() => navigate("/how-it-works")}
+            onNavigateDeposit={() => navigate("/docs")}
             onNavigatePlotPurchase={() => navigate("/plot-purchase")}
           />
         }

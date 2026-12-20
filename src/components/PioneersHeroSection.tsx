@@ -14,7 +14,7 @@ const PioneersHeroSection = () => {
   const { stats } = useILOStats();
 
   const handleJoinClick = () => {
-    navigate('/how-it-works');
+    navigate("/docs");
   };
   
   const totalSpots = stats.totalSpots;

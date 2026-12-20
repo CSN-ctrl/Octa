@@ -83,14 +83,14 @@ export function OnboardingChecklist({
         id: "wallet",
         title: "Connect wallet on Base",
         description: "Link an EVM wallet that supports Base.",
-        href: "/how-it-works",
+        href: "/docs",
         done: walletConnected,
       },
       {
         id: "deposit",
         title: "Have USDC on Base",
         description: "Wave 1 checkout is paid in USDC on Base at sarakt.com.",
-        href: "/how-it-works",
+        href: "/docs",
         done: hasFunds,
       },
       {

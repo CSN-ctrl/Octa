@@ -8,14 +8,14 @@ export type GoldenPathStep = "wallet" | "deposit" | "plot" | "complete";
 
 /**
  * Resolves the next route for Wave 1 activation after login or email verification.
- * Legacy AVAX deposit rail is hidden in Sprint 1 — direct users to How It Works / checkout.
+ * Legacy AVAX deposit rail is hidden in Sprint 1 — direct users to docs / checkout.
  */
 export async function resolveGoldenPathRedirect(
   walletAddress: string | null | undefined,
   userEmail: string | null | undefined
 ): Promise<string> {
   if (!walletAddress) {
-    return "/how-it-works";
+    return "/docs";
   }
 
   try {
@@ -32,9 +32,9 @@ export async function resolveGoldenPathRedirect(
       }
     }
 
-    return "/how-it-works";
+    return "/docs";
   } catch {
-    return "/how-it-works";
+    return "/docs";
   }
 }
 
