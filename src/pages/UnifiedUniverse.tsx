@@ -1080,7 +1080,7 @@ export default function UnifiedUniverse() {
                 className="gap-2 rounded-full px-8"
                 asChild
               >
-                <Link to="/how-it-works">
+                <Link to="/docs">
                   See how it works
                   <ArrowRight className="h-4 w-4 shrink-0 opacity-90" />
                 </Link>

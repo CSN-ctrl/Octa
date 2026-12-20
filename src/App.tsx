@@ -83,7 +83,6 @@ const Compliance = lazy(() => import("./pages/Compliance"));
 const ApplyForPermit = lazy(() => import("./pages/ApplyForPermit"));
 const ExpatPath = lazy(() => import("./pages/ExpatPath"));
 const RunANodeApprove = lazy(() => import("./pages/RunANodeApprove"));
-const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 
 // Configure React Query with optimized defaults
 const queryClient = new QueryClient({
@@ -339,9 +338,9 @@ function AppContent() {
                           <Pioneers />
                         </RouteErrorBoundary>
                       } />
-                      <Route path="/invest" element={<Navigate to="/how-it-works" replace />} />
+                      <Route path="/invest" element={<Navigate to="/docs" replace />} />
                       <Route path="/apply-expert" element={<Navigate to="/support" replace />} />
-                      <Route path="/financial-hub" element={<Navigate to="/how-it-works" replace />} />
+                      <Route path="/financial-hub" element={<Navigate to="/docs" replace />} />
                       {testRoutesEnabled ? (
                         <Route path="/nanofiber-research" element={<NanofiberResearch />} />
                       ) : (
@@ -366,14 +365,7 @@ function AppContent() {
                       <Route path="/privacy" element={<Privacy />} />
                       <Route path="/cookies" element={<Cookies />} />
                       <Route path="/compliance" element={<Compliance />} />
-                      <Route
-                        path="/how-it-works"
-                        element={
-                          <RouteErrorBoundary routeName="How It Works">
-                            <HowItWorks />
-                          </RouteErrorBoundary>
-                        }
-                      />
+                      <Route path="/how-it-works" element={<Navigate to="/docs" replace />} />
                       <Route path="/email-verified" element={<EmailVerified />} />
                       <Route path="/reset-password" element={<ResetPassword />} />
                       <Route
@@ -468,7 +460,7 @@ function AppContent() {
                     } />
                     <Route
                       path="/deposit"
-                      element={<Navigate to="/how-it-works" replace />}
+                      element={<Navigate to="/docs" replace />}
                     />
                     <Route path="/apply-permit" element={
                       <ProtectedRoute>

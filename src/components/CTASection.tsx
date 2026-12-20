@@ -29,7 +29,7 @@ const CTASection = () => {
 
   const handleStartClick = () => {
     if (isAuthenticated) {
-      navigate('/how-it-works');
+      navigate("/docs");
     } else {
       toast.info("Please register to get started");
       navigate('/register');

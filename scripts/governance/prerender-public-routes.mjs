@@ -114,6 +114,24 @@ async function main() {
       await page.goto(target, { waitUntil: "networkidle2" });
       await page.waitForSelector("#main-content", { timeout: 60_000 }).catch(() => undefined);
       await page.waitForSelector("#main-content h1", { timeout: 30_000 }).catch(() => undefined);
+      const expectedPageUrl =
+        route === "/" ? `${canonicalOrigin}` : `${canonicalOrigin}${route}`;
+      await page
+        .waitForFunction(
+          (url) => {
+            const el = document.querySelector('script[data-seo-jsonld="webpage"]');
+            if (!el?.textContent) return false;
+            try {
+              const json = JSON.parse(el.textContent);
+              return json.url === url;
+            } catch {
+              return false;
+            }
+          },
+          { timeout: 45_000 },
+          expectedPageUrl,
+        )
+        .catch(() => undefined);
       const html = await page.content();
       await writeHtmlForRoute(route, html);
     }
