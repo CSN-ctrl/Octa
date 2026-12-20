@@ -16,6 +16,10 @@ const previewPort = 4173;
 const previewOrigin = `http://127.0.0.1:${previewPort}`;
 const canonicalOrigin = "https://www.sarakt.com";
 
+/** Puppeteer navigation: wait for load, not network idle (wallet / 3D routes never go idle). */
+const NAV_WAIT_UNTIL = "load";
+const NAV_TIMEOUT_MS = 120_000;
+
 function normalizePrerenderedHtml(html) {
   return html.split(previewOrigin).join(canonicalOrigin);
 }
@@ -40,6 +44,43 @@ function routeToDistRelative(route) {
   return `${route.replace(/^\//, "")}/index.html`;
 }
 
+function shouldAbortPrerenderRequest(url, resourceType) {
+  if (resourceType === "websocket") return true;
+  if (/walletconnect|reown\.com|pulse\.walletconnect|wss:\/\//i.test(url)) return true;
+  if (/\/_vercel\/(insights|speed-insights)/i.test(url)) return true;
+  if (/\/planet-hud\//i.test(url) && !/\/planet-hud\/manifest\.json(\?|$)/i.test(url)) {
+    return /\.(glb|gltf|ktx2|hdr|bin)(\?|$)/i.test(url) || /\/(maps|models|textures)\//i.test(url);
+  }
+  return false;
+}
+
+async function configurePrerenderPage(page) {
+  await page.setViewport({ width: 1280, height: 720 });
+  page.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
+  page.setDefaultTimeout(45_000);
+
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    const url = req.url();
+    const resourceType = req.resourceType();
+
+    if (shouldAbortPrerenderRequest(url, resourceType)) {
+      void req.abort("blockedbyclient");
+      return;
+    }
+
+    if (url.includes("supabase.co") && resourceType !== "document") {
+      void req.respond({
+        status: 200,
+        contentType: "application/json",
+        body: resourceType === "fetch" ? "{}" : "[]",
+      });
+      return;
+    }
+    void req.continue();
+  });
+}
+
 async function waitForPreviewReady(proc, timeoutMs = 120_000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -62,6 +103,38 @@ async function writeHtmlForRoute(route, html) {
   const outPath = path.join(distDir, rel);
   await mkdir(path.dirname(outPath), { recursive: true });
   await writeFile(outPath, normalizePrerenderedHtml(html), "utf8");
+}
+
+async function captureRouteHtml(browser, route) {
+  const page = await browser.newPage();
+  try {
+    await configurePrerenderPage(page);
+    const target = `${previewOrigin}${route === "/" ? "/" : route}`;
+    process.stdout.write(`[prerender] ${route}\n`);
+    await page.goto(target, { waitUntil: NAV_WAIT_UNTIL, timeout: NAV_TIMEOUT_MS });
+    await page.waitForSelector("#main-content", { timeout: 60_000 }).catch(() => undefined);
+    await page.waitForSelector("#main-content h1", { timeout: 30_000 }).catch(() => undefined);
+    const expectedPageUrl = route === "/" ? `${canonicalOrigin}` : `${canonicalOrigin}${route}`;
+    await page
+      .waitForFunction(
+        (url) => {
+          const el = document.querySelector('script[data-seo-jsonld="webpage"]');
+          if (!el?.textContent) return false;
+          try {
+            const json = JSON.parse(el.textContent);
+            return json.url === url;
+          } catch {
+            return false;
+          }
+        },
+        { timeout: 45_000 },
+        expectedPageUrl,
+      )
+      .catch(() => undefined);
+    return await page.content();
+  } finally {
+    await page.close();
+  }
 }
 
 async function main() {
@@ -89,62 +162,42 @@ async function main() {
       headless: chromium.headless,
     });
 
-    const page = await browser.newPage();
-    await page.setViewport({ width: 1280, height: 720 });
-    page.setDefaultNavigationTimeout(90_000);
-    page.setDefaultTimeout(45_000);
-
-    await page.setRequestInterception(true);
-    page.on("request", (req) => {
-      const url = req.url();
-      if (url.includes("supabase.co") && req.resourceType() !== "document") {
-        void req.respond({
-          status: 200,
-          contentType: "application/json",
-          body: req.resourceType() === "fetch" ? "{}" : "[]",
-        });
-        return;
-      }
-      void req.continue();
-    });
-
     for (const route of PUBLIC_PRERENDER_ROUTES) {
-      const target = `${previewOrigin}${route === "/" ? "/" : route}`;
-      process.stdout.write(`[prerender] ${route}\n`);
-      await page.goto(target, { waitUntil: "networkidle2" });
-      await page.waitForSelector("#main-content", { timeout: 60_000 }).catch(() => undefined);
-      await page.waitForSelector("#main-content h1", { timeout: 30_000 }).catch(() => undefined);
-      const expectedPageUrl =
-        route === "/" ? `${canonicalOrigin}` : `${canonicalOrigin}${route}`;
-      await page
-        .waitForFunction(
-          (url) => {
-            const el = document.querySelector('script[data-seo-jsonld="webpage"]');
-            if (!el?.textContent) return false;
-            try {
-              const json = JSON.parse(el.textContent);
-              return json.url === url;
-            } catch {
-              return false;
-            }
-          },
-          { timeout: 45_000 },
-          expectedPageUrl,
-        )
-        .catch(() => undefined);
-      const html = await page.content();
+      const html = await captureRouteHtml(browser, route);
       await writeHtmlForRoute(route, html);
     }
 
     process.stdout.write(`[prerender] 404 shell ${NOT_FOUND_PROBE}\n`);
-    await page.goto(`${previewOrigin}${NOT_FOUND_PROBE}`, { waitUntil: "networkidle2" });
-    await page.waitForSelector("#main-content h1", { timeout: 30_000 });
-    const notFoundHtml = await page.content();
-    await writeFile(path.join(distDir, "404.html"), normalizePrerenderedHtml(notFoundHtml), "utf8");
+    const notFoundPage = await browser.newPage();
+    try {
+      await configurePrerenderPage(notFoundPage);
+      await notFoundPage.goto(`${previewOrigin}${NOT_FOUND_PROBE}`, {
+        waitUntil: NAV_WAIT_UNTIL,
+        timeout: NAV_TIMEOUT_MS,
+      });
+      await notFoundPage.waitForSelector("#main-content h1", { timeout: 30_000 });
+      const notFoundHtml = await notFoundPage.content();
+      await writeFile(path.join(distDir, "404.html"), normalizePrerenderedHtml(notFoundHtml), "utf8");
+    } finally {
+      await notFoundPage.close();
+    }
 
     const indexHtml = await readFile(path.join(distDir, "index.html"), "utf8");
-    if (!indexHtml.includes("<div id=\"root\">") || indexHtml.length < 500) {
+    if (!indexHtml.includes('<div id="root">') || indexHtml.length < 500) {
       throw new Error("Prerendered index.html looks too small or missing #root markup");
+    }
+
+    const worldHtmlPath = path.join(distDir, "world/index.html");
+    try {
+      const worldHtml = await readFile(worldHtmlPath, "utf8");
+      if (!worldHtml.includes(canonicalOrigin) || worldHtml.length < 500) {
+        throw new Error("Prerendered world/index.html looks invalid");
+      }
+    } catch (err) {
+      if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
+        throw new Error("Missing dist/world/index.html after prerender");
+      }
+      throw err;
     }
   } finally {
     if (browser) await browser.close();

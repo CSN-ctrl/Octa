@@ -5,6 +5,7 @@
 export const PUBLIC_PRERENDER_ROUTES: readonly string[] = [
   "/",
   "/universe",
+  "/world",
   "/business",
   "/ilo",
   "/lore",
