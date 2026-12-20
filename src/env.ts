@@ -97,5 +97,9 @@ export const isPrivateKeyCustodyEnabled = (): boolean => {
  */
 export const isTestRoutesEnabled = (): boolean => {
   if (import.meta.env.DEV) return true;
+  if (typeof window !== "undefined") {
+    const w = window as Window & { __OCTA_PRERENDER__?: boolean };
+    if (w.__OCTA_PRERENDER__) return true;
+  }
   return envEnabled(import.meta.env.VITE_ENABLE_TEST_ROUTES as string | undefined);
 };
