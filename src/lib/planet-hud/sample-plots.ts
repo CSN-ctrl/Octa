@@ -41,6 +41,8 @@ export function samplePlotsFromManifest(manifest: PlanetHudManifest): SamplePlot
       regionName: p.name,
       latDeg: p.lat,
       lonDeg: p.lon,
+      surfacePosition: p.position,
+      surfaceNormal: p.normal,
       status: statusCycle[idx % statusCycle.length],
       permitTier: tierCycle[idx % tierCycle.length],
       buildingId,
@@ -127,11 +129,14 @@ export function generateSamplePlots(
     const buildingId =
       idx % 3 === 2 ? null : BUILDING_ROTATION[idx % BUILDING_ROTATION.length];
 
+    const { position, normal } = sampler.surfaceAtLatLon(latDeg, lonDeg);
     plots.push({
       id: `SP-${String(idx + 1).padStart(3, "0")}`,
       regionName: `Preview Region ${idx + 1}`,
       latDeg,
       lonDeg,
+      surfacePosition: position,
+      surfaceNormal: normal,
       status: statusCycle[idx % statusCycle.length],
       permitTier: tierCycle[idx % tierCycle.length],
       buildingId,

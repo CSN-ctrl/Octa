@@ -1,26 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PlanetHudCanvas } from "@/components/planet-hud/PlanetHudCanvas";
 import { PlanetHudOverlay } from "@/components/planet-hud/PlanetHudOverlay";
 import {
   SaraktGlobeScene,
   type CameraMode,
 } from "@/components/planet-hud/SaraktGlobeScene";
+import { fetchPlanetHudManifest } from "@/lib/planet-hud/manifest";
 import {
-  displacementParamsFromManifest,
-  fetchPlanetHudManifest,
-} from "@/lib/planet-hud/manifest";
-import { loadHeightmapSamplerFromUrl } from "@/lib/planet-hud/heightmap-sampler";
+  DEFAULT_GRAPHICS_TIER,
+  downgradeTier,
+  graphicsTierSettingsFromManifest,
+} from "@/lib/planet-hud/graphics-tier";
 import { initialBuildingStateFromPlots, setPlotBuilding } from "@/lib/planet-hud/plot-state";
 import { samplePlotsFromManifest } from "@/lib/planet-hud/sample-plots";
 import type {
+  GraphicsTierId,
   PlanetHudManifest,
   PlotBuildingsState,
   SamplePlotRecord,
   Wave1ModelId,
 } from "@/lib/planet-hud/types";
 import { PLANET_HUD_ASSET_BASE } from "@/lib/planet-hud/types";
-import { manifestTextureUrl } from "@/lib/planet-hud/manifest";
-import type { HeightmapSampler } from "@/lib/planet-hud/heightmap-sampler";
 
 function detectWebGL(): boolean {
   if (typeof document === "undefined") return false;
@@ -35,7 +35,6 @@ function detectWebGL(): boolean {
 export default function World() {
   const [webglAvailable] = useState(() => detectWebGL());
   const [manifest, setManifest] = useState<PlanetHudManifest | null>(null);
-  const [sampler, setSampler] = useState<HeightmapSampler | null>(null);
   const [plots, setPlots] = useState<SamplePlotRecord[]>([]);
   const [buildingState, setBuildingState] = useState<PlotBuildingsState>({});
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
@@ -43,19 +42,19 @@ export default function World() {
   const [focusPlotId, setFocusPlotId] = useState<string | null>(null);
   const [userPausedSpin, setUserPausedSpin] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [graphicsTierId, setGraphicsTierId] = useState<GraphicsTierId>(DEFAULT_GRAPHICS_TIER);
+  const [autoTierNotice, setAutoTierNotice] = useState(false);
+  const tierManualRef = useRef({ downgradedOnce: false });
+  const [frameBudgetEnabled, setFrameBudgetEnabled] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const m = await fetchPlanetHudManifest();
-        const heightUrl = manifestTextureUrl(m, "heightmap");
-        const displacement = displacementParamsFromManifest(m);
-        const s = await loadHeightmapSamplerFromUrl(heightUrl, displacement);
         const samplePlots = samplePlotsFromManifest(m);
         if (cancelled) return;
         setManifest(m);
-        setSampler(s);
         setPlots(samplePlots);
         setBuildingState(initialBuildingStateFromPlots(samplePlots));
         setSelectedPlotId(samplePlots[0]?.id ?? null);
@@ -69,6 +68,11 @@ export default function World() {
       cancelled = true;
     };
   }, []);
+
+  const graphicsTier = useMemo(() => {
+    if (!manifest) return null;
+    return graphicsTierSettingsFromManifest(manifest, graphicsTierId);
+  }, [manifest, graphicsTierId]);
 
   const idleSpinEnabled = useMemo(
     () => cameraMode === "overview" && !userPausedSpin,
@@ -92,7 +96,24 @@ export default function World() {
     setBuildingState((prev) => setPlotBuilding(prev, plotId, buildingId));
   }, []);
 
-  const ready = manifest && sampler && plots.length > 0;
+  const handleGraphicsTierChange = useCallback((tier: GraphicsTierId) => {
+    tierManualRef.current.downgradedOnce = false;
+    setFrameBudgetEnabled(true);
+    setGraphicsTierId(tier);
+    setAutoTierNotice(false);
+  }, []);
+
+  const handleAutoDowngrade = useCallback(() => {
+    if (tierManualRef.current.downgradedOnce) return;
+    const next = downgradeTier(graphicsTierId);
+    if (!next) return;
+    tierManualRef.current.downgradedOnce = true;
+    setFrameBudgetEnabled(false);
+    setGraphicsTierId(next);
+    setAutoTierNotice(true);
+  }, [graphicsTierId]);
+
+  const ready = manifest && plots.length > 0 && graphicsTier;
 
   return (
     <div className="relative -mx-[max(0px,calc((100vw-100%)/2))] w-screen max-w-[100vw] bg-[#09080c]">
@@ -104,10 +125,9 @@ export default function World() {
         ) : null}
 
         {ready && webglAvailable ? (
-          <PlanetHudCanvas className="absolute inset-0 h-full w-full">
+          <PlanetHudCanvas className="absolute inset-0 h-full w-full" graphicsTier={graphicsTier}>
             <SaraktGlobeScene
               manifest={manifest}
-              sampler={sampler}
               plots={plots}
               buildingState={buildingState}
               selectedPlotId={selectedPlotId}
@@ -116,6 +136,10 @@ export default function World() {
               focusPlotId={focusPlotId}
               onUserInteract={() => setUserPausedSpin(true)}
               idleSpinEnabled={idleSpinEnabled}
+              graphicsTier={graphicsTier}
+              graphicsTierId={graphicsTierId}
+              onAutoDowngrade={handleAutoDowngrade}
+              autoDowngradeArmed={frameBudgetEnabled}
             />
           </PlanetHudCanvas>
         ) : null}
@@ -127,6 +151,9 @@ export default function World() {
             selectedPlotId={selectedPlotId}
             buildingState={buildingState}
             webglAvailable={webglAvailable}
+            graphicsTierId={graphicsTierId}
+            autoTierNotice={autoTierNotice}
+            onGraphicsTierChange={handleGraphicsTierChange}
             onSelectPlot={handleSelectPlot}
             onSetBuilding={handleSetBuilding}
             onResetOrbit={handleResetOrbit}

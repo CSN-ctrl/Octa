@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PlanetHudOverlay } from "@/components/planet-hud/PlanetHudOverlay";
 import type { PlanetHudManifest, SamplePlotRecord } from "@/lib/planet-hud/types";
@@ -9,6 +10,8 @@ const plots: SamplePlotRecord[] = [
     regionName: "Northern Alpine Reach",
     latDeg: 10,
     lonDeg: 20,
+    surfacePosition: [0, 1, 0],
+    surfaceNormal: [0, 1, 0],
     status: "held-activated",
     permitTier: "freedman",
     buildingId: "yurt",
@@ -18,6 +21,8 @@ const plots: SamplePlotRecord[] = [
     regionName: "Violet Steppe",
     latDeg: 12,
     lonDeg: 25,
+    surfacePosition: [0, 1, 0],
+    surfaceNormal: [0, 1, 0],
     status: "held-unactivated",
     permitTier: "artisan",
     buildingId: "corral",
@@ -27,6 +32,8 @@ const plots: SamplePlotRecord[] = [
     regionName: "Chaos Coast Shelf",
     latDeg: 8,
     lonDeg: 30,
+    surfacePosition: [0, 1, 0],
+    surfaceNormal: [0, 1, 0],
     status: "available",
     permitTier: "bagatur",
     buildingId: null,
@@ -34,7 +41,7 @@ const plots: SamplePlotRecord[] = [
 ];
 
 const manifest = {
-  version: "1.2.0",
+  version: "1.5.0",
   models: [
     { id: "yurt", label: "Felt Yurt", file: "models/yurt.glb" },
     { id: "corral", label: "Horse Corral", file: "models/corral.glb" },
@@ -51,6 +58,9 @@ function renderOverlay(selectedPlotId: string, onSelectPlot = vi.fn()) {
       selectedPlotId={selectedPlotId}
       buildingState={buildingState}
       webglAvailable
+      graphicsTierId="medium"
+      autoTierNotice={false}
+      onGraphicsTierChange={vi.fn()}
       onSelectPlot={onSelectPlot}
       onSetBuilding={vi.fn()}
       onResetOrbit={vi.fn()}
@@ -71,6 +81,9 @@ describe("PlanetHudOverlay plot selector", () => {
         selectedPlotId="SP-002"
         buildingState={buildingState}
         webglAvailable
+        graphicsTierId="medium"
+        autoTierNotice={false}
+        onGraphicsTierChange={vi.fn()}
         onSelectPlot={vi.fn()}
         onSetBuilding={vi.fn()}
         onResetOrbit={vi.fn()}
@@ -86,6 +99,9 @@ describe("PlanetHudOverlay plot selector", () => {
         selectedPlotId="SP-003"
         buildingState={buildingState}
         webglAvailable
+        graphicsTierId="medium"
+        autoTierNotice={false}
+        onGraphicsTierChange={vi.fn()}
         onSelectPlot={vi.fn()}
         onSetBuilding={vi.fn()}
         onResetOrbit={vi.fn()}
@@ -95,4 +111,28 @@ describe("PlanetHudOverlay plot selector", () => {
     expect(screen.getByTestId("hud-plot-region")).toHaveTextContent("Chaos Coast Shelf");
   });
 
+  it("exposes Low / Medium / High graphics tier selector", async () => {
+    const onGraphicsTierChange = vi.fn();
+    render(
+      <PlanetHudOverlay
+        manifest={manifest}
+        plots={plots}
+        selectedPlotId="SP-001"
+        buildingState={buildingState}
+        webglAvailable
+        graphicsTierId="medium"
+        autoTierNotice={false}
+        onGraphicsTierChange={onGraphicsTierChange}
+        onSelectPlot={vi.fn()}
+        onSetBuilding={vi.fn()}
+        onResetOrbit={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("graphics-tier-badge")).toHaveTextContent("Medium");
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("graphics-tier-select"));
+    const high = await screen.findByRole("option", { name: "High" });
+    await user.click(high);
+    expect(onGraphicsTierChange).toHaveBeenCalledWith("high");
+  });
 });

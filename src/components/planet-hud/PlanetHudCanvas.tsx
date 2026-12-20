@@ -1,11 +1,13 @@
-import { Suspense, useCallback, type ReactNode } from "react";
+import { Suspense, useCallback, useMemo, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import type { WebGLRenderer } from "three";
 import { Loader2 } from "lucide-react";
+import type { GraphicsTierSettings } from "@/lib/planet-hud/types";
 
 type PlanetHudCanvasProps = {
   children: ReactNode;
   className?: string;
+  graphicsTier: GraphicsTierSettings;
 };
 
 function CanvasFallback() {
@@ -17,7 +19,12 @@ function CanvasFallback() {
   );
 }
 
-export function PlanetHudCanvas({ children, className }: PlanetHudCanvasProps) {
+export function PlanetHudCanvas({ children, className, graphicsTier }: PlanetHudCanvasProps) {
+  const dpr = useMemo(() => {
+    if (typeof window === "undefined") return 1;
+    return Math.min(window.devicePixelRatio, graphicsTier.pixelRatioCap);
+  }, [graphicsTier.pixelRatioCap]);
+
   const onCreated = useCallback(({ gl }: { gl: WebGLRenderer }) => {
     gl.setClearColor("#09080c", 1);
     const canvas = gl.domElement;
@@ -29,9 +36,10 @@ export function PlanetHudCanvas({ children, className }: PlanetHudCanvasProps) {
     <div className={className ?? "relative h-full w-full"}>
       <Suspense fallback={<CanvasFallback />}>
         <Canvas
-          dpr={[1, 2]}
+          dpr={dpr}
+          shadows={graphicsTier.shadows}
           camera={{ position: [0, 0.12, 3.35], fov: 45, near: 0.05, far: 80 }}
-          gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+          gl={{ antialias: graphicsTier.pixelRatioCap > 1, alpha: false, powerPreference: "high-performance" }}
           onCreated={onCreated}
         >
           <color attach="background" args={["#09080c"]} />

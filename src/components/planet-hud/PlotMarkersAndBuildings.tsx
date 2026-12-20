@@ -1,8 +1,6 @@
 import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
-import { Group } from "three";
-import type { HeightmapSampler } from "@/lib/planet-hud/heightmap-sampler";
-import { quaternionFromUpToNormal } from "@/lib/planet-hud/quaternion";
+import { plotOrientationQuaternion, plotPositionVec } from "@/lib/planet-hud/plot-surface";
 import type { PlanetHudManifest, SamplePlotRecord, Wave1ModelId } from "@/lib/planet-hud/types";
 import { manifestModelUrl } from "@/lib/planet-hud/manifest";
 import type { PlotBuildingsState } from "@/lib/planet-hud/types";
@@ -10,10 +8,10 @@ import type { PlotBuildingsState } from "@/lib/planet-hud/types";
 type PlotMarkersAndBuildingsProps = {
   plots: SamplePlotRecord[];
   buildingState: PlotBuildingsState;
-  sampler: HeightmapSampler;
   manifest: PlanetHudManifest;
   selectedPlotId: string | null;
   onSelectPlot: (plotId: string) => void;
+  showBuildings: boolean;
 };
 
 const SCALE = 0.038;
@@ -42,10 +40,10 @@ function BuildingInstance({
 export function PlotMarkersAndBuildings({
   plots,
   buildingState,
-  sampler,
   manifest,
   selectedPlotId,
   onSelectPlot,
+  showBuildings,
 }: PlotMarkersAndBuildingsProps) {
   const modelUrlById = useMemo(() => {
     const map = new Map<Wave1ModelId, string>();
@@ -58,8 +56,8 @@ export function PlotMarkersAndBuildings({
   return (
     <group>
       {plots.map((plot) => {
-        const { position, normal } = sampler.surfaceAtLatLon(plot.latDeg, plot.lonDeg);
-        const q = quaternionFromUpToNormal(normal[0], normal[1], normal[2]);
+        const position = plotPositionVec(plot).toArray() as [number, number, number];
+        const q = plotOrientationQuaternion(plot);
         const buildingId = buildingState[plot.id] ?? null;
         const selected = plot.id === selectedPlotId;
         const pinScale = selected ? 1.35 : 1;
@@ -81,7 +79,7 @@ export function PlotMarkersAndBuildings({
                 emissiveIntensity={selected ? 1.2 : 0.65}
               />
             </mesh>
-            {buildingId ? (
+            {showBuildings && buildingId ? (
               <BuildingInstance
                 modelUrl={modelUrlById.get(buildingId)!}
                 position={position}

@@ -2,7 +2,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import World from "@/pages/World";
-import type { HeightmapSampler } from "@/lib/planet-hud/heightmap-sampler";
 import type { PlanetHudManifest, SamplePlotRecord } from "@/lib/planet-hud/types";
 
 const plots: SamplePlotRecord[] = [
@@ -11,6 +10,8 @@ const plots: SamplePlotRecord[] = [
     regionName: "Northern Alpine Reach",
     latDeg: 10,
     lonDeg: 20,
+    surfacePosition: [0.1, 0.9, 0.1],
+    surfaceNormal: [0, 1, 0],
     status: "held-activated",
     permitTier: "freedman",
     buildingId: "yurt",
@@ -20,6 +21,8 @@ const plots: SamplePlotRecord[] = [
     regionName: "Violet Steppe",
     latDeg: 12,
     lonDeg: 25,
+    surfacePosition: [0.2, 0.8, 0.2],
+    surfaceNormal: [0, 1, 0],
     status: "held-unactivated",
     permitTier: "artisan",
     buildingId: "corral",
@@ -29,6 +32,8 @@ const plots: SamplePlotRecord[] = [
     regionName: "Chaos Coast Shelf",
     latDeg: 8,
     lonDeg: 30,
+    surfacePosition: [0.3, 0.7, 0.3],
+    surfaceNormal: [0, 1, 0],
     status: "available",
     permitTier: "bagatur",
     buildingId: null,
@@ -36,24 +41,15 @@ const plots: SamplePlotRecord[] = [
 ];
 
 const mockManifest = {
-  version: "1.2.0",
+  version: "1.5.0",
   projection: "equirectangular",
-  heightParams: { seaLevel: 0.48, planetRadius: 1, displacementScale: 0.06 },
-  pbr: {
-    displacementScale: 0.06,
-    displacementBias: -0.03,
-    normalScale: [1, 1],
-    metalness: 0,
-    emissiveColor: "#ffd27d",
-    emissiveIntensity: 1.6,
-  },
+  planetModel: "sarakt-prime-planet.glb",
   atmosphere: {
     rimColorPrimary: "#4f5bd5",
     rimColorSecondary: "#8a46d8",
-    opacity: 0.35,
+    opacity: 0.45,
     fresnelPower: 3,
-    intensity: 0.55,
-    haloScale: 1.025,
+    shellRadius: 1.04,
   },
   starLight: {
     direction: [0.55, 0.62, 0.56],
@@ -62,13 +58,34 @@ const mockManifest = {
     ambientColor: "#1b1a41",
     ambientIntensity: 0.08,
   },
-  maps: {
-    albedo: { file: "sarakt-albedo-2048x1024.webp" },
-    heightmap: { file: "sarakt-heightmap-2048x1024.png" },
-    roughness: { file: "sarakt-roughness-2048x1024.webp" },
-    normal: { file: "sarakt-normal-2048x1024.webp" },
-    nightlights: { file: "sarakt-nightlights-2048x1024.webp" },
+  graphicsTiers: {
+    low: {
+      pixelRatioCap: 1,
+      normalMap: false,
+      shadows: false,
+      plotZoomTrees: 24,
+      plotZoomGrassTufts: 0,
+    },
+    medium: {
+      pixelRatioCap: 1.25,
+      normalMap: true,
+      shadows: false,
+      plotZoomTrees: 60,
+      plotZoomGrassTufts: 600,
+    },
+    high: {
+      pixelRatioCap: 2,
+      normalMap: true,
+      shadows: "1024",
+      plotZoomTrees: 140,
+      plotZoomGrassTufts: 2000,
+      grassWind: "yes",
+    },
   },
+  vegetationModels: [
+    { id: "tree", file: "models/sarakt-tree.glb" },
+    { id: "grass", file: "models/sarakt-grass.glb" },
+  ],
   samplePlots: [],
   models: [{ id: "yurt", label: "Felt Yurt", file: "models/yurt.glb" }],
 } as PlanetHudManifest;
@@ -99,14 +116,8 @@ vi.mock("@/lib/planet-hud/manifest", async (importOriginal) => {
   return {
     ...actual,
     fetchPlanetHudManifest: vi.fn(async () => mockManifest),
-    manifestTextureUrl: (m: PlanetHudManifest, key: keyof PlanetHudManifest["maps"]) =>
-      `/planet-hud/${m.maps[key].file}`,
   };
 });
-
-vi.mock("@/lib/planet-hud/heightmap-sampler", () => ({
-  loadHeightmapSamplerFromUrl: vi.fn(async () => ({}) as HeightmapSampler),
-}));
 
 vi.mock("@/lib/planet-hud/sample-plots", () => ({
   samplePlotsFromManifest: vi.fn(() => plots),

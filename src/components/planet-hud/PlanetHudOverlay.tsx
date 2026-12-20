@@ -11,7 +11,14 @@ import {
 } from "@/components/ui/select";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { PERMIT_TIER_LABEL, PLOT_STATUS_LABEL } from "@/lib/planet-hud/display-copy";
-import type { PlanetHudManifest, PlotBuildingsState, SamplePlotRecord, Wave1ModelId } from "@/lib/planet-hud/types";
+import { GRAPHICS_TIER_LABEL } from "@/lib/planet-hud/graphics-tier";
+import type {
+  GraphicsTierId,
+  PlanetHudManifest,
+  PlotBuildingsState,
+  SamplePlotRecord,
+  Wave1ModelId,
+} from "@/lib/planet-hud/types";
 
 type PlanetHudOverlayProps = {
   manifest: PlanetHudManifest;
@@ -19,6 +26,9 @@ type PlanetHudOverlayProps = {
   selectedPlotId: string | null;
   buildingState: PlotBuildingsState;
   webglAvailable: boolean;
+  graphicsTierId: GraphicsTierId;
+  autoTierNotice: boolean;
+  onGraphicsTierChange: (tier: GraphicsTierId) => void;
   onSelectPlot: (plotId: string) => void;
   onSetBuilding: (plotId: string, buildingId: Wave1ModelId | null) => void;
   onResetOrbit: () => void;
@@ -33,6 +43,9 @@ export function PlanetHudOverlay({
   selectedPlotId,
   buildingState,
   webglAvailable,
+  graphicsTierId,
+  autoTierNotice,
+  onGraphicsTierChange,
   onSelectPlot,
   onSetBuilding,
   onResetOrbit,
@@ -62,6 +75,14 @@ export function PlanetHudOverlay({
       <div className="pointer-events-auto flex flex-wrap items-center gap-2">
         <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
           Preview Mode · Sample Plots
+        </Badge>
+        <Badge
+          variant="outline"
+          className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+          data-testid="graphics-tier-badge"
+        >
+          Graphics · {GRAPHICS_TIER_LABEL[graphicsTierId]}
+          {autoTierNotice ? " (auto)" : ""}
         </Badge>
         {!webglAvailable ? (
           <span className="text-xs text-[#aa84eb]">WebGL unavailable — catalog preview only</span>
@@ -123,6 +144,31 @@ export function PlanetHudOverlay({
             </div>
 
             <div className="mt-4 space-y-3">
+              <div>
+                <label className="text-xs font-medium text-[#aa84eb]" htmlFor="graphics-tier-select">
+                  Graphics quality
+                </label>
+                <Select
+                  value={graphicsTierId}
+                  onValueChange={(v) => onGraphicsTierChange(v as GraphicsTierId)}
+                >
+                  <SelectTrigger
+                    id="graphics-tier-select"
+                    data-testid="graphics-tier-select"
+                    className="mt-1 border-[#282334] bg-[#09080c]/60"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["low", "medium", "high"] as GraphicsTierId[]).map((tier) => (
+                      <SelectItem key={tier} value={tier}>
+                        {GRAPHICS_TIER_LABEL[tier]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div>
                 <label className="text-xs font-medium text-[#aa84eb]" htmlFor="plot-select">
                   Quick plot selector

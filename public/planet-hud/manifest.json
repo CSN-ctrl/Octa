@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.5.0",
   "project": "Sarakt \u2014 Chaos Star Universe",
   "preset": "Sarakt Prime (matches sarakt-prime-isolated-3d-render.png)",
   "seed": 20260901,
@@ -83,12 +83,14 @@
     "emissiveIntensity": 1.6
   },
   "atmosphere": {
+    "type": "fresnelRim",
     "rimColorPrimary": "#4f5bd5",
     "rimColorSecondary": "#8a46d8",
-    "opacity": 0.35,
+    "opacity": 0.45,
     "fresnelPower": 3.0,
-    "intensity": 0.55,
-    "haloScale": 1.025
+    "shellRadius": 1.04,
+    "blending": "additive",
+    "side": "BackSide"
   },
   "starLight": {
     "name": "Chaos Star (upper-right studio key)",
@@ -106,226 +108,282 @@
     {
       "id": "SP-001",
       "name": "Northern Alpine Reach",
-      "lat": 61.9629,
-      "lon": 74.6191,
-      "u": 0.707275,
-      "v": 0.155762,
-      "pixel": [
-        1448,
-        159
+      "lat": 63.0,
+      "lon": 74.0,
+      "surfaceRadius": 1.05044,
+      "position": [
+        0.45842,
+        0.93595,
+        0.13145
       ],
-      "elevationNormalized": 0.8667,
-      "elevationByte": 221,
+      "normal": [
+        0.56763,
+        0.70368,
+        0.42735
+      ],
       "biome": "alpine",
-      "isLand": true
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-002",
       "name": "Violet Steppe",
-      "lat": -39.2871,
-      "lon": -56.1621,
-      "u": 0.343994,
-      "v": 0.718262,
-      "pixel": [
-        704,
-        735
+      "lat": -16.0,
+      "lon": -52.0,
+      "surfaceRadius": 1.02545,
+      "position": [
+        -0.77676,
+        -0.28265,
+        0.60687
       ],
-      "elevationNormalized": 0.6314,
-      "elevationByte": 161,
+      "normal": [
+        -0.74079,
+        -0.28606,
+        0.60778
+      ],
       "biome": "forest",
-      "isLand": true
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-003",
       "name": "Chaos Coast Shelf",
-      "lat": -53.877,
-      "lon": -90.2637,
-      "u": 0.249268,
-      "v": 0.799316,
-      "pixel": [
-        510,
-        818
+      "lat": -36.0,
+      "lon": -64.0,
+      "surfaceRadius": 1.0265,
+      "position": [
+        -0.74641,
+        -0.60336,
+        0.36405
       ],
-      "elevationNormalized": 0.5333,
-      "elevationByte": 136,
+      "normal": [
+        -0.76097,
+        -0.55561,
+        0.33501
+      ],
       "biome": "coastal",
-      "isLand": true
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-004",
-      "name": "Amethyst Canopy",
-      "lat": -41.3965,
-      "lon": 54.9316,
-      "u": 0.652588,
-      "v": 0.72998,
-      "pixel": [
-        1336,
-        747
+      "name": "Genesis Basin",
+      "lat": 30.0,
+      "lon": -96.0,
+      "surfaceRadius": 1.02586,
+      "position": [
+        -0.88356,
+        0.51293,
+        -0.09287
       ],
-      "elevationNormalized": 0.6353,
-      "elevationByte": 162,
+      "normal": [
+        -0.85286,
+        0.51589,
+        -0.08052
+      ],
       "biome": "forest",
-      "isLand": true
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-005",
-      "name": "Lilac Basin",
-      "lat": -7.998,
-      "lon": -21.709,
-      "u": 0.439697,
-      "v": 0.544434,
-      "pixel": [
-        900,
-        557
+      "name": "Lilac Highlands",
+      "lat": 42.0,
+      "lon": -72.0,
+      "surfaceRadius": 1.0264,
+      "position": [
+        -0.72543,
+        0.6868,
+        0.23571
       ],
-      "elevationNormalized": 0.5882,
-      "elevationByte": 150,
+      "normal": [
+        -0.71621,
+        0.66469,
+        0.21267
+      ],
       "biome": "forest",
-      "isLand": true
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-006",
-      "name": "Silver Ridge Pass",
-      "lat": 74.9707,
-      "lon": -147.5684,
-      "u": 0.090088,
-      "v": 0.083496,
-      "pixel": [
-        184,
-        85
+      "name": "Aul Crossing",
+      "lat": 12.0,
+      "lon": -82.0,
+      "surfaceRadius": 1.0247,
+      "position": [
+        -0.99255,
+        0.21305,
+        0.13949
       ],
-      "elevationNormalized": 0.8431,
-      "elevationByte": 215,
-      "biome": "alpine",
-      "isLand": true
+      "normal": [
+        -0.96286,
+        0.2157,
+        0.16241
+      ],
+      "biome": "coastal",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-007",
-      "name": "Navy Bay Strand",
-      "lat": 26.4551,
-      "lon": -28.0371,
-      "u": 0.422119,
-      "v": 0.353027,
-      "pixel": [
-        864,
-        361
+      "name": "Eastern Bay Reach",
+      "lat": 12.0,
+      "lon": 16.0,
+      "surfaceRadius": 1.0256,
+      "position": [
+        0.27652,
+        0.21323,
+        0.96433
       ],
-      "elevationNormalized": 0.5216,
-      "elevationByte": 133,
-      "biome": "coastal",
-      "isLand": true
+      "normal": [
+        0.29297,
+        0.21254,
+        0.9322
+      ],
+      "biome": "forest",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-008",
-      "name": "Kurgan Highland",
-      "lat": 85.166,
-      "lon": 130.6934,
-      "u": 0.863037,
-      "v": 0.026855,
-      "pixel": [
-        1767,
-        27
+      "name": "Magenta Delta",
+      "lat": -10.0,
+      "lon": 30.0,
+      "surfaceRadius": 1.02514,
+      "position": [
+        0.50478,
+        -0.17801,
+        0.87431
       ],
-      "elevationNormalized": 0.7569,
-      "elevationByte": 193,
-      "biome": "highland",
-      "isLand": true
+      "normal": [
+        0.46061,
+        -0.16411,
+        0.8723
+      ],
+      "biome": "coastal",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-009",
-      "name": "Magenta Delta",
-      "lat": 46.4941,
-      "lon": -13.623,
-      "u": 0.462158,
-      "v": 0.241699,
-      "pixel": [
-        946,
-        247
+      "name": "Kurgan Ridge",
+      "lat": 30.0,
+      "lon": 40.0,
+      "surfaceRadius": 1.02487,
+      "position": [
+        0.57052,
+        0.51244,
+        0.67991
       ],
-      "elevationNormalized": 0.5216,
-      "elevationByte": 133,
-      "biome": "coastal",
-      "isLand": true
+      "normal": [
+        0.5375,
+        0.51791,
+        0.66548
+      ],
+      "biome": "forest",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-010",
-      "name": "Dulo Plateau",
-      "lat": 69.873,
-      "lon": 141.416,
-      "u": 0.892822,
-      "v": 0.111816,
-      "pixel": [
-        1828,
-        114
+      "name": "Far Shore Commons",
+      "lat": 5.0,
+      "lon": 115.0,
+      "surfaceRadius": 1.02498,
+      "position": [
+        0.92541,
+        0.08933,
+        -0.43153
       ],
-      "elevationNormalized": 0.7647,
-      "elevationByte": 195,
-      "biome": "highland",
-      "isLand": true
+      "normal": [
+        0.91064,
+        0.0942,
+        -0.40233
+      ],
+      "biome": "forest",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-011",
-      "name": "Genesis Lowlands",
-      "lat": 3.9551,
-      "lon": -110.6543,
-      "u": 0.192627,
-      "v": 0.478027,
-      "pixel": [
-        394,
-        489
+      "name": "Starfall Plains",
+      "lat": -18.0,
+      "lon": 134.0,
+      "surfaceRadius": 1.0263,
+      "position": [
+        0.70212,
+        -0.31714,
+        -0.67803
       ],
-      "elevationNormalized": 0.6471,
-      "elevationByte": 165,
+      "normal": [
+        0.6985,
+        -0.27478,
+        -0.66075
+      ],
       "biome": "forest",
-      "isLand": true
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-012",
-      "name": "Frostspire Col",
-      "lat": 68.291,
-      "lon": -174.2871,
-      "u": 0.015869,
-      "v": 0.120605,
-      "pixel": [
-        32,
-        123
+      "name": "Caravan Gate",
+      "lat": 30.0,
+      "lon": 150.0,
+      "surfaceRadius": 1.02554,
+      "position": [
+        0.44407,
+        0.51277,
+        -0.76916
       ],
-      "elevationNormalized": 0.8863,
-      "elevationByte": 226,
-      "biome": "alpine",
-      "isLand": true
+      "normal": [
+        0.44742,
+        0.51642,
+        -0.73016
+      ],
+      "biome": "coastal",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-013",
-      "name": "Caravan Isthmus",
-      "lat": -57.5684,
-      "lon": 130.8691,
-      "u": 0.863525,
-      "v": 0.819824,
-      "pixel": [
-        1768,
-        839
+      "name": "Southern Isle Hold",
+      "lat": -44.0,
+      "lon": -150.0,
+      "surfaceRadius": 1.02618,
+      "position": [
+        -0.36909,
+        -0.71285,
+        -0.63928
       ],
-      "elevationNormalized": 0.5176,
-      "elevationByte": 132,
-      "biome": "coastal",
-      "isLand": true
+      "normal": [
+        -0.33221,
+        -0.71425,
+        -0.61602
+      ],
+      "biome": "forest",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     },
     {
       "id": "SP-014",
-      "name": "Starfall Meadow",
-      "lat": -59.1504,
-      "lon": 75.3223,
-      "u": 0.709229,
-      "v": 0.828613,
-      "pixel": [
-        1452,
-        848
+      "name": "Snowline Watch",
+      "lat": 64.0,
+      "lon": -110.0,
+      "surfaceRadius": 1.07169,
+      "position": [
+        -0.44146,
+        0.96322,
+        -0.16068
       ],
-      "elevationNormalized": 0.5725,
-      "elevationByte": 146,
-      "biome": "forest",
-      "isLand": true
+      "normal": [
+        -0.92718,
+        0.32872,
+        -0.17967
+      ],
+      "biome": "alpine",
+      "isLand": true,
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
     }
   ],
   "legacyMaps1024": [
@@ -574,6 +632,238 @@
           0.92
         ]
       }
+    }
+  ],
+  "planetModel": "sarakt-prime-planet.glb",
+  "planetModelStats": {
+    "triangles": 21216,
+    "vertices": 16549,
+    "bytes": 761548,
+    "bounds": {
+      "min": [
+        -1.09776,
+        -1.0,
+        -1.04275
+      ],
+      "max": [
+        1.12773,
+        1.26334,
+        1.11078
+      ]
+    },
+    "oceanRadius": 1.0,
+    "northPolePeakRadius": 1.27422,
+    "upAxis": "+Y",
+    "drawCalls": 3,
+    "meshes": [
+      {
+        "name": "PlanetSurface",
+        "triangles": 12864,
+        "vertices": 6693,
+        "material": "SaraktPrimeSurfacePBR"
+      },
+      {
+        "name": "GoldenCitySpires",
+        "triangles": 1152,
+        "vertices": 3456,
+        "material": "GoldenCitySpires"
+      },
+      {
+        "name": "GlobeTrees",
+        "triangles": 7200,
+        "vertices": 6400,
+        "material": "GlobeTreesWhiteTrunkVioletLeaf"
+      }
+    ],
+    "embeddedTextures": [
+      {
+        "name": "albedoAO",
+        "mimeType": "image/jpeg",
+        "width": 1024,
+        "height": 512,
+        "bytes": 74719
+      },
+      {
+        "name": "normal",
+        "mimeType": "image/jpeg",
+        "width": 1024,
+        "height": 512,
+        "bytes": 77778
+      },
+      {
+        "name": "orm",
+        "mimeType": "image/jpeg",
+        "width": 512,
+        "height": 256,
+        "bytes": 15079
+      },
+      {
+        "name": "emissive",
+        "mimeType": "image/png",
+        "width": 1024,
+        "height": 512,
+        "bytes": 63470
+      }
+    ],
+    "textureSlots": {
+      "baseColorTexture": "albedoAO (sRGB, baked cavity AO)",
+      "normalTexture": "normal (tangent space, OpenGL +Y north/up)",
+      "occlusionTexture": "orm.R",
+      "metallicRoughnessTexture": "orm.G roughness / orm.B metallic",
+      "emissiveTexture": "emissive (lossless PNG so ocean stays exactly 0; sRGB gold on black, emissiveFactor [1,1,1])"
+    },
+    "emissiveOceanPixelsLit": 0,
+    "coordinateConvention": "dir(lat,lon)=(cos(lat)sin(lon), sin(lat), cos(lat)cos(lon)); u=(lon+180)/360, v=(90-lat)/180",
+    "generator": "generate_planet_v15.py",
+    "seed": 1505,
+    "peakRadius": 1.27422,
+    "globeTrees": 400,
+    "globeTreeTriangles": 18
+  },
+  "lighting": {
+    "toneMapping": "ACESFilmic",
+    "outputColorSpace": "srgb",
+    "chaosStar": {
+      "type": "DirectionalLight",
+      "color": "#e8e3ee",
+      "intensity": 2.6,
+      "direction": [
+        0.55,
+        0.62,
+        0.56
+      ]
+    },
+    "hemisphere": {
+      "skyColor": "#4f5bd5",
+      "groundColor": "#09080c",
+      "intensity": 0.3
+    },
+    "plotZoomFill": {
+      "type": "DirectionalLight",
+      "color": "#d0a2ea",
+      "intensity": 0.5,
+      "enableBelowCameraDistance": 1.6
+    },
+    "envMap": "none (baked AO + hemisphere)",
+    "emissiveIntensity": {
+      "low": 1.0,
+      "medium": 1.2,
+      "high": 1.6
+    }
+  },
+  "modelsSha256Verified": {
+    "yurt.glb": "ed5b6c41b8434c9ba47a3b28c68fa57f724401c12f5bcff71d061120247787d1",
+    "corral.glb": "55eb01ffc34d20d8b7d61168abb0558eca1c337b1428f4f5732ee0fbe2b909a5",
+    "granary.glb": "eaa2b41218143f43891f1a48af3ef94033cc6634d37744013ff0df1f78b7f1e3",
+    "tannery.glb": "2739107716a1d9f493f94871dbba3cf53049b6df75ab4131d7c5fee144e22409",
+    "forge.glb": "2ad8ae5121eb84ed0abdc8e2f252bb6192846ea0f82f5fc5e6d0b92ffdcde960",
+    "barracks.glb": "e7f5945a15105fcfd3d03b778dc7dad30d761f363c8b2bc836fba6dbd30301f1",
+    "palisade.glb": "b2fc9217fd6a373343329ffacf3f123e22ce962000f68a3000b53e84bc8daf62",
+    "waystation.glb": "779482471f55582e688c624ca43eab8ca32af56ca93c704417fd8f8bf61f0046"
+  },
+  "technicalArtSpec": "technical-art-spec-v1.4.md",
+  "graphicsTiers": {
+    "low": {
+      "pixelRatioCap": 1.0,
+      "antialias": false,
+      "shadows": false,
+      "bloom": false,
+      "postProcessing": false,
+      "atmosphere": "single additive BackSide Fresnel shell, no noise",
+      "normalMap": false,
+      "aoMap": true,
+      "maxTextureSize": 512,
+      "buildingLOD": "LOD1 only, InstancedMesh",
+      "targetFps": 30,
+      "maxDrawCalls": 40,
+      "plotZoomTrees": 24,
+      "plotZoomGrassTufts": 0,
+      "globeTrees": "baked into GlobeTrees mesh (always on)",
+      "vegetationDrawCalls": 1
+    },
+    "medium": {
+      "pixelRatioCap": 1.25,
+      "antialias": "FXAA",
+      "shadows": false,
+      "bloom": false,
+      "postProcessing": "FXAA only",
+      "atmosphere": "Fresnel shell + star-side tint",
+      "normalMap": true,
+      "aoMap": true,
+      "maxTextureSize": 1024,
+      "buildingLOD": "LOD0 within 0.35 units of camera",
+      "targetFps": 60,
+      "maxDrawCalls": 80,
+      "plotZoomTrees": 60,
+      "plotZoomGrassTufts": 600,
+      "vegetationDrawCalls": 2
+    },
+    "high": {
+      "pixelRatioCap": 2.0,
+      "antialias": "MSAA 4x",
+      "shadows": "1024 PCF, plot-zoom only",
+      "bloom": {
+        "strength": 0.6,
+        "radius": 0.4,
+        "threshold": 0.85
+      },
+      "postProcessing": "bloom + ACES",
+      "atmosphere": "Fresnel shell + scattering gradient",
+      "normalMap": true,
+      "aoMap": true,
+      "maxTextureSize": 1024,
+      "buildingLOD": "LOD0",
+      "targetFps": 60,
+      "maxDrawCalls": 120,
+      "plotZoomTrees": 140,
+      "plotZoomGrassTufts": 2000,
+      "vegetationDrawCalls": 2,
+      "grassWind": "vertex shader sway on blade tips"
+    }
+  },
+  "vegetationModels": [
+    {
+      "id": "tree",
+      "label": "Sarakt Tree (white trunk, violet leaves)",
+      "file": "models/sarakt-tree.glb",
+      "triangles": 64,
+      "bytes": 6948,
+      "bounds": {
+        "min": [
+          -0.34,
+          0.0,
+          -0.2944
+        ],
+        "max": [
+          0.34,
+          1.18,
+          0.2944
+        ]
+      },
+      "instancing": "InstancedMesh, 1 draw call",
+      "lod": "LOD1 plot zoom"
+    },
+    {
+      "id": "grass",
+      "label": "Sarakt Violet Grass Tuft",
+      "file": "models/sarakt-grass.glb",
+      "triangles": 24,
+      "bytes": 3340,
+      "bounds": {
+        "min": [
+          -0.1407,
+          0.0,
+          -0.1091
+        ],
+        "max": [
+          0.1039,
+          0.3614,
+          0.1116
+        ]
+      },
+      "doubleSided": true,
+      "instancing": "InstancedMesh, 1 draw call",
+      "lod": "LOD1 plot zoom"
     }
   ]
 }

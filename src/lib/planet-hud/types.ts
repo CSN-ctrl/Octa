@@ -1,21 +1,26 @@
 export const PLANET_HUD_ASSET_BASE = "/planet-hud";
 
-export type PlanetHudMapKey =
-  | "albedo"
-  | "heightmap"
-  | "roughness"
-  | "normal"
-  | "nightlights";
+export type GraphicsTierId = "low" | "medium" | "high";
+
+export type GraphicsTierSettings = {
+  pixelRatioCap: number;
+  normalMap: boolean;
+  shadows: boolean;
+  plotZoomTrees: number;
+  plotZoomGrassTufts: number;
+  grassWind: boolean;
+};
 
 export type PlanetHudManifest = {
   version: string;
   projection: string;
-  heightParams: {
+  planetModel: string;
+  heightParams?: {
     seaLevel: number;
     planetRadius: number;
     displacementScale: number;
   };
-  pbr: {
+  pbr?: {
     displacementScale: number;
     displacementBias: number;
     normalScale: [number, number];
@@ -28,8 +33,9 @@ export type PlanetHudManifest = {
     rimColorSecondary: string;
     opacity: number;
     fresnelPower: number;
-    intensity: number;
-    haloScale: number;
+    shellRadius: number;
+    intensity?: number;
+    haloScale?: number;
   };
   starLight: {
     direction: [number, number, number];
@@ -38,7 +44,35 @@ export type PlanetHudManifest = {
     ambientColor: string;
     ambientIntensity: number;
   };
-  maps: Record<PlanetHudMapKey, { file: string; width?: number; height?: number }>;
+  lighting?: {
+    chaosStar: {
+      color: string;
+      intensity: number;
+      direction: [number, number, number];
+    };
+    hemisphere: {
+      skyColor: string;
+      groundColor: string;
+      intensity: number;
+    };
+    plotZoomFill: {
+      color: string;
+      intensity: number;
+      enableBelowCameraDistance: number;
+    };
+  };
+  graphicsTiers: Record<
+    GraphicsTierId,
+    {
+      pixelRatioCap: number;
+      normalMap: boolean;
+      shadows: boolean | string;
+      plotZoomTrees: number;
+      plotZoomGrassTufts: number;
+      grassWind?: string;
+    }
+  >;
+  vegetationModels: { id: string; file: string }[];
   samplePlots: ManifestSamplePlot[];
   models: PlanetHudModelDef[];
 };
@@ -48,8 +82,9 @@ export type ManifestSamplePlot = {
   name: string;
   lat: number;
   lon: number;
-  u: number;
-  v: number;
+  position: [number, number, number];
+  normal: [number, number, number];
+  surfaceRadius: number;
   biome: string;
   isLand: boolean;
 };
@@ -79,6 +114,8 @@ export type SamplePlotRecord = {
   regionName: string;
   latDeg: number;
   lonDeg: number;
+  surfacePosition: [number, number, number];
+  surfaceNormal: [number, number, number];
   status: PlotActivationStatus;
   permitTier: PermitTierId;
   buildingId: Wave1ModelId | null;
@@ -92,3 +129,7 @@ export type DisplacementParams = {
   displacementBias: number;
   seaLevel: number;
 };
+
+/** Camera distance thresholds for plot-zoom LOD (with ±0.1 hysteresis). */
+export const PLOT_ZOOM_LOD_ENTER = 1.5;
+export const PLOT_ZOOM_LOD_EXIT = 1.7;

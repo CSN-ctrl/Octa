@@ -94,13 +94,14 @@ describe("sample plots", () => {
       "public/planet-hud/manifest.json",
     );
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as PlanetHudManifest;
-    expect(manifest.version).toBe("1.2.0");
-    expect(manifest.maps.heightmap.file).toBe("sarakt-heightmap-2048x1024.png");
+    expect(manifest.version).toBe("1.5.0");
+    expect(manifest.planetModel).toBe("sarakt-prime-planet.glb");
     const plots = samplePlotsFromManifest(manifest);
     expect(plots).toHaveLength(14);
     expect(plots[0]?.id).toBe("SP-001");
     expect(plots[0]?.regionName).toBe("Northern Alpine Reach");
-    expect(plots[1]?.latDeg).toBeCloseTo(-39.2871, 3);
+    expect(plots[0]?.surfacePosition).toHaveLength(3);
+    expect(plots[1]?.latDeg).toBeCloseTo(-16, 1);
   });
 });
 
@@ -112,6 +113,8 @@ describe("plot state helpers", () => {
         regionName: "Test",
         latDeg: 0,
         lonDeg: 0,
+        surfacePosition: [0, 1, 0] as [number, number, number],
+        surfaceNormal: [0, 1, 0] as [number, number, number],
         status: "available" as const,
         permitTier: "freedman" as const,
         buildingId: "yurt" as const,

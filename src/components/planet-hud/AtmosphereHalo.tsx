@@ -31,7 +31,7 @@ const fragmentShader = /* glsl */ `
 `;
 
 type AtmosphereHaloProps = {
-  haloScale: number;
+  shellRadius: number;
   rimColorPrimary: string;
   rimColorSecondary: string;
   opacity: number;
@@ -40,7 +40,7 @@ type AtmosphereHaloProps = {
 };
 
 export function AtmosphereHalo({
-  haloScale,
+  shellRadius,
   rimColorPrimary,
   rimColorSecondary,
   opacity,
@@ -67,10 +67,8 @@ export function AtmosphereHalo({
     [rimColorPrimary, rimColorSecondary, opacity, fresnelPower, intensity],
   );
 
-  const scaledHalo = haloScale * 1.012;
-
   return (
-    <mesh scale={scaledHalo}>
+    <mesh scale={shellRadius}>
       <sphereGeometry args={[1, 128, 64]} />
       <primitive object={mat} attach="material" />
     </mesh>

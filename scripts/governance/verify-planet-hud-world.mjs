@@ -42,6 +42,25 @@ function assertHomepageDoesNotPreloadThree() {
   for (const tag of preloads) console.log(`  ${tag}`);
 }
 
+async function assertPlanetHudV150Assets(origin) {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  if (manifest.version !== "1.5.0") {
+    throw new Error(`Expected manifest v1.5.0, got ${manifest.version}`);
+  }
+  const required = [
+    manifest.planetModel,
+    "models/sarakt-tree.glb",
+    "models/sarakt-grass.glb",
+  ];
+  for (const file of required) {
+    const res = await fetch(`${origin}${PLANET_HUD_BASE}/${file}`);
+    if (res.status !== 200) {
+      throw new Error(`Expected HTTP 200 for ${file}, got ${res.status}`);
+    }
+  }
+  console.log("verify-planet-hud-world: manifest v1.5.0 + planet GLB + vegetation GLBs OK");
+}
+
 async function selectPlotFromCombobox(page, labelSubstring) {
   await page.click("[data-testid=plot-select-trigger]");
   await new Promise((r) => setTimeout(r, 250));
@@ -56,29 +75,22 @@ async function selectPlotFromCombobox(page, labelSubstring) {
   throw new Error(`Plot option not found: ${labelSubstring}`);
 }
 
-async function readHudPlotId(page) {
-  return page.$eval("[data-testid=hud-plot-id]", (el) => el.textContent?.trim() ?? "");
-}
-
-async function assertPlanetHudV120Assets(origin) {
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  if (manifest.version !== "1.2.0") {
-    throw new Error(`Expected manifest v1.2.0, got ${manifest.version}`);
-  }
-  const required = [
-    "sarakt-albedo-2048x1024.webp",
-    "sarakt-heightmap-2048x1024.png",
-    "sarakt-roughness-2048x1024.webp",
-    "sarakt-normal-2048x1024.webp",
-    "sarakt-nightlights-2048x1024.webp",
-  ];
-  for (const file of required) {
-    const res = await fetch(`${origin}${PLANET_HUD_BASE}/${file}`);
-    if (res.status !== 200) {
-      throw new Error(`Expected HTTP 200 for ${file}, got ${res.status}`);
+async function selectGraphicsTier(page, tierLabel) {
+  await page.click("[data-testid=graphics-tier-select]");
+  await new Promise((r) => setTimeout(r, 250));
+  const options = await page.$$("[role=option]");
+  for (const opt of options) {
+    const text = await page.evaluate((el) => el.textContent ?? "", opt);
+    if (text.trim() === tierLabel) {
+      await opt.click();
+      return;
     }
   }
-  console.log("verify-planet-hud-world: manifest v1.2.0 + 5× 2048×1024 maps OK");
+  throw new Error(`Graphics tier option not found: ${tierLabel}`);
+}
+
+async function readHudPlotId(page) {
+  return page.$eval("[data-testid=hud-plot-id]", (el) => el.textContent?.trim() ?? "");
 }
 
 async function main() {
@@ -95,7 +107,7 @@ async function main() {
 
   try {
     await waitForPreview(preview);
-    await assertPlanetHudV120Assets(origin);
+    await assertPlanetHudV150Assets(origin);
     const executablePath = await chromium.executablePath();
     const browser = await puppeteer.launch({
       args: chromium.args,
@@ -119,6 +131,12 @@ async function main() {
     if (!initialId.startsWith("SP-")) {
       throw new Error(`Expected initial plot id SP-* got ${initialId}`);
     }
+
+    await selectGraphicsTier(page, "High");
+    await page.waitForFunction(
+      () => document.querySelector("[data-testid=graphics-tier-badge]")?.textContent?.includes("High"),
+      { timeout: 10_000 },
+    );
 
     await selectPlotFromCombobox(page, "SP-002");
     await page.waitForFunction(
