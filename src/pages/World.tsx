@@ -21,6 +21,7 @@ import type {
   Wave1ModelId,
 } from "@/lib/planet-hud/types";
 import { PLANET_HUD_ASSET_BASE } from "@/lib/planet-hud/types";
+import { hourToCyclePhase } from "@/lib/planet-hud/day-night-cycle";
 
 function detectWebGL(): boolean {
   if (typeof document === "undefined") return false;
@@ -46,6 +47,9 @@ export default function World() {
   const [autoTierNotice, setAutoTierNotice] = useState(false);
   const [manualTierLocked, setManualTierLocked] = useState(false);
   const [userHasInteracted, setUserHasInteracted] = useState(false);
+  const [cyclePhase, setCyclePhase] = useState(() => hourToCyclePhase(14));
+  const [autoCycleEnabled, setAutoCycleEnabled] = useState(true);
+  const [cameraRigToken, setCameraRigToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,12 +89,19 @@ export default function World() {
     setFocusPlotId(plotId);
     setCameraMode("plot-focus");
     setUserPausedSpin(true);
+    setCameraRigToken((t) => t + 1);
+  }, []);
+
+  const handleCyclePhaseChange = useCallback((phase: number) => {
+    setCyclePhase(phase);
+    setAutoCycleEnabled(false);
   }, []);
 
   const handleResetOrbit = useCallback(() => {
     setCameraMode("overview");
     setFocusPlotId(null);
     setUserPausedSpin(false);
+    setCameraRigToken((t) => t + 1);
   }, []);
 
   const handleSetBuilding = useCallback((plotId: string, buildingId: Wave1ModelId | null) => {
@@ -143,6 +154,10 @@ export default function World() {
               onAutoDowngrade={handleAutoDowngrade}
               autoDowngradeEnabled={!manualTierLocked && userHasInteracted}
               userHasInteracted={userHasInteracted}
+              cyclePhase={cyclePhase}
+              autoCycleEnabled={autoCycleEnabled}
+              onCyclePhaseChange={handleCyclePhaseChange}
+              cameraRigToken={cameraRigToken}
             />
           </PlanetHudCanvas>
         ) : null}
@@ -160,6 +175,10 @@ export default function World() {
             onSelectPlot={handleSelectPlot}
             onSetBuilding={handleSetBuilding}
             onResetOrbit={handleResetOrbit}
+            cyclePhase={cyclePhase}
+            autoCycleEnabled={autoCycleEnabled}
+            onCyclePhaseChange={handleCyclePhaseChange}
+            onAutoCycleChange={setAutoCycleEnabled}
           />
         ) : !loadError ? (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-[#9087a1]">

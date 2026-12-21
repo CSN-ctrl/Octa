@@ -31,16 +31,20 @@ function VegetationInstances({
   modelUrl,
   matrices,
   grassWind,
+  floraEmissiveIntensity,
 }: {
   modelUrl: string;
   matrices: Matrix4[];
   grassWind: boolean;
+  floraEmissiveIntensity: number;
 }) {
   const { scene } = useGLTF(modelUrl);
   const { geometry, material } = useMemo(() => firstMeshFromGltf(scene), [scene]);
   const meshRef = useRef<InstancedMesh>(null);
   const mat = useMemo(() => {
     const m = (material as MeshStandardMaterial).clone();
+    m.emissive.set("#ffffff");
+    m.emissiveIntensity = floraEmissiveIntensity;
     if (grassWind) {
       m.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = { value: 0 };
@@ -58,7 +62,11 @@ function VegetationInstances({
       };
     }
     return m;
-  }, [material, grassWind]);
+  }, [material, grassWind, floraEmissiveIntensity]);
+
+  useEffect(() => {
+    mat.emissiveIntensity = floraEmissiveIntensity;
+  }, [mat, floraEmissiveIntensity]);
 
   useEffect(() => {
     const mesh = meshRef.current;
@@ -83,9 +91,15 @@ type PlotVegetationInstancerProps = {
   manifest: PlanetHudManifest;
   plot: SamplePlotRecord | null;
   tier: GraphicsTierSettings;
+  floraEmissiveIntensity: number;
 };
 
-export function PlotVegetationInstancer({ manifest, plot, tier }: PlotVegetationInstancerProps) {
+export function PlotVegetationInstancer({
+  manifest,
+  plot,
+  tier,
+  floraEmissiveIntensity,
+}: PlotVegetationInstancerProps) {
   const treeUrl = vegetationModelUrl(manifest, "tree");
   const grassUrl = vegetationModelUrl(manifest, "grass");
 
@@ -103,11 +117,17 @@ export function PlotVegetationInstancer({ manifest, plot, tier }: PlotVegetation
 
   return (
     <group>
-      <VegetationInstances modelUrl={treeUrl} matrices={treeMatrices} grassWind={false} />
+      <VegetationInstances
+        modelUrl={treeUrl}
+        matrices={treeMatrices}
+        grassWind={false}
+        floraEmissiveIntensity={floraEmissiveIntensity}
+      />
       <VegetationInstances
         modelUrl={grassUrl}
         matrices={grassMatrices}
         grassWind={tier.grassWind}
+        floraEmissiveIntensity={floraEmissiveIntensity}
       />
     </group>
   );

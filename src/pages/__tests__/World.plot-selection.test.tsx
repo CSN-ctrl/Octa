@@ -41,7 +41,7 @@ const plots: SamplePlotRecord[] = [
 ];
 
 const mockManifest = {
-  version: "1.5.0",
+  version: "1.6.0",
   projection: "equirectangular",
   planetModel: "sarakt-prime-planet.glb",
   atmosphere: {

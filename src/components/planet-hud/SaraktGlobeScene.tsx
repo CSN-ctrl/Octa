@@ -28,6 +28,22 @@ import {
 } from "@/components/planet-hud/SaraktPrimePlanet";
 import { StarfieldBackdrop } from "@/components/planet-hud/StarfieldBackdrop";
 import { overviewHeroFraming } from "@/lib/planet-hud/camera-framing";
+import {
+  advanceCyclePhase,
+  ambientLightIntensity,
+  directionalLightIntensity,
+  hemisphereIntensities,
+  snapshotDayNight,
+} from "@/lib/planet-hud/day-night-cycle";
+import {
+  ORBIT_AZIMUTH_MAX,
+  ORBIT_AZIMUTH_MIN,
+  ORBIT_POLAR_MAX,
+  ORBIT_POLAR_MIN,
+  OVERVIEW_MAX_DISTANCE,
+  overviewOrbitMinDistance,
+  plotOrbitMinDistance,
+} from "@/lib/planet-hud/orbit-camera";
 import { plotPositionVec } from "@/lib/planet-hud/plot-surface";
 import { usePlotZoomLod } from "@/lib/planet-hud/use-plot-zoom-lod";
 
@@ -41,6 +57,7 @@ type SaraktGlobeSceneProps = {
   onSelectPlot: (plotId: string) => void;
   cameraMode: CameraMode;
   focusPlotId: string | null;
+  cameraRigToken: number;
   onUserInteract: () => void;
   idleSpinEnabled: boolean;
   graphicsTier: GraphicsTierSettings;
@@ -48,6 +65,9 @@ type SaraktGlobeSceneProps = {
   onAutoDowngrade: () => void;
   autoDowngradeEnabled: boolean;
   userHasInteracted: boolean;
+  cyclePhase: number;
+  autoCycleEnabled: boolean;
+  onCyclePhaseChange: (phase: number) => void;
 };
 
 function CameraRig({
@@ -55,17 +75,25 @@ function CameraRig({
   focusPlotId,
   plots,
   controlsRef,
+  cameraRigToken,
 }: {
   cameraMode: CameraMode;
   focusPlotId: string | null;
   plots: SamplePlotRecord[];
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
+  cameraRigToken: number;
 }) {
   const { camera, viewport } = useThree();
   const desiredCam = useRef(new Vector3());
   const desiredTarget = useRef(new Vector3());
+  const rigActive = useRef(true);
+  const lastToken = useRef(-1);
 
   useEffect(() => {
+    if (lastToken.current === cameraRigToken) return;
+    lastToken.current = cameraRigToken;
+    rigActive.current = true;
+
     if (cameraMode === "overview") {
       const hero = overviewHeroFraming(viewport.aspect);
       desiredCam.current.copy(hero.camera);
@@ -85,14 +113,20 @@ function CameraRig({
       .add(tangent.multiplyScalar(0.05));
     desiredCam.current.copy(camPos);
     desiredTarget.current.copy(surf);
-  }, [cameraMode, focusPlotId, plots, viewport.aspect]);
+  }, [cameraMode, focusPlotId, plots, viewport.aspect, cameraRigToken]);
 
   useFrame(() => {
+    if (!rigActive.current) return;
     const controls = controlsRef.current;
     camera.position.lerp(desiredCam.current, 0.06);
     if (controls) {
       controls.target.lerp(desiredTarget.current, 0.08);
       controls.update();
+    }
+    const posDelta = camera.position.distanceTo(desiredCam.current);
+    const tgtDelta = controls ? controls.target.distanceTo(desiredTarget.current) : 0;
+    if (posDelta < 0.008 && tgtDelta < 0.008) {
+      rigActive.current = false;
     }
   });
 
@@ -100,18 +134,17 @@ function CameraRig({
 }
 
 function ChaosStarKeyLight({
-  manifest,
+  sunDirection,
+  intensity,
+  color,
   castShadow,
 }: {
-  manifest: PlanetHudManifest;
+  sunDirection: Vector3;
+  intensity: number;
+  color: string;
   castShadow: boolean;
 }) {
   const lightRef = useRef<DirectionalLight>(null);
-  const chaos = manifest.lighting?.chaosStar;
-  const direction = chaos?.direction ?? manifest.starLight.direction;
-  const color = chaos?.color ?? manifest.starLight.color;
-  const intensity = chaos?.intensity ?? manifest.starLight.intensity;
-  const sunDirection = useMemo(() => new Vector3(...direction).normalize(), [direction]);
   const position = useMemo(
     () => sunDirection.clone().multiplyScalar(8).toArray() as [number, number, number],
     [sunDirection],
@@ -137,6 +170,29 @@ function ChaosStarKeyLight({
   );
 }
 
+function DayNightDriver({
+  autoCycleEnabled,
+  cyclePhase,
+  onCyclePhaseChange,
+}: {
+  autoCycleEnabled: boolean;
+  cyclePhase: number;
+  onCyclePhaseChange: (phase: number) => void;
+}) {
+  const phaseRef = useRef(cyclePhase);
+  phaseRef.current = cyclePhase;
+
+  useFrame((_, delta) => {
+    if (!autoCycleEnabled) return;
+    const next = advanceCyclePhase(phaseRef.current, delta);
+    if (Math.abs(next - phaseRef.current) > 1e-5) {
+      onCyclePhaseChange(next);
+    }
+  });
+
+  return null;
+}
+
 export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
   const {
     manifest,
@@ -146,6 +202,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
     onSelectPlot,
     cameraMode,
     focusPlotId,
+    cameraRigToken,
     onUserInteract,
     idleSpinEnabled,
     graphicsTier,
@@ -153,13 +210,22 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
     onAutoDowngrade,
     autoDowngradeEnabled,
     userHasInteracted,
+    cyclePhase,
+    autoCycleEnabled,
+    onCyclePhaseChange,
   } = props;
 
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const plotZoomLod = usePlotZoomLod();
   const focusedPlot = plots.find((p) => p.id === (focusPlotId ?? selectedPlotId)) ?? null;
 
-  const hemisphere = manifest.lighting?.hemisphere;
+  const dayNight = useMemo(() => snapshotDayNight(cyclePhase), [cyclePhase]);
+  const sunDir = useMemo(
+    () => new Vector3(...dayNight.sunDirection),
+    [dayNight.sunDirection],
+  );
+  const hemisphere = useMemo(() => hemisphereIntensities(cyclePhase), [cyclePhase]);
+
   const shadowsOn =
     graphicsTier.shadows && plotZoomLod === "LOD1" && cameraMode === "plot-focus";
 
@@ -171,29 +237,80 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
 
   const atmoIntensity = manifest.atmosphere.intensity ?? 0.55;
 
+  const orbitMinDistance = useMemo(() => {
+    if (cameraMode === "plot-focus" && focusedPlot) {
+      const plotRecord = manifest.samplePlots.find((p) => p.id === focusedPlot.id);
+      const surfaceR = plotRecord?.surfaceRadius ?? 1.026;
+      return plotOrbitMinDistance(surfaceR);
+    }
+    return overviewOrbitMinDistance(manifest.atmosphere.shellRadius);
+  }, [cameraMode, focusedPlot, manifest.atmosphere.shellRadius, manifest.samplePlots]);
+
+  const orbitTarget = useMemo(() => {
+    if (cameraMode === "plot-focus" && focusedPlot) {
+      return plotPositionVec(focusedPlot, new Vector3());
+    }
+    return overviewHeroFraming(1).target;
+  }, [cameraMode, focusedPlot]);
+
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    controls.target.copy(orbitTarget);
+    controls.minDistance = orbitMinDistance;
+    controls.maxDistance = OVERVIEW_MAX_DISTANCE;
+    controls.update();
+  }, [orbitTarget, orbitMinDistance, cameraMode, cameraRigToken]);
+
+  const sunColor = manifest.lighting?.chaosStar?.color ?? manifest.starLight.color;
+  const dirIntensity =
+    directionalLightIntensity(cyclePhase, manifest.lighting?.chaosStar?.intensity ?? 2.6) *
+    (dayNight.nightBlend < 0.5 ? 1 : 0.85 + dayNight.nightBlend * 0.25);
+
+  const skyBg = useMemo(() => {
+    const n = dayNight.nightBlend;
+    const r = 0.035 + (1 - n) * 0.02;
+    const g = 0.03 + (1 - n) * 0.02;
+    const b = 0.05 + n * 0.07;
+    return new Color(r, g, b);
+  }, [dayNight.nightBlend]);
+
   return (
     <>
+      <color attach="background" args={[skyBg]} />
+
+      <DayNightDriver
+        autoCycleEnabled={autoCycleEnabled}
+        cyclePhase={cyclePhase}
+        onCyclePhaseChange={onCyclePhaseChange}
+      />
+
       <ambientLight
-        intensity={manifest.starLight.ambientIntensity}
+        intensity={ambientLightIntensity(cyclePhase)}
         color={new Color(manifest.starLight.ambientColor)}
       />
       <hemisphereLight
-        args={[
-          hemisphere?.skyColor ?? "#4f5bd5",
-          hemisphere?.groundColor ?? "#09080c",
-          hemisphere?.intensity ?? 0.3,
-        ]}
+        args={[hemisphere.skyColor, hemisphere.groundColor, hemisphere.intensity]}
         position={[0, 1, 0]}
       />
 
-      <ChaosStarKeyLight manifest={manifest} castShadow={shadowsOn} />
-
-      <StarfieldBackdrop />
-      <ChaosStarDisc
-        direction={manifest.lighting?.chaosStar?.direction ?? manifest.starLight.direction}
+      <ChaosStarKeyLight
+        sunDirection={sunDir}
+        intensity={dirIntensity}
+        color={sunColor}
+        castShadow={shadowsOn}
       />
 
-      <SaraktPrimePlanet manifest={manifest} normalMapsEnabled={graphicsTier.normalMap} />
+      <StarfieldBackdrop intensity={dayNight.starfield} />
+
+      <ChaosStarDisc direction={dayNight.sunDirection} />
+
+      <SaraktPrimePlanet
+        manifest={manifest}
+        normalMapsEnabled={graphicsTier.normalMap}
+        cityEmissiveIntensity={dayNight.cityEmissive}
+        surfaceEmissiveIntensity={0.25 + dayNight.nightBlend * 0.9}
+      />
 
       <AtmosphereHalo
         shellRadius={manifest.atmosphere.shellRadius}
@@ -216,15 +333,26 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
       />
 
       {plotZoomLod === "LOD1" ? (
-        <PlotVegetationInstancer manifest={manifest} plot={focusedPlot} tier={graphicsTier} />
+        <PlotVegetationInstancer
+          manifest={manifest}
+          plot={focusedPlot}
+          tier={graphicsTier}
+          floraEmissiveIntensity={dayNight.floraEmissive}
+        />
       ) : null}
 
       <OrbitControls
         ref={controlsRef}
         makeDefault
         enablePan={false}
-        minDistance={1.45}
-        maxDistance={6}
+        enableDamping
+        dampingFactor={0.06}
+        minDistance={orbitMinDistance}
+        maxDistance={OVERVIEW_MAX_DISTANCE}
+        minAzimuthAngle={ORBIT_AZIMUTH_MIN}
+        maxAzimuthAngle={ORBIT_AZIMUTH_MAX}
+        minPolarAngle={ORBIT_POLAR_MIN}
+        maxPolarAngle={ORBIT_POLAR_MAX}
         autoRotate={idleSpinEnabled}
         autoRotateSpeed={0.35}
         onStart={onUserInteract}
@@ -235,6 +363,7 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
         focusPlotId={focusPlotId}
         plots={plots}
         controlsRef={controlsRef}
+        cameraRigToken={cameraRigToken}
       />
 
       <FrameBudgetMonitor
