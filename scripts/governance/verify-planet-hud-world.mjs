@@ -42,10 +42,10 @@ function assertHomepageDoesNotPreloadThree() {
   for (const tag of preloads) console.log(`  ${tag}`);
 }
 
-async function assertPlanetHudV150Assets(origin) {
+async function assertPlanetHudV160Assets(origin) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  if (manifest.version !== "1.5.0") {
-    throw new Error(`Expected manifest v1.5.0, got ${manifest.version}`);
+  if (manifest.version !== "1.6.0") {
+    throw new Error(`Expected manifest v1.6.0, got ${manifest.version}`);
   }
   const required = [
     manifest.planetModel,
@@ -58,7 +58,7 @@ async function assertPlanetHudV150Assets(origin) {
       throw new Error(`Expected HTTP 200 for ${file}, got ${res.status}`);
     }
   }
-  console.log("verify-planet-hud-world: manifest v1.5.0 + planet GLB + vegetation GLBs OK");
+  console.log("verify-planet-hud-world: manifest v1.6.0 + planet GLB + vegetation GLBs OK");
 }
 
 async function selectPlotFromCombobox(page, labelSubstring) {
@@ -125,7 +125,7 @@ async function main() {
 
   try {
     await waitForPreview(preview);
-    await assertPlanetHudV150Assets(origin);
+    await assertPlanetHudV160Assets(origin);
     const executablePath = await chromium.executablePath();
     const browser = await puppeteer.launch({
       args: chromium.args,

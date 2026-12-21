@@ -11,6 +11,14 @@ import {
 } from "@/components/ui/select";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { PERMIT_TIER_LABEL, PLOT_STATUS_LABEL } from "@/lib/planet-hud/display-copy";
+import {
+  CYCLE_HOURS,
+  DAY_NIGHT_PRESETS,
+  cyclePhaseToHour,
+  hourToCyclePhase,
+  phaseLabel,
+  snapshotDayNight,
+} from "@/lib/planet-hud/day-night-cycle";
 import { GRAPHICS_TIER_LABEL } from "@/lib/planet-hud/graphics-tier";
 import type {
   GraphicsTierId,
@@ -32,10 +40,18 @@ type PlanetHudOverlayProps = {
   onSelectPlot: (plotId: string) => void;
   onSetBuilding: (plotId: string, buildingId: Wave1ModelId | null) => void;
   onResetOrbit: () => void;
+  cyclePhase: number;
+  autoCycleEnabled: boolean;
+  onCyclePhaseChange: (phase: number) => void;
+  onAutoCycleChange: (enabled: boolean) => void;
 };
 
 const GLASS =
   "border border-[#282334]/80 bg-[#100e16]/75 backdrop-blur-xl shadow-[0_8px_40px_rgba(0,0,0,0.45)]";
+
+/** Viewport-bounded HUD height: navbar (5rem) + page padding + bottom chrome. */
+const HUD_PANEL_MAX_H =
+  "max-h-[min(100%,calc(100vh-5rem-3.25rem))] sm:max-h-[min(100%,calc(100vh-5rem-3.5rem))]";
 
 export function PlanetHudOverlay({
   manifest,
@@ -49,6 +65,10 @@ export function PlanetHudOverlay({
   onSelectPlot,
   onSetBuilding,
   onResetOrbit,
+  cyclePhase,
+  autoCycleEnabled,
+  onCyclePhaseChange,
+  onAutoCycleChange,
 }: PlanetHudOverlayProps) {
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -70,11 +90,22 @@ export function PlanetHudOverlay({
       ? manifest.models.find((m) => m.id === selectedBuilding)?.label ?? selectedBuilding
       : "None placed";
 
+  const cycleHour = cyclePhaseToHour(cyclePhase);
+  const timeLabel = snapshotDayNight(cyclePhase);
+  const phase = phaseLabel(cyclePhase);
+
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 pt-4 sm:p-5 sm:pt-6">
       <div className="pointer-events-auto flex flex-wrap items-center gap-2">
         <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
-          Preview Mode · Sample Plots
+          Open preview · Sample plots
+        </Badge>
+        <Badge
+          variant="outline"
+          className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+          data-testid="day-night-phase-badge"
+        >
+          {phase} · {cycleHour.toFixed(1)}h
         </Badge>
         <Badge
           variant="outline"
@@ -118,9 +149,10 @@ export function PlanetHudOverlay({
           </button>
         ) : (
           <div
-            className={`pointer-events-auto max-h-[min(58vh,480px)] rounded-xl p-4 sm:max-h-[min(70vh,520px)] sm:justify-self-end lg:max-w-[360px] ${GLASS}`}
+            className={`pointer-events-auto flex min-h-0 ${HUD_PANEL_MAX_H} flex-col overflow-hidden rounded-xl p-3 sm:justify-self-end sm:p-3.5 lg:max-w-[360px] ${GLASS}`}
+            data-testid="asset-hud-panel"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex shrink-0 items-start justify-between gap-2">
               <div>
                 <h1 className="text-lg font-semibold tracking-tight text-[#f2eef8]">
                   Sarakt Prime · Asset HUD
@@ -143,7 +175,58 @@ export function PlanetHudOverlay({
               </Button>
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div
+              className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pr-0.5"
+              data-testid="asset-hud-scroll"
+            >
+              <div
+                className="rounded-lg border border-[#282334]/80 bg-[#09080c]/50 p-3"
+                data-testid="day-night-hud"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-[#aa84eb]">Day / night</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={autoCycleEnabled ? "default" : "outline"}
+                    className="h-7 text-xs"
+                    data-testid="day-night-auto-toggle"
+                    onClick={() => onAutoCycleChange(!autoCycleEnabled)}
+                  >
+                    Auto cycle {autoCycleEnabled ? "on" : "off"}
+                  </Button>
+                </div>
+                <StreamingTimeSlider
+                  cycleHour={cycleHour}
+                  onHourChange={(h) => onCyclePhaseChange(hourToCyclePhase(h))}
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ["day", DAY_NIGHT_PRESETS.day],
+                      ["dusk", DAY_NIGHT_PRESETS.dusk],
+                      ["night", DAY_NIGHT_PRESETS.night],
+                    ] as const
+                  ).map(([key, h]) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 flex-1 capitalize"
+                      data-testid={`day-night-preset-${key}`}
+                      onClick={() => onCyclePhaseChange(hourToCyclePhase(h))}
+                    >
+                      {key}
+                    </Button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] text-[#9087a1]">
+                  Crimson flora glow {timeLabel.floraEmissive.toFixed(2)} · cities{" "}
+                  {timeLabel.cityEmissive.toFixed(2)}
+                </p>
+              </div>
+
               <div>
                 <label className="text-xs font-medium text-[#aa84eb]" htmlFor="graphics-tier-select">
                   Graphics quality
@@ -228,7 +311,7 @@ export function PlanetHudOverlay({
 
               <div>
                 <p className="text-xs font-medium text-[#aa84eb]">Place / swap structure</p>
-                <ScrollArea className="mt-2 h-36 pr-2">
+                <ScrollArea className="mt-1.5 max-h-[min(9rem,22vh)] pr-2">
                   <div className="flex flex-col gap-1.5">
                     <Button
                       type="button"
@@ -269,6 +352,33 @@ export function PlanetHudOverlay({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function StreamingTimeSlider({
+  cycleHour,
+  onHourChange,
+}: {
+  cycleHour: number;
+  onHourChange: (hour: number) => void;
+}) {
+  return (
+    <div className="mt-2">
+      <label className="sr-only" htmlFor="day-night-hour-slider">
+        Time of day
+      </label>
+      <input
+        id="day-night-hour-slider"
+        type="range"
+        min={0}
+        max={CYCLE_HOURS}
+        step={0.1}
+        value={cycleHour}
+        data-testid="day-night-hour-slider"
+        className="h-2 w-full cursor-pointer accent-[#8a46d8]"
+        onChange={(e) => onHourChange(Number(e.target.value))}
+      />
     </div>
   );
 }

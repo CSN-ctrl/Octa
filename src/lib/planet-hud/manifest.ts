@@ -7,7 +7,7 @@ export async function fetchPlanetHudManifest(): Promise<PlanetHudManifest> {
     throw new Error(`Planet HUD manifest fetch failed: ${res.status}`);
   }
   const json = (await res.json()) as PlanetHudManifest;
-  if (json.version !== "1.5.0") {
+  if (json.version !== "1.6.0") {
     console.warn(`Unexpected planet HUD manifest version: ${json.version}`);
   }
   return json;
