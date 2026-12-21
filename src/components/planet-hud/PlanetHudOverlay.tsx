@@ -49,6 +49,10 @@ type PlanetHudOverlayProps = {
 const GLASS =
   "border border-[#282334]/80 bg-[#100e16]/75 backdrop-blur-xl shadow-[0_8px_40px_rgba(0,0,0,0.45)]";
 
+/** Viewport-bounded HUD height: navbar (5rem) + page padding + bottom chrome. */
+const HUD_PANEL_MAX_H =
+  "max-h-[min(100%,calc(100vh-5rem-3.25rem))] sm:max-h-[min(100%,calc(100vh-5rem-3.5rem))]";
+
 export function PlanetHudOverlay({
   manifest,
   plots,
@@ -145,9 +149,10 @@ export function PlanetHudOverlay({
           </button>
         ) : (
           <div
-            className={`pointer-events-auto max-h-[min(58vh,480px)] rounded-xl p-4 sm:max-h-[min(70vh,520px)] sm:justify-self-end lg:max-w-[360px] ${GLASS}`}
+            className={`pointer-events-auto flex min-h-0 ${HUD_PANEL_MAX_H} flex-col overflow-hidden rounded-xl p-3 sm:justify-self-end sm:p-3.5 lg:max-w-[360px] ${GLASS}`}
+            data-testid="asset-hud-panel"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex shrink-0 items-start justify-between gap-2">
               <div>
                 <h1 className="text-lg font-semibold tracking-tight text-[#f2eef8]">
                   Sarakt Prime · Asset HUD
@@ -170,7 +175,10 @@ export function PlanetHudOverlay({
               </Button>
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div
+              className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pr-0.5"
+              data-testid="asset-hud-scroll"
+            >
               <div
                 className="rounded-lg border border-[#282334]/80 bg-[#09080c]/50 p-3"
                 data-testid="day-night-hud"
@@ -303,7 +311,7 @@ export function PlanetHudOverlay({
 
               <div>
                 <p className="text-xs font-medium text-[#aa84eb]">Place / swap structure</p>
-                <ScrollArea className="mt-2 h-36 pr-2">
+                <ScrollArea className="mt-1.5 max-h-[min(9rem,22vh)] pr-2">
                   <div className="flex flex-col gap-1.5">
                     <Button
                       type="button"

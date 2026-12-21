@@ -10,6 +10,7 @@ import {
   type Material,
 } from "three";
 import { vegetationModelUrl } from "@/lib/planet-hud/manifest";
+import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { scatterVegetationMatrices } from "@/lib/planet-hud/vegetation-scatter";
 import type { GraphicsTierSettings, PlanetHudManifest, SamplePlotRecord } from "@/lib/planet-hud/types";
 
@@ -46,20 +47,7 @@ function VegetationInstances({
     m.emissive.set("#ffffff");
     m.emissiveIntensity = floraEmissiveIntensity;
     if (grassWind) {
-      m.onBeforeCompile = (shader) => {
-        shader.uniforms.uTime = { value: 0 };
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          /* glsl */ `
-          #include <begin_vertex>
-          float tip = clamp(position.y * 2.5, 0.0, 1.0);
-          float sway = sin(uTime * 1.8 + instanceMatrix[3].x * 9.0 + instanceMatrix[3].z * 7.0) * 0.018 * tip;
-          transformed.x += sway;
-          transformed.z += sway * 0.5;
-        `,
-        );
-        m.userData.shader = shader;
-      };
+      applyGrassWindShader(m);
     }
     return m;
   }, [material, grassWind, floraEmissiveIntensity]);

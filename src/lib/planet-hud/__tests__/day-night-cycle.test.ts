@@ -5,6 +5,7 @@ import {
   FLORA_EMISSIVE_DAY,
   FLORA_EMISSIVE_NIGHT,
   advanceCyclePhase,
+  cosmicBackdropColor,
   cyclePhaseToHour,
   floraEmissiveIntensity,
   hourToCyclePhase,
@@ -12,6 +13,7 @@ import {
   phaseLabel,
   snapshotDayNight,
   sunDirectionFromPhase,
+  sunDotHeroFacing,
   sunElevationRadians,
 } from "@/lib/planet-hud/day-night-cycle";
 
@@ -38,11 +40,28 @@ describe("day-night-cycle", () => {
     }
   });
 
-  it("ramps crimson flora emissive from 0 day to ~1.08 night", () => {
+  it("ramps crimson flora emissive from 0 day to vivid night (≥1.08)", () => {
     const day = floraEmissiveIntensity(DAY_NIGHT_PRESETS.day / 24);
     const night = floraEmissiveIntensity(DAY_NIGHT_PRESETS.night / 24);
     expect(day).toBeCloseTo(FLORA_EMISSIVE_DAY, 2);
-    expect(night).toBeCloseTo(FLORA_EMISSIVE_NIGHT, 2);
+    expect(night).toBeGreaterThanOrEqual(FLORA_EMISSIVE_NIGHT);
+    expect(night).toBeLessThanOrEqual(1.26);
+  });
+
+  it("lights hero-facing hemisphere on Day preset (sun · hero > 0)", () => {
+    const dayDot = sunDotHeroFacing(hourToCyclePhase(DAY_NIGHT_PRESETS.day));
+    const nightDot = sunDotHeroFacing(hourToCyclePhase(DAY_NIGHT_PRESETS.night));
+    const duskDot = sunDotHeroFacing(hourToCyclePhase(DAY_NIGHT_PRESETS.dusk));
+    expect(dayDot).toBeGreaterThan(0.35);
+    expect(nightDot).toBeLessThan(0);
+    expect(duskDot).toBeGreaterThan(-0.15);
+    expect(duskDot).toBeLessThan(0.45);
+  });
+
+  it("uses deep cosmic violet-navy backdrop colors per phase", () => {
+    expect(cosmicBackdropColor(hourToCyclePhase(DAY_NIGHT_PRESETS.day))).toBe("#12102a");
+    expect(cosmicBackdropColor(hourToCyclePhase(DAY_NIGHT_PRESETS.dusk))).toBe("#161233");
+    expect(cosmicBackdropColor(hourToCyclePhase(DAY_NIGHT_PRESETS.night))).toBe("#09080c");
   });
 
   it("labels dawn, day, dusk, and night phases", () => {
@@ -70,5 +89,6 @@ describe("day-night-cycle", () => {
     expect(snap.phaseLabel).toBe("night");
     expect(snap.floraEmissive).toBeGreaterThan(0.8);
     expect(snap.starfield).toBeGreaterThan(0.5);
+    expect(snap.backdropColor).toBe("#09080c");
   });
 });

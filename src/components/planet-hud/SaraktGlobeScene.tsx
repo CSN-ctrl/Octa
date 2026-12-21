@@ -31,6 +31,7 @@ import { overviewHeroFraming } from "@/lib/planet-hud/camera-framing";
 import {
   advanceCyclePhase,
   ambientLightIntensity,
+  cosmicBackdropColor,
   directionalLightIntensity,
   hemisphereIntensities,
   snapshotDayNight,
@@ -267,13 +268,10 @@ export function SaraktGlobeScene(props: SaraktGlobeSceneProps) {
     directionalLightIntensity(cyclePhase, manifest.lighting?.chaosStar?.intensity ?? 2.6) *
     (dayNight.nightBlend < 0.5 ? 1 : 0.85 + dayNight.nightBlend * 0.25);
 
-  const skyBg = useMemo(() => {
-    const n = dayNight.nightBlend;
-    const r = 0.035 + (1 - n) * 0.02;
-    const g = 0.03 + (1 - n) * 0.02;
-    const b = 0.05 + n * 0.07;
-    return new Color(r, g, b);
-  }, [dayNight.nightBlend]);
+  const skyBg = useMemo(
+    () => new Color(cosmicBackdropColor(cyclePhase)),
+    [cyclePhase],
+  );
 
   return (
     <>

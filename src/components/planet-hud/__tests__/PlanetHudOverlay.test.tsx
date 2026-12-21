@@ -169,6 +169,7 @@ describe("PlanetHudOverlay day / night", () => {
     const onCyclePhaseChange = vi.fn();
     renderOverlay("SP-001", vi.fn(), { onCyclePhaseChange });
     expect(screen.getByTestId("day-night-hud")).toBeInTheDocument();
+    expect(screen.getByTestId("asset-hud-scroll")).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByTestId("day-night-preset-night"));
     expect(onCyclePhaseChange).toHaveBeenCalled();
