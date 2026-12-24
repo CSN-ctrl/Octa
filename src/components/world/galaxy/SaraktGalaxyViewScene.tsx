@@ -8,6 +8,7 @@ import {
   SARAKT_PRIME_ORBIT_RADIUS,
 } from "@/config/universe-celestials";
 import { cosmicBackdropColor, snapshotDayNight } from "@/lib/planet-hud/day-night-cycle";
+import { GalaxyPlanetLabel } from "@/components/world/galaxy/GalaxyPlanetLabel";
 import { ZYTHERA_PHASE1_LOCK_COPY } from "@/lib/world/phase1-planet-catalog";
 
 type SaraktGalaxyViewSceneProps = {
@@ -101,23 +102,39 @@ export function SaraktGalaxyViewScene({
         >
           <sphereGeometry args={[0.11, 20, 20]} />
           <meshStandardMaterial color="#1a1424" emissive="#7f47e1" emissiveIntensity={0.85} />
-          <Html distanceFactor={6} position={[0, 0.22, 0]} center>
-            <span className="rounded bg-[#100e16]/90 px-2 py-0.5 text-[10px] text-[#d0a2ea]">
-              Sarakt Prime · Click to land
-            </span>
+          <Html
+            distanceFactor={10}
+            position={[0, 0.28, 0]}
+            center
+            transform
+            sprite={false}
+            style={{ pointerEvents: "none" }}
+          >
+            <GalaxyPlanetLabel
+              variant="active"
+              title="Sarakt Prime · Phase 1 (Active — Click to land)"
+              testId="galaxy-sarakt-prime-label"
+            />
           </Html>
         </mesh>
 
         <mesh position={zytheraPos}>
           <sphereGeometry args={[0.08, 16, 16]} />
           <meshStandardMaterial color="#241a30" emissive="#3d3550" emissiveIntensity={0.2} />
-          <Html distanceFactor={6} position={[0, 0.2, 0]} center>
-            <span
-              className="max-w-[200px] rounded border border-[#282334] bg-[#09080c]/95 px-2 py-1 text-center text-[9px] leading-tight text-[#9087a1]"
-              data-testid="galaxy-zythera-locked-label"
-            >
-              Zythera — Locked ({ZYTHERA_PHASE1_LOCK_COPY})
-            </span>
+          <Html
+            distanceFactor={10}
+            position={[0, 0.24, 0]}
+            center
+            transform
+            sprite={false}
+            style={{ pointerEvents: "none" }}
+          >
+            <GalaxyPlanetLabel
+              variant="locked"
+              title="Zythera · Locked"
+              subtitle={`(${ZYTHERA_PHASE1_LOCK_COPY})`}
+              testId="galaxy-zythera-locked-label"
+            />
           </Html>
         </mesh>
       </group>

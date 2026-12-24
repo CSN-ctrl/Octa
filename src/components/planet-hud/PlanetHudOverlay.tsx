@@ -27,6 +27,11 @@ import type {
   SamplePlotRecord,
   Wave1ModelId,
 } from "@/lib/planet-hud/types";
+import {
+  WORLD_HUD_PANEL_MAX_H,
+  WORLD_HUD_ROOT_DEFAULT_CLASS,
+  WORLD_HUD_ROOT_NAV_CLASS,
+} from "@/lib/world/world-hud-layout";
 
 type PlanetHudOverlayProps = {
   manifest: PlanetHudManifest;
@@ -50,10 +55,6 @@ type PlanetHudOverlayProps = {
 
 const GLASS =
   "border border-[#282334]/80 bg-[#100e16]/75 backdrop-blur-xl shadow-[0_8px_40px_rgba(0,0,0,0.45)]";
-
-/** Viewport-bounded HUD height: navbar (5rem) + page padding + bottom chrome. */
-const HUD_PANEL_MAX_H =
-  "max-h-[min(100%,calc(100vh-5rem-3.25rem))] sm:max-h-[min(100%,calc(100vh-5rem-3.5rem))]";
 
 export function PlanetHudOverlay({
   manifest,
@@ -98,7 +99,13 @@ export function PlanetHudOverlay({
   const phase = phaseLabel(cyclePhase);
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 pt-4 sm:p-5 sm:pt-6">
+    <div
+      className={
+        suppressTopBadges
+          ? WORLD_HUD_ROOT_NAV_CLASS.replace("z-20", "z-10")
+          : WORLD_HUD_ROOT_DEFAULT_CLASS
+      }
+    >
       {suppressTopBadges ? null : (
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
@@ -154,7 +161,7 @@ export function PlanetHudOverlay({
           </button>
         ) : (
           <div
-            className={`pointer-events-auto flex min-h-0 ${HUD_PANEL_MAX_H} flex-col overflow-hidden rounded-xl p-3 sm:justify-self-end sm:p-3.5 lg:max-w-[360px] ${GLASS}`}
+            className={`pointer-events-auto flex min-h-0 ${WORLD_HUD_PANEL_MAX_H} flex-col overflow-hidden rounded-xl p-3 sm:justify-self-end sm:p-3.5 lg:max-w-[360px] ${GLASS}`}
             data-testid="asset-hud-panel"
           >
             <div className="flex shrink-0 items-start justify-between gap-2">

@@ -17,7 +17,23 @@ type SurfaceTerrainMeshProps = {
   cyclePhase: number;
 };
 
+function terrainVertexColor(x: number, z: number, night: number): Color {
+  const soilDay = new Color("#171120");
+  const soilNight = new Color("#21172c");
+  const vein = new Color("#7f47e1");
+  const crimsonBounce = new Color("#3a1528");
+  const soil = soilDay.clone().lerp(soilNight, night * 0.65);
+  const t = (Math.sin(x * 0.15) * Math.cos(z * 0.11) + 1) * 0.5;
+  const c = soil.clone().lerp(vein, t * (0.28 - night * 0.12));
+  if (night > 0.35) {
+    c.lerp(crimsonBounce, night * 0.22 * t);
+  }
+  return c;
+}
+
 export function SurfaceTerrainMesh({ cyclePhase }: SurfaceTerrainMeshProps) {
+  const night = nightBlend(cyclePhase);
+
   const geometry = useMemo(() => {
     const segments = Math.floor((SURFACE_HALF_EXTENT * 2) / SURFACE_TILE_SIZE);
     const geo = new PlaneGeometry(
@@ -29,15 +45,12 @@ export function SurfaceTerrainMesh({ cyclePhase }: SurfaceTerrainMeshProps) {
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
-    const soil = new Color("#1a1424");
-    const vein = new Color("#7f47e1");
-  for (let i = 0; i < pos.count; i++) {
+    for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const y = surfaceTerrainHeight(x, z);
       pos.setY(i, y);
-      const t = (Math.sin(x * 0.15) * Math.cos(z * 0.11) + 1) * 0.5;
-      const c = soil.clone().lerp(vein, t * 0.35);
+      const c = terrainVertexColor(x, z, night);
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
@@ -45,19 +58,21 @@ export function SurfaceTerrainMesh({ cyclePhase }: SurfaceTerrainMeshProps) {
     geo.setAttribute("color", new BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     return geo;
-  }, []);
+  }, [night]);
 
-  const n = nightBlend(cyclePhase);
-  const emissive = useMemo(() => new Color("#7f47e1").lerp(new Color("#d91b42"), n * 0.25), [n]);
+  const emissive = useMemo(
+    () => new Color("#1a1028").lerp(new Color("#4a1830"), night * 0.35),
+    [night],
+  );
 
   return (
     <mesh geometry={geometry} receiveShadow castShadow>
       <meshStandardMaterial
         vertexColors
-        roughness={0.92}
-        metalness={0.08}
+        roughness={0.94}
+        metalness={0.06}
         emissive={emissive}
-        emissiveIntensity={n * 0.12}
+        emissiveIntensity={night * 0.08}
       />
     </mesh>
   );

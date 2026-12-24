@@ -12,7 +12,7 @@ type WorldEntryOverlayProps = {
 export function WorldEntryOverlay({ onEnterPlanet }: WorldEntryOverlayProps) {
   return (
     <div
-      className="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center bg-[#09080c]/88 p-4 backdrop-blur-md"
+      className="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center bg-[#09080c]/88 p-4 pt-[5.75rem] backdrop-blur-md sm:pt-[5.75rem]"
       data-testid="world-entry-overlay"
     >
       <div className="w-full max-w-lg rounded-2xl border border-[#282334] bg-[#100e16]/92 p-6 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">

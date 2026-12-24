@@ -7,12 +7,10 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { WorldViewMode } from "@/lib/world/world-view-mode";
 import { WORLD_VIEW_MODES } from "@/lib/world/world-view-mode";
 import { DayNightHudControls } from "@/components/world/DayNightHudControls";
+import { WORLD_HUD_PANEL_MAX_H, WORLD_HUD_ROOT_CLASS } from "@/lib/world/world-hud-layout";
 
 const GLASS =
   "border border-[#282334]/80 bg-[#100e16]/75 backdrop-blur-xl shadow-[0_8px_40px_rgba(0,0,0,0.45)]";
-
-const HUD_PANEL_MAX_H =
-  "max-h-[min(100%,calc(100vh-5rem-3.25rem))] sm:max-h-[min(100%,calc(100vh-5rem-3.5rem))]";
 
 type WorldHudChromeProps = {
   viewMode: WorldViewMode;
@@ -47,7 +45,7 @@ export function WorldHudChrome({
   const phase = phaseLabel(cyclePhase);
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col p-3 pt-4 sm:p-5 sm:pt-6">
+    <div className={WORLD_HUD_ROOT_CLASS} data-testid="world-hud-root">
       <div className="pointer-events-auto flex flex-wrap items-center gap-2">
         <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
           Open preview · Sarakt Prime
@@ -95,7 +93,7 @@ export function WorldHudChrome({
 
       {showDayNightPanel && viewMode !== "orbital" ? (
         <div
-          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
+          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
           data-testid="world-surface-galaxy-hud-panel"
         >
           <div className="min-h-0 overflow-y-auto overscroll-contain" data-testid="asset-hud-scroll">

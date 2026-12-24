@@ -10,8 +10,9 @@ import {
   Quaternion,
   Vector3,
 } from "three";
-import { floraEmissiveIntensity, nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
+import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 type SurfaceFloraAndRocksProps = {
@@ -26,9 +27,54 @@ function seededRandom(seed: number): () => number {
   };
 }
 
+function FernCluster({
+  x,
+  y,
+  z,
+  yaw,
+  scale,
+  cyclePhase,
+}: {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  cyclePhase: number;
+}) {
+  const floraEmissive = surfaceFloraEmissiveIntensity(cyclePhase);
+  const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
+  const frondGeo = useMemo(() => new ConeGeometry(0.05, 0.42, 4), []);
+  const fronds = [0, 1, 2, 3, 4, 5];
+
+  return (
+    <group position={[x, y, z]} rotation={[0, yaw, 0]} scale={scale}>
+      {fronds.map((i) => {
+        const a = (i / fronds.length) * Math.PI * 2;
+        const tilt = 0.35 + (i % 2) * 0.12;
+        return (
+          <mesh
+            key={i}
+            geometry={frondGeo}
+            position={[Math.cos(a) * 0.08, 0.12, Math.sin(a) * 0.08]}
+            rotation={[tilt, a, 0]}
+          >
+            <meshStandardMaterial
+              color="#5a2898"
+              emissive={emissiveHex}
+              emissiveIntensity={floraEmissive}
+              roughness={0.72}
+            />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
 export function SurfaceFloraAndRocks({ cyclePhase }: SurfaceFloraAndRocksProps) {
   const n = nightBlend(cyclePhase);
-  const floraEmissive = floraEmissiveIntensity(cyclePhase);
+  const floraEmissive = surfaceFloraEmissiveIntensity(cyclePhase);
   const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
 
   const grassMatrices = useMemo(() => {
@@ -51,6 +97,24 @@ export function SurfaceFloraAndRocks({ cyclePhase }: SurfaceFloraAndRocksProps) 
       mats.push(tmp.clone());
     }
     return mats;
+  }, []);
+
+  const fernData = useMemo(() => {
+    const rnd = seededRandom(51);
+    const ferns: { x: number; y: number; z: number; yaw: number; scale: number }[] = [];
+    for (let i = 0; i < 95; i++) {
+      const x = (rnd() * 2 - 1) * 72;
+      const z = (rnd() * 2 - 1) * 72;
+      if (Math.hypot(x, z) < 8) continue;
+      ferns.push({
+        x,
+        y: surfaceTerrainHeight(x, z),
+        z,
+        yaw: rnd() * Math.PI * 2,
+        scale: 0.85 + rnd() * 0.65,
+      });
+    }
+    return ferns;
   }, []);
 
   const treeData = useMemo(() => {
@@ -94,11 +158,14 @@ export function SurfaceFloraAndRocks({ cyclePhase }: SurfaceFloraAndRocksProps) 
   const rockGeo = useMemo(() => new DodecahedronGeometry(1, 0), []);
 
   const foliageColor = useMemo(
-    () => new Color("#5a2898").lerp(new Color("#7f47e1"), 1 - n * 0.3),
+    () => new Color("#5a2898").lerp(new Color("#7f47e1"), 1 - n * 0.25),
     [n],
   );
   const trunkColor = new Color("#e8e3ee");
-  const rockColor = new Color("#c4c8d4");
+  const rockColor = useMemo(
+    () => new Color("#cdd3e0").lerp(new Color("#e4e8f2"), 0.35 + n * 0.15),
+    [n],
+  );
 
   const grassRef = useRef<InstancedMesh>(null);
   const rockRef = useRef<InstancedMesh>(null);
@@ -130,6 +197,10 @@ export function SurfaceFloraAndRocks({ cyclePhase }: SurfaceFloraAndRocksProps) 
         />
       </instancedMesh>
 
+      {fernData.map((f, i) => (
+        <FernCluster key={`fern-${i}`} {...f} cyclePhase={cyclePhase} />
+      ))}
+
       {treeData.map((t, i) => (
         <group key={`tree-${i}`} position={[t.x, t.y, t.z]} scale={t.scale}>
           <mesh geometry={trunkGeo} position={[0, 0.7, 0]}>
@@ -150,10 +221,11 @@ export function SurfaceFloraAndRocks({ cyclePhase }: SurfaceFloraAndRocksProps) 
         <meshStandardMaterial
           color={rockColor}
           flatShading
-          roughness={0.28}
-          metalness={0.92}
-          emissive={n > 0.5 ? "#ff1e4d" : "#000000"}
-          emissiveIntensity={n * 0.08}
+          roughness={0.24}
+          metalness={0.82}
+          emissive={n > 0.5 ? "#ff244c" : "#8a9ab8"}
+          emissiveIntensity={n > 0.5 ? n * 0.06 : 0.04}
+          envMapIntensity={1.1}
         />
       </instancedMesh>
     </group>

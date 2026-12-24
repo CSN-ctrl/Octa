@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAY_NIGHT_PRESETS, hourToCyclePhase, floraEmissiveIntensity } from "@/lib/planet-hud/day-night-cycle";
+import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import {
   alienFirePalette,
   floraCrimsonEmissiveHex,
@@ -31,6 +32,12 @@ describe("canonical-alien-fire", () => {
     expect(nightHex.toLowerCase()).toMatch(/ff|e0|d9/);
     expect(floraEmissiveIntensity(hourToCyclePhase(DAY_NIGHT_PRESETS.night))).toBeGreaterThan(
       0.8,
+    );
+    expect(surfaceFloraEmissiveIntensity(hourToCyclePhase(DAY_NIGHT_PRESETS.night))).toBeGreaterThan(
+      1.14,
+    );
+    expect(surfaceFloraEmissiveIntensity(hourToCyclePhase(DAY_NIGHT_PRESETS.night))).toBeLessThan(
+      1.36,
     );
   });
 });

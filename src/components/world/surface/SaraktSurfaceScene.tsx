@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { Color, Vector3 } from "three";
-import { StarfieldBackdrop } from "@/components/planet-hud/StarfieldBackdrop";
+import { SurfaceNightStarDome } from "@/components/world/surface/SurfaceNightStarDome";
 import { DayNightDriver } from "@/components/world/DayNightDriver";
 import {
   ambientLightIntensity,
@@ -71,8 +71,8 @@ export function SaraktSurfaceScene({
         onCyclePhaseChange={onCyclePhaseChange}
       />
       <color attach="background" args={[dayNight.backdropColor]} />
-      <fog attach="fog" args={[cosmicBackdropColor(cyclePhase), 22, 140]} />
-      <StarfieldBackdrop intensity={dayNight.starfield} />
+      <fog attach="fog" args={[cosmicBackdropColor(cyclePhase), 18, 120]} />
+      <SurfaceNightStarDome cyclePhase={cyclePhase} />
       <ambientLight intensity={ambientLightIntensity(cyclePhase)} />
       <hemisphereLight
         args={[hemi.skyColor, hemi.groundColor, hemi.intensity]}
