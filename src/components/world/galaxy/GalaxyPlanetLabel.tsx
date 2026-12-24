@@ -6,7 +6,7 @@ type GalaxyPlanetLabelProps = {
 };
 
 const GLASS_PILL =
-  "inline-block min-w-[210px] max-w-[min(340px,72vw)] whitespace-normal rounded-xl border border-[#282334]/90 bg-[#100e16]/88 px-3 py-2 text-left shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md";
+  "inline-block min-w-[210px] max-w-[min(320px,86vw)] whitespace-normal rounded-xl border border-[#282334]/90 bg-[#100e16]/88 px-3 py-2 text-left shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md";
 
 export function GalaxyPlanetLabel({ variant, title, subtitle, testId }: GalaxyPlanetLabelProps) {
   const titleClass =

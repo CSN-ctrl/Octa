@@ -1,7 +1,7 @@
 import { Html, OrbitControls, Stars } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { Group, Mesh, Vector3 } from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { DoubleSide, Group, Mesh, Vector3 } from "three";
 import {
   SARAKT_STAR,
   SARAKT_STAR_POSITION,
@@ -19,6 +19,16 @@ type SaraktGalaxyViewSceneProps = {
 
 const ZYTHERA_ORBIT = 1.15;
 
+/** Default galaxy framing — left-foreground prime, right-midground Zythera (labels stay separated). */
+function galaxyPlanetLayout(star: [number, number, number]) {
+  const [sx, , sz] = star;
+  const primePos = new Vector3(sx + 0.98, 0.06, sz - 0.78);
+  const zytheraPos = new Vector3(sx - 1.08, -0.1, sz + 1.12);
+  const primeLabelPos = primePos.clone().add(new Vector3(0, 0.52, 0));
+  const zytheraLabelPos = zytheraPos.clone().add(new Vector3(0.62, -0.48, 0));
+  return { primePos, zytheraPos, primeLabelPos, zytheraLabelPos };
+}
+
 export function SaraktGalaxyViewScene({
   cyclePhase,
   active,
@@ -26,19 +36,17 @@ export function SaraktGalaxyViewScene({
 }: SaraktGalaxyViewSceneProps) {
   const starGroup = useRef<Group>(null);
   const primeRef = useRef<Mesh>(null);
+  const { camera } = useThree();
   const dayNight = useMemo(() => snapshotDayNight(cyclePhase), [cyclePhase]);
 
-  const primePos = useMemo(() => {
-    const [sx, , sz] = SARAKT_STAR_POSITION;
-    return new Vector3(sx + SARAKT_PRIME_ORBIT_RADIUS, 0, sz);
-  }, []);
-
-  const zytheraPos = useMemo(() => {
-    const [sx, , sz] = SARAKT_STAR_POSITION;
-    return new Vector3(sx - ZYTHERA_ORBIT * 0.7, 0.25, sz + ZYTHERA_ORBIT);
-  }, []);
-
+  const layout = useMemo(() => galaxyPlanetLayout(SARAKT_STAR_POSITION), []);
   const orbitTarget = useMemo(() => new Vector3(...SARAKT_STAR_POSITION), []);
+
+  useEffect(() => {
+    if (!active) return;
+    camera.position.set(3.15, 1.35, 2.85);
+    camera.lookAt(orbitTarget);
+  }, [active, camera, orbitTarget]);
 
   useFrame((state) => {
     if (!active) return;
@@ -79,65 +87,67 @@ export function SaraktGalaxyViewScene({
           <ringGeometry
             args={[SARAKT_PRIME_ORBIT_RADIUS * 0.92, SARAKT_PRIME_ORBIT_RADIUS * 1.02, 64]}
           />
-          <meshBasicMaterial color="#7f47e1" transparent opacity={0.35} side={2} />
+          <meshBasicMaterial color="#7f47e1" transparent opacity={0.35} side={DoubleSide} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={SARAKT_STAR_POSITION}>
           <ringGeometry args={[ZYTHERA_ORBIT * 0.95, ZYTHERA_ORBIT * 1.02, 64]} />
-          <meshBasicMaterial color="#282334" transparent opacity={0.25} side={2} />
-        </mesh>
-
-        <mesh
-          ref={primeRef}
-          position={primePos}
-          onClick={(e) => {
-            e.stopPropagation();
-            onLandSaraktPrime();
-          }}
-          onPointerOver={() => {
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            document.body.style.cursor = "default";
-          }}
-        >
-          <sphereGeometry args={[0.11, 20, 20]} />
-          <meshStandardMaterial color="#1a1424" emissive="#7f47e1" emissiveIntensity={0.85} />
-          <Html
-            distanceFactor={10}
-            position={[0, 0.28, 0]}
-            center
-            transform
-            sprite={false}
-            style={{ pointerEvents: "none" }}
-          >
-            <GalaxyPlanetLabel
-              variant="active"
-              title="Sarakt Prime · Phase 1 (Active — Click to land)"
-              testId="galaxy-sarakt-prime-label"
-            />
-          </Html>
-        </mesh>
-
-        <mesh position={zytheraPos}>
-          <sphereGeometry args={[0.08, 16, 16]} />
-          <meshStandardMaterial color="#241a30" emissive="#3d3550" emissiveIntensity={0.2} />
-          <Html
-            distanceFactor={10}
-            position={[0, 0.24, 0]}
-            center
-            transform
-            sprite={false}
-            style={{ pointerEvents: "none" }}
-          >
-            <GalaxyPlanetLabel
-              variant="locked"
-              title="Zythera · Locked"
-              subtitle={`(${ZYTHERA_PHASE1_LOCK_COPY})`}
-              testId="galaxy-zythera-locked-label"
-            />
-          </Html>
+          <meshBasicMaterial color="#282334" transparent opacity={0.25} side={DoubleSide} />
         </mesh>
       </group>
+
+      <mesh
+        ref={primeRef}
+        position={layout.primePos}
+        onClick={(e) => {
+          e.stopPropagation();
+          onLandSaraktPrime();
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "default";
+        }}
+      >
+        <sphereGeometry args={[0.11, 20, 20]} />
+        <meshStandardMaterial color="#1a1424" emissive="#7f47e1" emissiveIntensity={0.85} />
+      </mesh>
+
+      <mesh position={layout.zytheraPos}>
+        <sphereGeometry args={[0.08, 16, 16]} />
+        <meshStandardMaterial color="#241a30" emissive="#3d3550" emissiveIntensity={0.2} />
+      </mesh>
+
+      <Html
+        center
+        position={layout.primeLabelPos}
+        occlude={false}
+        zIndexRange={[10, 0]}
+        distanceFactor={12}
+        style={{ pointerEvents: "none", whiteSpace: "nowrap" }}
+      >
+        <GalaxyPlanetLabel
+          variant="active"
+          title="Sarakt Prime · Phase 1 (Active — Click to land)"
+          testId="galaxy-sarakt-prime-label"
+        />
+      </Html>
+
+      <Html
+        center
+        position={layout.zytheraLabelPos}
+        occlude={false}
+        zIndexRange={[10, 0]}
+        distanceFactor={12}
+        style={{ pointerEvents: "none", whiteSpace: "nowrap" }}
+      >
+        <GalaxyPlanetLabel
+          variant="locked"
+          title="Zythera · Locked"
+          subtitle={`(${ZYTHERA_PHASE1_LOCK_COPY})`}
+          testId="galaxy-zythera-locked-label"
+        />
+      </Html>
 
       <OrbitControls
         enablePan={false}
