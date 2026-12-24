@@ -57,14 +57,13 @@ function createWindFloraMaterial(
   color: string,
   opts: { map?: ReturnType<typeof fernFrondTexture>; alphaTest?: number } = {},
 ): MeshStandardMaterial {
-  const mat = new MeshStandardMaterial({
-    color,
-    roughness: 0.74,
-    map: opts.map,
-    transparent: opts.map !== undefined,
-    alphaTest: opts.alphaTest ?? 0,
-    side: opts.map ? DoubleSide : undefined,
-  });
+  const mat = new MeshStandardMaterial({ color, roughness: 0.74 });
+  if (opts.map) {
+    mat.map = opts.map;
+    mat.transparent = true;
+    mat.alphaTest = opts.alphaTest ?? 0.42;
+    mat.side = DoubleSide;
+  }
   applyGrassWindShader(mat);
   return mat;
 }
@@ -86,10 +85,10 @@ export function InstancedSurfaceFlora({
   }, [gl]);
 
   const grassMat = useMemo(() => createWindFloraMaterial("#6d2cdd"), []);
-  const fernMat = useMemo(
-    () => createWindFloraMaterial("#7f47e1", { map: fernMap, alphaTest: 0.42 }),
-    [fernMap],
-  );
+  const fernMat = useMemo(() => {
+    if (!fernMap) return null;
+    return createWindFloraMaterial("#7f47e1", { map: fernMap, alphaTest: 0.42 });
+  }, [fernMap]);
 
   const grassGeo = useMemo(() => buildGrassTuftGeometry(6), []);
   const fernGeo = useMemo(() => buildFernRosetteGeometry(5), []);
@@ -120,7 +119,7 @@ export function InstancedSurfaceFlora({
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
     const em = surfaceFloraEmissiveIntensity(cyclePhase);
     const t = state.clock.elapsedTime;
-    for (const mat of [grassMat, fernMat]) {
+    for (const mat of [grassMat, fernMat].filter((m): m is MeshStandardMaterial => m != null)) {
       mat.emissive.set(emissiveHex);
       mat.emissiveIntensity = em;
       const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
@@ -137,11 +136,13 @@ export function InstancedSurfaceFlora({
         args={[grassGeo, grassMat, grassCount]}
         frustumCulled={false}
       />
-      <instancedMesh
-        ref={fernRef}
-        args={[fernGeo, fernMat, fernCount]}
-        frustumCulled={false}
-      />
+      {fernMat ? (
+        <instancedMesh
+          ref={fernRef}
+          args={[fernGeo, fernMat, fernCount]}
+          frustumCulled={false}
+        />
+      ) : null}
     </group>
   );
 }

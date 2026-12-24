@@ -108,7 +108,7 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
       out.push({
         pos: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
         rot: [0.35 + rnd(i + 3) * 0.55, a + rnd(i + 4) * 0.8, 0.15 + rnd(i + 5) * 0.45],
-        scale: 0.42 + rnd(i + 6) * 0.38,
+        scale: (0.42 + rnd(i + 6) * 0.38) * 1.82,
       });
     }
     return out;
@@ -117,13 +117,15 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
   const foliageMat = useMemo(() => {
     const mat = new MeshStandardMaterial({
       color: foliageColor,
-      map: foliageMap,
       transparent: true,
       alphaTest: 0.42,
       side: DoubleSide,
       depthWrite: false,
       roughness: 0.72,
     });
+    if (foliageMap) {
+      mat.map = foliageMap;
+    }
     applyFoliageWindShader(mat);
     matRef.current = mat;
     return mat;
@@ -144,7 +146,7 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
     <group position={[0, 2.35, 0]}>
       {cards.map((c, i) => (
         <mesh key={i} position={c.pos} rotation={c.rot} scale={c.scale} material={foliageMat}>
-          <planeGeometry args={[0.95, 0.68]} />
+          <planeGeometry args={[1.72, 1.22]} />
         </mesh>
       ))}
     </group>

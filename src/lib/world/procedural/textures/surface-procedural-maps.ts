@@ -24,7 +24,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 
 /** Leafy cluster with alpha cutout — SRGB albedo */
 export function foliageLeafClusterTexture(): CanvasTexture {
-  return getOrCreateProceduralTexture("sarakt-foliage-leaf-v2", () => {
+  return getOrCreateProceduralTexture("sarakt-foliage-leaf-v3", () => {
     const canvas = createCanvas(SIZE);
     const ctx = canvas.getContext("2d")!;
     ctx.clearRect(0, 0, SIZE, SIZE);
@@ -72,15 +72,19 @@ export function foliageLeafClusterTexture(): CanvasTexture {
       ctx.restore();
     };
 
-    for (let i = 0; i < 14; i++) {
-      drawLeaf(
-        SIZE * (0.28 + rnd() * 0.44),
-        SIZE * (0.28 + rnd() * 0.44),
-        SIZE * (0.08 + rnd() * 0.06),
-        SIZE * (0.14 + rnd() * 0.1),
-        rnd() * Math.PI * 2,
-        268 + rnd() * 18,
-      );
+    for (let layer = 0; layer < 2; layer++) {
+      const layerCount = layer === 0 ? 22 : 14;
+      for (let i = 0; i < layerCount; i++) {
+        const spread = layer === 0 ? 0.38 : 0.48;
+        drawLeaf(
+          SIZE * (0.22 + rnd() * spread),
+          SIZE * (0.22 + rnd() * spread),
+          SIZE * (0.09 + rnd() * 0.08),
+          SIZE * (0.16 + rnd() * 0.12),
+          rnd() * Math.PI * 2,
+          266 + rnd() * 22,
+        );
+      }
     }
 
     const img = ctx.getImageData(0, 0, SIZE, SIZE);
@@ -292,23 +296,67 @@ export function terrainPbrTextures(): TerrainMapBundle {
   return terrainBundleCache;
 }
 
+function rockHash(x: number, y: number): number {
+  return (
+    Math.sin(x * 127.1 + y * 311.7) * 43758.5453 -
+    Math.floor(Math.sin(x * 127.1 + y * 311.7) * 43758.5453)
+  );
+}
+
+function rockNoise(u: number, v: number): number {
+  const iu = Math.floor(u);
+  const iv = Math.floor(v);
+  const fu = u - iu;
+  const fv = v - iv;
+  const uu = fu * fu * (3 - 2 * fu);
+  const vv = fv * fv * (3 - 2 * fv);
+  const a = rockHash(iu, iv);
+  const b = rockHash(iu + 1, iv);
+  const c = rockHash(iu, iv + 1);
+  const d = rockHash(iu + 1, iv + 1);
+  return a * (1 - uu) * (1 - vv) + b * uu * (1 - vv) + c * (1 - uu) * vv + d * uu * vv;
+}
+
+function rockFbm(u: number, v: number): number {
+  let amp = 0.52;
+  let freq = 5.5;
+  let sum = 0;
+  let norm = 0;
+  for (let o = 0; o < 6; o++) {
+    sum += amp * rockNoise(u * freq, v * freq);
+    norm += amp;
+    amp *= 0.48;
+    freq *= 2.03;
+  }
+  return sum / norm;
+}
+
+function rockHeight(u: number, v: number): number {
+  return (
+    rockFbm(u, v) +
+    rockFbm(u * 2.7 + 19.2, v * 2.4 - 7.8) * 0.35 +
+    Math.sin(u * 22 + v * 17) * 0.04
+  );
+}
+
 export function metallicRockFacetTextures(): {
   normalMap: CanvasTexture;
   roughnessMap: CanvasTexture;
 } {
-  const normalMap = getOrCreateProceduralTexture("sarakt-rock-normal-v2", () => {
+  const normalMap = getOrCreateProceduralTexture("sarakt-rock-normal-v3", () => {
     const canvas = createCanvas(SIZE);
     const ctx = canvas.getContext("2d")!;
     const img = ctx.createImageData(SIZE, SIZE);
-    const facet = 12;
+    const step = 1 / SIZE;
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) {
-        const fx = Math.floor(x / facet);
-        const fy = Math.floor(y / facet);
-        const h = Math.sin(fx * 2.1 + fy * 1.7) * 0.6 + Math.cos(fx * 0.9 - fy * 1.3) * 0.4;
+        const u = x / SIZE;
+        const v = y / SIZE;
+        const hu = rockHeight(u + step, v) - rockHeight(u - step, v);
+        const hv = rockHeight(u, v + step) - rockHeight(u, v - step);
         const i = (y * SIZE + x) * 4;
-        img.data[i] = Math.floor((h * 0.35 + 0.5) * 255);
-        img.data[i + 1] = Math.floor((Math.sin(h * 3) * 0.2 + 0.5) * 255);
+        img.data[i] = Math.floor((-hu * 0.85 + 0.5) * 255);
+        img.data[i + 1] = Math.floor((-hv * 0.85 + 0.5) * 255);
         img.data[i + 2] = 255;
         img.data[i + 3] = 255;
       }
@@ -317,21 +365,22 @@ export function metallicRockFacetTextures(): {
     return canvasToTexture(canvas, { srgb: false });
   }) as CanvasTexture;
 
-  const roughnessMap = getOrCreateProceduralTexture("sarakt-rock-rough-v2", () => {
+  const roughnessMap = getOrCreateProceduralTexture("sarakt-rock-rough-v3", () => {
     const canvas = createCanvas(SIZE);
     const ctx = canvas.getContext("2d")!;
     const img = ctx.createImageData(SIZE, SIZE);
-    const facet = 12;
     for (let y = 0; y < SIZE; y++) {
       for (let x = 0; x < SIZE; x++) {
-        const fx = Math.floor(x / facet);
-        const fy = Math.floor(y / facet);
-        const f = (Math.sin(fx * 1.3 + fy * 2.2) + 1) * 0.5;
-        const v = Math.floor(40 + f * 120);
+        const u = x / SIZE;
+        const v = y / SIZE;
+        const grain = rockFbm(u * 8.2, v * 8.2);
+        const micro = rockNoise(u * 40, v * 40) * 0.12;
+        const rough = 0.14 + grain * 0.38 + micro;
+        const byte = Math.floor(Math.max(0, Math.min(255, rough * 255)));
         const i = (y * SIZE + x) * 4;
-        img.data[i] = v;
-        img.data[i + 1] = v;
-        img.data[i + 2] = v;
+        img.data[i] = byte;
+        img.data[i + 1] = byte;
+        img.data[i + 2] = byte;
         img.data[i + 3] = 255;
       }
     }
