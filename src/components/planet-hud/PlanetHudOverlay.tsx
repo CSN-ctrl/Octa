@@ -44,6 +44,8 @@ type PlanetHudOverlayProps = {
   autoCycleEnabled: boolean;
   onCyclePhaseChange: (phase: number) => void;
   onAutoCycleChange: (enabled: boolean) => void;
+  /** When world chrome owns top badges / mode tabs */
+  suppressTopBadges?: boolean;
 };
 
 const GLASS =
@@ -69,6 +71,7 @@ export function PlanetHudOverlay({
   autoCycleEnabled,
   onCyclePhaseChange,
   onAutoCycleChange,
+  suppressTopBadges = false,
 }: PlanetHudOverlayProps) {
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -96,29 +99,31 @@ export function PlanetHudOverlay({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 pt-4 sm:p-5 sm:pt-6">
-      <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-        <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
-          Open preview · Sample plots
-        </Badge>
-        <Badge
-          variant="outline"
-          className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
-          data-testid="day-night-phase-badge"
-        >
-          {phase} · {cycleHour.toFixed(1)}h
-        </Badge>
-        <Badge
-          variant="outline"
-          className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
-          data-testid="graphics-tier-badge"
-        >
-          Graphics · {GRAPHICS_TIER_LABEL[graphicsTierId]}
-          {autoTierNotice ? " (auto)" : ""}
-        </Badge>
-        {!webglAvailable ? (
-          <span className="text-xs text-[#aa84eb]">WebGL unavailable — catalog preview only</span>
-        ) : null}
-      </div>
+      {suppressTopBadges ? null : (
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+          <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
+            Open preview · Sample plots
+          </Badge>
+          <Badge
+            variant="outline"
+            className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+            data-testid="day-night-phase-badge"
+          >
+            {phase} · {cycleHour.toFixed(1)}h
+          </Badge>
+          <Badge
+            variant="outline"
+            className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+            data-testid="graphics-tier-badge"
+          >
+            Graphics · {GRAPHICS_TIER_LABEL[graphicsTierId]}
+            {autoTierNotice ? " (auto)" : ""}
+          </Badge>
+          {!webglAvailable ? (
+            <span className="text-xs text-[#aa84eb]">WebGL unavailable — catalog preview only</span>
+          ) : null}
+        </div>
+      )}
 
       <div className="mt-auto grid w-full gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
         <div className="pointer-events-auto hidden sm:block">

@@ -133,6 +133,7 @@ async function main() {
       headless: true,
     });
     const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 720 });
     await page.evaluateOnNewDocument(() => {
       window.__cspViolations = [];
       document.addEventListener("securitypolicyviolation", (e) => {
@@ -159,6 +160,16 @@ async function main() {
       () => document.body?.innerText.includes("Sarakt Prime"),
       { timeout: 60_000 },
     );
+
+    await page.waitForSelector("[data-testid=planet-enter-sarakt-prime]", { timeout: 60_000 });
+    await page.$eval("[data-testid=planet-enter-sarakt-prime]", (el) => {
+      el.click();
+    });
+    await page.waitForSelector("[data-testid=world-view-tab-orbital]", { timeout: 30_000 });
+    await page.$eval("[data-testid=world-view-tab-orbital]", (el) => {
+      el.click();
+    });
+    await page.waitForSelector("[data-testid=hud-plot-id]", { timeout: 60_000 });
 
     const initialId = await readHudPlotId(page);
     if (!initialId.startsWith("SP-")) {

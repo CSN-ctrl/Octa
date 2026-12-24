@@ -5,6 +5,11 @@ import {
   SaraktGlobeScene,
   type CameraMode,
 } from "@/components/planet-hud/SaraktGlobeScene";
+import { SaraktGalaxyViewScene } from "@/components/world/galaxy/SaraktGalaxyViewScene";
+import { SaraktSurfaceScene } from "@/components/world/surface/SaraktSurfaceScene";
+import { SpaceshipFlightGateModal } from "@/components/world/SpaceshipFlightGateModal";
+import { WorldEntryOverlay } from "@/components/world/WorldEntryOverlay";
+import { WorldHudChrome } from "@/components/world/WorldHudChrome";
 import { fetchPlanetHudManifest } from "@/lib/planet-hud/manifest";
 import {
   DEFAULT_GRAPHICS_TIER,
@@ -22,6 +27,17 @@ import type {
 } from "@/lib/planet-hud/types";
 import { PLANET_HUD_ASSET_BASE } from "@/lib/planet-hud/types";
 import { hourToCyclePhase } from "@/lib/planet-hud/day-night-cycle";
+import type { Phase1PlanetId } from "@/lib/world/phase1-planet-catalog";
+import {
+  DEFAULT_SPACEFLIGHT_GATE,
+  shouldShowSpaceflightModal,
+} from "@/lib/world/spaceship-flight-gate";
+import type { WorldViewMode } from "@/lib/world/world-view-mode";
+import {
+  disposeAmbientAudio,
+  resumeAmbientAudioContext,
+  setAmbientMuted,
+} from "@/lib/world/ambient-audio-controller";
 
 function detectWebGL(): boolean {
   if (typeof document === "undefined") return false;
@@ -51,6 +67,17 @@ export default function World() {
   const [autoCycleEnabled, setAutoCycleEnabled] = useState(true);
   const [cameraRigToken, setCameraRigToken] = useState(0);
 
+  const [worldEntered, setWorldEntered] = useState(false);
+  const [viewMode, setViewMode] = useState<WorldViewMode>("surface");
+  const [spaceflightModalOpen, setSpaceflightModalOpen] = useState(false);
+  const [audioMuted, setAudioMuted] = useState(true);
+
+  useEffect(() => {
+    return () => {
+      disposeAmbientAudio();
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -79,9 +106,15 @@ export default function World() {
   }, [manifest, graphicsTierId]);
 
   const idleSpinEnabled = useMemo(
-    () => cameraMode === "overview" && !userPausedSpin,
-    [cameraMode, userPausedSpin],
+    () => viewMode === "orbital" && cameraMode === "overview" && !userPausedSpin,
+    [viewMode, cameraMode, userPausedSpin],
   );
+
+  const handleEnterPlanet = useCallback((id: Phase1PlanetId) => {
+    if (id !== "sarakt-prime") return;
+    setWorldEntered(true);
+    setViewMode("surface");
+  }, []);
 
   const handleSelectPlot = useCallback((plotId: string) => {
     setUserHasInteracted(true);
@@ -90,6 +123,7 @@ export default function World() {
     setCameraMode("plot-focus");
     setUserPausedSpin(true);
     setCameraRigToken((t) => t + 1);
+    setViewMode("orbital");
   }, []);
 
   const handleCyclePhaseChange = useCallback((phase: number) => {
@@ -123,6 +157,23 @@ export default function World() {
     setAutoTierNotice(true);
   }, [graphicsTierId, manualTierLocked, userHasInteracted]);
 
+  const handleLaunchSpaceflight = useCallback(() => {
+    setSpaceflightModalOpen(
+      shouldShowSpaceflightModal(DEFAULT_SPACEFLIGHT_GATE, true),
+    );
+  }, []);
+
+  const handleToggleAudio = useCallback(async () => {
+    await resumeAmbientAudioContext();
+    const nextMuted = !audioMuted;
+    setAudioMuted(nextMuted);
+    setAmbientMuted(nextMuted);
+  }, [audioMuted]);
+
+  const handleLandFromGalaxy = useCallback(() => {
+    setViewMode("surface");
+  }, []);
+
   const ready = manifest && plots.length > 0 && graphicsTier;
 
   return (
@@ -136,33 +187,63 @@ export default function World() {
 
         {ready && webglAvailable ? (
           <PlanetHudCanvas className="absolute inset-0 h-full w-full" graphicsTier={graphicsTier}>
-            <SaraktGlobeScene
-              manifest={manifest}
-              plots={plots}
-              buildingState={buildingState}
-              selectedPlotId={selectedPlotId}
-              onSelectPlot={handleSelectPlot}
-              cameraMode={cameraMode}
-              focusPlotId={focusPlotId}
-              onUserInteract={() => {
-                setUserHasInteracted(true);
-                setUserPausedSpin(true);
-              }}
-              idleSpinEnabled={idleSpinEnabled}
-              graphicsTier={graphicsTier}
-              graphicsTierId={graphicsTierId}
-              onAutoDowngrade={handleAutoDowngrade}
-              autoDowngradeEnabled={!manualTierLocked && userHasInteracted}
-              userHasInteracted={userHasInteracted}
+            {viewMode === "orbital" ? (
+              <SaraktGlobeScene
+                manifest={manifest}
+                plots={plots}
+                buildingState={buildingState}
+                selectedPlotId={selectedPlotId}
+                onSelectPlot={handleSelectPlot}
+                cameraMode={cameraMode}
+                focusPlotId={focusPlotId}
+                onUserInteract={() => {
+                  setUserHasInteracted(true);
+                  setUserPausedSpin(true);
+                }}
+                idleSpinEnabled={idleSpinEnabled}
+                graphicsTier={graphicsTier}
+                graphicsTierId={graphicsTierId}
+                onAutoDowngrade={handleAutoDowngrade}
+                autoDowngradeEnabled={!manualTierLocked && userHasInteracted}
+                userHasInteracted={userHasInteracted}
+                cyclePhase={cyclePhase}
+                autoCycleEnabled={autoCycleEnabled}
+                onCyclePhaseChange={handleCyclePhaseChange}
+                cameraRigToken={cameraRigToken}
+              />
+            ) : null}
+            <SaraktSurfaceScene
+              active={viewMode === "surface"}
               cyclePhase={cyclePhase}
               autoCycleEnabled={autoCycleEnabled}
-              onCyclePhaseChange={handleCyclePhaseChange}
-              cameraRigToken={cameraRigToken}
+              onCyclePhaseChange={setCyclePhase}
+            />
+            <SaraktGalaxyViewScene
+              active={viewMode === "galaxy"}
+              cyclePhase={cyclePhase}
+              onLandSaraktPrime={handleLandFromGalaxy}
             />
           </PlanetHudCanvas>
         ) : null}
 
-        {ready ? (
+        {ready && worldEntered ? (
+          <WorldHudChrome
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            cyclePhase={cyclePhase}
+            autoCycleEnabled={autoCycleEnabled}
+            onCyclePhaseChange={handleCyclePhaseChange}
+            onAutoCycleChange={setAutoCycleEnabled}
+            audioMuted={audioMuted}
+            onToggleAudio={handleToggleAudio}
+            onLaunchSpaceflight={handleLaunchSpaceflight}
+            showDayNightPanel={viewMode !== "orbital"}
+            graphicsTierId={graphicsTierId}
+            autoTierNotice={autoTierNotice}
+          />
+        ) : null}
+
+        {ready && viewMode === "orbital" ? (
           <PlanetHudOverlay
             manifest={manifest}
             plots={plots}
@@ -179,8 +260,11 @@ export default function World() {
             autoCycleEnabled={autoCycleEnabled}
             onCyclePhaseChange={handleCyclePhaseChange}
             onAutoCycleChange={setAutoCycleEnabled}
+            suppressTopBadges={worldEntered}
           />
-        ) : !loadError ? (
+        ) : !loadError && ready && !worldEntered ? (
+          <WorldEntryOverlay onEnterPlanet={handleEnterPlanet} />
+        ) : !loadError && !ready ? (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-[#9087a1]">
             Loading Sarakt Prime assets from {PLANET_HUD_ASSET_BASE}…
           </div>
@@ -192,6 +276,11 @@ export default function World() {
             globe is hidden.
           </div>
         ) : null}
+
+        <SpaceshipFlightGateModal
+          open={spaceflightModalOpen}
+          onDismiss={() => setSpaceflightModalOpen(false)}
+        />
       </div>
     </div>
   );

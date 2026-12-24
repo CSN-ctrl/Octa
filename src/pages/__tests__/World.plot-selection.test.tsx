@@ -94,6 +94,14 @@ vi.mock("@/components/planet-hud/PlanetHudCanvas", () => ({
   PlanetHudCanvas: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
+vi.mock("@/components/world/surface/SaraktSurfaceScene", () => ({
+  SaraktSurfaceScene: () => null,
+}));
+
+vi.mock("@/components/world/galaxy/SaraktGalaxyViewScene", () => ({
+  SaraktGalaxyViewScene: () => null,
+}));
+
 vi.mock("@/components/planet-hud/SaraktGlobeScene", () => ({
   SaraktGlobeScene: ({
     onSelectPlot,
@@ -132,6 +140,8 @@ describe("World plot selection HUD", () => {
     const user = userEvent.setup();
     render(<World />);
 
+    await user.click(await screen.findByTestId("planet-enter-sarakt-prime"));
+    await user.click(await screen.findByTestId("world-view-tab-orbital"));
     await screen.findByTestId("hud-plot-id");
     expect(screen.getByTestId("hud-plot-id")).toHaveTextContent("SP-001");
 

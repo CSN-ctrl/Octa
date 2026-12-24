@@ -1,0 +1,149 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Volume2, VolumeX, Rocket } from "lucide-react";
+import { cyclePhaseToHour, phaseLabel } from "@/lib/planet-hud/day-night-cycle";
+import { GRAPHICS_TIER_LABEL } from "@/lib/planet-hud/graphics-tier";
+import type { GraphicsTierId } from "@/lib/planet-hud/types";
+import type { WorldViewMode } from "@/lib/world/world-view-mode";
+import { WORLD_VIEW_MODES } from "@/lib/world/world-view-mode";
+import { DayNightHudControls } from "@/components/world/DayNightHudControls";
+
+const GLASS =
+  "border border-[#282334]/80 bg-[#100e16]/75 backdrop-blur-xl shadow-[0_8px_40px_rgba(0,0,0,0.45)]";
+
+const HUD_PANEL_MAX_H =
+  "max-h-[min(100%,calc(100vh-5rem-3.25rem))] sm:max-h-[min(100%,calc(100vh-5rem-3.5rem))]";
+
+type WorldHudChromeProps = {
+  viewMode: WorldViewMode;
+  onViewModeChange: (mode: WorldViewMode) => void;
+  cyclePhase: number;
+  autoCycleEnabled: boolean;
+  onCyclePhaseChange: (phase: number) => void;
+  onAutoCycleChange: (enabled: boolean) => void;
+  audioMuted: boolean;
+  onToggleAudio: () => void;
+  onLaunchSpaceflight: () => void;
+  showDayNightPanel?: boolean;
+  graphicsTierId?: GraphicsTierId;
+  autoTierNotice?: boolean;
+};
+
+export function WorldHudChrome({
+  viewMode,
+  onViewModeChange,
+  cyclePhase,
+  autoCycleEnabled,
+  onCyclePhaseChange,
+  onAutoCycleChange,
+  audioMuted,
+  onToggleAudio,
+  onLaunchSpaceflight,
+  showDayNightPanel = true,
+  graphicsTierId,
+  autoTierNotice = false,
+}: WorldHudChromeProps) {
+  const cycleHour = cyclePhaseToHour(cyclePhase);
+  const phase = phaseLabel(cyclePhase);
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col p-3 pt-4 sm:p-5 sm:pt-6">
+      <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+        <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
+          Open preview · Sarakt Prime
+        </Badge>
+        <Badge
+          variant="outline"
+          className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+          data-testid="day-night-phase-badge"
+        >
+          {phase} · {cycleHour.toFixed(1)}h
+        </Badge>
+        {graphicsTierId ? (
+          <Badge
+            variant="outline"
+            className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+            data-testid="graphics-tier-badge"
+          >
+            Graphics · {GRAPHICS_TIER_LABEL[graphicsTierId]}
+            {autoTierNotice ? " (auto)" : ""}
+          </Badge>
+        ) : null}
+        <WorldViewModeTabs viewMode={viewMode} onViewModeChange={onViewModeChange} />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className={`${GLASS} gap-1.5 text-[#e8e3ee]`}
+          data-testid="ambient-audio-toggle"
+          onClick={onToggleAudio}
+        >
+          {audioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          Audio {audioMuted ? "off" : "on"}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="gap-1.5 bg-[#6d2cdd] hover:bg-[#7f47e1]"
+          data-testid="launch-off-planet-btn"
+          onClick={onLaunchSpaceflight}
+        >
+          <Rocket className="h-4 w-4" aria-hidden />
+          Launch / Fly Off-Planet
+        </Button>
+      </div>
+
+      {showDayNightPanel && viewMode !== "orbital" ? (
+        <div
+          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
+          data-testid="world-surface-galaxy-hud-panel"
+        >
+          <div className="min-h-0 overflow-y-auto overscroll-contain" data-testid="asset-hud-scroll">
+            <DayNightHudControls
+              cyclePhase={cyclePhase}
+              autoCycleEnabled={autoCycleEnabled}
+              onCyclePhaseChange={onCyclePhaseChange}
+              onAutoCycleChange={onAutoCycleChange}
+            />
+            <p className="mt-2 text-[10px] text-[#9087a1]">
+              Surface & Galaxy: WASD move · drag to look. Orbital HUD keeps plot zoom controls.
+            </p>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function WorldViewModeTabs({
+  viewMode,
+  onViewModeChange,
+}: {
+  viewMode: WorldViewMode;
+  onViewModeChange: (mode: WorldViewMode) => void;
+}) {
+  return (
+    <div
+      className="flex flex-wrap gap-1 rounded-lg border border-[#282334]/80 bg-[#100e16]/80 p-1"
+      role="tablist"
+      aria-label="World view mode"
+      data-testid="world-view-mode-tabs"
+    >
+      {WORLD_VIEW_MODES.map((m) => (
+        <Button
+          key={m.id}
+          type="button"
+          size="sm"
+          variant={viewMode === m.id ? "default" : "ghost"}
+          className="h-8 text-xs"
+          role="tab"
+          aria-selected={viewMode === m.id}
+          data-testid={`world-view-tab-${m.id}`}
+          onClick={() => onViewModeChange(m.id)}
+        >
+          {m.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
