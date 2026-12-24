@@ -9,7 +9,9 @@ import {
 } from "@/config/universe-celestials";
 import { cosmicBackdropColor, snapshotDayNight } from "@/lib/planet-hud/day-night-cycle";
 import { GalaxyPlanetLabel } from "@/components/world/galaxy/GalaxyPlanetLabel";
-import { ZYTHERA_PHASE1_LOCK_COPY } from "@/lib/world/phase1-planet-catalog";
+
+const PRIME_SPHERE_RADIUS = 0.19;
+const ZYTHERA_SPHERE_RADIUS = 0.14;
 
 type SaraktGalaxyViewSceneProps = {
   cyclePhase: number;
@@ -24,8 +26,8 @@ function galaxyPlanetLayout(star: [number, number, number]) {
   const [sx, , sz] = star;
   const primePos = new Vector3(sx + 0.98, 0.06, sz - 0.78);
   const zytheraPos = new Vector3(sx - 1.08, -0.1, sz + 1.12);
-  const primeLabelPos = primePos.clone().add(new Vector3(0, 0.52, 0));
-  const zytheraLabelPos = zytheraPos.clone().add(new Vector3(0.62, -0.48, 0));
+  const primeLabelPos = primePos.clone().add(new Vector3(0, 0.58, 0));
+  const zytheraLabelPos = zytheraPos.clone().add(new Vector3(0.58, -0.52, 0));
   return { primePos, zytheraPos, primeLabelPos, zytheraLabelPos };
 }
 
@@ -109,12 +111,12 @@ export function SaraktGalaxyViewScene({
           document.body.style.cursor = "default";
         }}
       >
-        <sphereGeometry args={[0.11, 20, 20]} />
+        <sphereGeometry args={[PRIME_SPHERE_RADIUS, 24, 24]} />
         <meshStandardMaterial color="#1a1424" emissive="#7f47e1" emissiveIntensity={0.85} />
       </mesh>
 
       <mesh position={layout.zytheraPos}>
-        <sphereGeometry args={[0.08, 16, 16]} />
+        <sphereGeometry args={[ZYTHERA_SPHERE_RADIUS, 20, 20]} />
         <meshStandardMaterial color="#241a30" emissive="#3d3550" emissiveIntensity={0.2} />
       </mesh>
 
@@ -123,12 +125,12 @@ export function SaraktGalaxyViewScene({
         position={layout.primeLabelPos}
         occlude={false}
         zIndexRange={[10, 0]}
-        distanceFactor={12}
-        style={{ pointerEvents: "none", whiteSpace: "nowrap" }}
+        style={{ pointerEvents: "none" }}
       >
         <GalaxyPlanetLabel
           variant="active"
-          title="Sarakt Prime · Phase 1 (Active — Click to land)"
+          title="Sarakt Prime · Phase 1"
+          subtitle="Active — Click to explore"
           testId="galaxy-sarakt-prime-label"
         />
       </Html>
@@ -138,13 +140,12 @@ export function SaraktGalaxyViewScene({
         position={layout.zytheraLabelPos}
         occlude={false}
         zIndexRange={[10, 0]}
-        distanceFactor={12}
-        style={{ pointerEvents: "none", whiteSpace: "nowrap" }}
+        style={{ pointerEvents: "none" }}
       >
         <GalaxyPlanetLabel
           variant="locked"
           title="Zythera · Locked"
-          subtitle={`(${ZYTHERA_PHASE1_LOCK_COPY})`}
+          subtitle="Unlocks after Phase 1 (10,000 Sarakt Prime plots)"
           testId="galaxy-zythera-locked-label"
         />
       </Html>
