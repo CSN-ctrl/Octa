@@ -3,57 +3,57 @@ import { Vector3 } from "three";
 export type GalaxyLayout = {
   primePos: Vector3;
   zytheraPos: Vector3;
-  primeLabelPos: Vector3;
-  zytheraLabelPos: Vector3;
+  /** Local space above Sarakt Prime mesh */
+  primeLabelOffset: Vector3;
+  /** Local space below Zythera mesh */
+  zytheraLabelOffset: Vector3;
   cameraPosition: Vector3;
   orbitTarget: Vector3;
 };
 
+const PRIME_RADIUS = 0.22;
+const ZYTHERA_RADIUS = 0.16;
+
 /**
- * Responsive galaxy framing — desktop dramatic; portrait mobile pulls back so
- * both planets + Html pills fit without overlap/clipping.
+ * Responsive galaxy framing — desktop dramatic; portrait mobile centers planets
+ * and pulls camera back so Html pills stay inside the HUD safe band.
  */
 export function galaxyViewLayout(
   star: [number, number, number],
   aspect: number,
 ): GalaxyLayout {
   const orbitTarget = new Vector3(...star);
-  const portraitMobile = aspect < 0.72;
+  const [sx, , sz] = star;
+  const portrait = aspect < 1;
   const narrow = aspect < 1.05;
 
-  const primeSpread = portraitMobile ? 0.72 : narrow ? 0.88 : 0.98;
-  const zySpread = portraitMobile ? 0.82 : narrow ? 0.96 : 1.08;
-  const primeLift = portraitMobile ? 0.42 : 0.06;
-  const zyDrop = portraitMobile ? -0.38 : -0.1;
-
-  const [sx, , sz] = star;
-  const primePos = new Vector3(sx + primeSpread, primeLift, sz - (portraitMobile ? 0.55 : 0.78));
-  const zytheraPos = new Vector3(sx - zySpread, zyDrop, sz + (portraitMobile ? 0.72 : 1.12));
-
-  const primeLabelOffset = portraitMobile
-    ? new Vector3(-0.08, 0.62, 0)
-    : new Vector3(0, 0.58, 0);
-  const zyLabelOffset = portraitMobile
-    ? new Vector3(0.42, -0.58, 0)
-    : new Vector3(0.58, -0.52, 0);
-
-  const primeLabelPos = primePos.clone().add(primeLabelOffset);
-  const zytheraLabelPos = zytheraPos.clone().add(zyLabelOffset);
-
+  let primePos: Vector3;
+  let zytheraPos: Vector3;
   let cameraPosition: Vector3;
-  if (portraitMobile) {
-    cameraPosition = new Vector3(sx + 0.35, 2.05, sz + 3.65);
+
+  if (portrait) {
+    primePos = new Vector3(sx - 0.38, 0.5, sz - 0.18);
+    zytheraPos = new Vector3(sx + 0.38, -0.42, sz + 0.26);
+    cameraPosition = new Vector3(sx, 1.15, sz + 5.25);
+    orbitTarget.set(sx, 0.04, sz);
   } else if (narrow) {
-    cameraPosition = new Vector3(3.05, 1.45, 3.05);
+    primePos = new Vector3(sx - 0.92, 0.05, sz - 0.8);
+    zytheraPos = new Vector3(sx + 0.98, -0.1, sz + 1.02);
+    cameraPosition = new Vector3(3.02, 1.42, 3.1);
   } else {
-    cameraPosition = new Vector3(3.15, 1.35, 2.85);
+    primePos = new Vector3(sx - 0.95, 0.06, sz - 0.82);
+    zytheraPos = new Vector3(sx + 1.02, -0.12, sz + 1.05);
+    cameraPosition = new Vector3(3.12, 1.32, 2.92);
   }
+
+  const primeLabelOffset = new Vector3(0, PRIME_RADIUS + 0.48, 0);
+  const zytheraLabelOffset = new Vector3(0, -ZYTHERA_RADIUS - 0.44, 0);
 
   return {
     primePos,
     zytheraPos,
-    primeLabelPos,
-    zytheraLabelPos,
+    primeLabelOffset,
+    zytheraLabelOffset,
     cameraPosition,
     orbitTarget,
   };

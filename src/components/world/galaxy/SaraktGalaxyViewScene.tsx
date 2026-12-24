@@ -139,6 +139,20 @@ export function SaraktGalaxyViewScene({
           <ringGeometry args={[PRIME_SPHERE_RADIUS * 1.55, PRIME_SPHERE_RADIUS * 1.72, 64]} />
           <meshBasicMaterial color="#d0a2ea" transparent opacity={0.28} side={DoubleSide} />
         </mesh>
+        <Html
+          center
+          position={layout.primeLabelOffset}
+          occlude={false}
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          <GalaxyPlanetLabel
+            variant="active"
+            title="Sarakt Prime · Phase 1"
+            subtitle="Active — Click to explore"
+            testId="galaxy-sarakt-prime-label"
+          />
+        </Html>
       </group>
 
       <group position={layout.zytheraPos}>
@@ -150,37 +164,21 @@ export function SaraktGalaxyViewScene({
           <ringGeometry args={[ZYTHERA_SPHERE_RADIUS * 1.35, ZYTHERA_SPHERE_RADIUS * 1.48, 48]} />
           <meshBasicMaterial color="#524868" transparent opacity={0.45} side={DoubleSide} />
         </mesh>
+        <Html
+          center
+          position={layout.zytheraLabelOffset}
+          occlude={false}
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          <GalaxyPlanetLabel
+            variant="locked"
+            title="Zythera · Locked"
+            subtitle={ZYTHERA_PHASE1_LOCK_COPY}
+            testId="galaxy-zythera-locked-label"
+          />
+        </Html>
       </group>
-
-      <Html
-        center
-        position={layout.primeLabelPos}
-        occlude={false}
-        zIndexRange={[10, 0]}
-        style={{ pointerEvents: "none" }}
-      >
-        <GalaxyPlanetLabel
-          variant="active"
-          title="Sarakt Prime · Phase 1"
-          subtitle="Active — Click to explore"
-          testId="galaxy-sarakt-prime-label"
-        />
-      </Html>
-
-      <Html
-        center
-        position={layout.zytheraLabelPos}
-        occlude={false}
-        zIndexRange={[10, 0]}
-        style={{ pointerEvents: "none" }}
-      >
-        <GalaxyPlanetLabel
-          variant="locked"
-          title="Zythera · Locked"
-          subtitle={ZYTHERA_PHASE1_LOCK_COPY}
-          testId="galaxy-zythera-locked-label"
-        />
-      </Html>
 
       <OrbitControls
         enablePan={false}

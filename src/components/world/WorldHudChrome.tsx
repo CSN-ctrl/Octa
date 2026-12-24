@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Volume2, VolumeX, Rocket } from "lucide-react";
@@ -45,6 +46,28 @@ export function WorldHudChrome({
 }: WorldHudChromeProps) {
   const cycleHour = cyclePhaseToHour(cyclePhase);
   const phase = phaseLabel(cyclePhase);
+  const [hudPanelExpanded, setHudPanelExpanded] = useState(true);
+  const [isNarrowViewport, setIsNarrowViewport] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = () => setIsNarrowViewport(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (viewMode === "galaxy" && isNarrowViewport) {
+      setHudPanelExpanded(false);
+      return;
+    }
+    if (viewMode !== "galaxy") {
+      setHudPanelExpanded(true);
+    }
+  }, [viewMode, isNarrowViewport]);
+
+  const galaxyMobileCompact = viewMode === "galaxy" && isNarrowViewport && !hudPanelExpanded;
 
   return (
     <div className={WORLD_HUD_ROOT_CLASS} data-testid="world-hud-root">
@@ -95,10 +118,25 @@ export function WorldHudChrome({
 
       {showDayNightPanel && viewMode !== "orbital" ? (
         <div
-          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
+          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${galaxyMobileCompact ? "max-h-[2.75rem]" : WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
           data-testid="world-surface-galaxy-hud-panel"
         >
-          <div className="min-h-0 overflow-y-auto overscroll-contain" data-testid="asset-hud-scroll">
+          {galaxyMobileCompact ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 w-full text-xs text-[#d0a2ea]"
+              data-testid="world-hud-panel-expand"
+              onClick={() => setHudPanelExpanded(true)}
+            >
+              Show day/night & graphics controls
+            </Button>
+          ) : null}
+          <div
+            className={`min-h-0 overflow-y-auto overscroll-contain ${galaxyMobileCompact ? "hidden" : ""}`}
+            data-testid="asset-hud-scroll"
+          >
             <DayNightHudControls
               cyclePhase={cyclePhase}
               autoCycleEnabled={autoCycleEnabled}

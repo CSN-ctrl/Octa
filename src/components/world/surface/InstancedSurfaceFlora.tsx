@@ -11,6 +11,7 @@ import {
   Vector3,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
@@ -48,24 +49,9 @@ function placeMatrices(count: number, seed: number, minClearing: number): Matrix
   return matrices;
 }
 
-function attachWindMaterial(base: MeshStandardMaterial): MeshStandardMaterial {
-  const mat = base.clone();
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = { value: 0 };
-    shader.uniforms.uNightFactor = { value: 0 };
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      /* glsl */ `
-#include <begin_vertex>
-float sway = sin(uTime * 1.65 + (modelMatrix[3][0] + modelMatrix[3][2]) * 0.2);
-float sway2 = cos(uTime * 1.25 + modelMatrix[3][0] * 0.14);
-transformed.x += sway * 0.14 * max(transformed.y, 0.02);
-transformed.z += sway2 * 0.09 * max(transformed.y, 0.02);
-`,
-    );
-    mat.userData.shader = shader;
-  };
-  mat.customProgramCacheKey = () => "sarakt-flora-wind-v1";
+function createWindFloraMaterial(color: string): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ color, roughness: 0.74 });
+  applyGrassWindShader(mat);
   return mat;
 }
 
@@ -76,14 +62,8 @@ export function InstancedSurfaceFlora({
 }: InstancedSurfaceFloraProps) {
   const grassRef = useRef<InstancedMesh>(null);
   const fernRef = useRef<InstancedMesh>(null);
-  const grassMat = useMemo(
-    () => attachWindMaterial(new MeshStandardMaterial({ color: "#6d2cdd", roughness: 0.76 })),
-    [],
-  );
-  const fernMat = useMemo(
-    () => attachWindMaterial(new MeshStandardMaterial({ color: "#7f47e1", roughness: 0.74 })),
-    [],
-  );
+  const grassMat = useMemo(() => createWindFloraMaterial("#6d2cdd"), []);
+  const fernMat = useMemo(() => createWindFloraMaterial("#7f47e1"), []);
 
   const grassGeo = useMemo(() => {
     const geo = new ConeGeometry(0.045, 0.38, 4);
@@ -124,13 +104,13 @@ export function InstancedSurfaceFlora({
     const n = nightBlend(cyclePhase);
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
     const em = surfaceFloraEmissiveIntensity(cyclePhase);
+    const t = state.clock.elapsedTime;
     for (const mat of [grassMat, fernMat]) {
       mat.emissive.set(emissiveHex);
       mat.emissiveIntensity = em;
-      const shader = mat.userData.shader as { uniforms: { uTime: { value: number }; uNightFactor: { value: number } } } | undefined;
-      if (shader?.uniforms) {
-        shader.uniforms.uTime.value = state.clock.elapsedTime;
-        shader.uniforms.uNightFactor.value = n;
+      const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
+      if (shader?.uniforms?.uTime) {
+        shader.uniforms.uTime.value = t;
       }
     }
   });

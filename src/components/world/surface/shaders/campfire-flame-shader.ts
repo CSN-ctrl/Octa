@@ -43,12 +43,17 @@ void main() {
   vec2 uv = vUv;
   float rise = uv.y + uTime * 0.85;
   float n = noise(vec2(uv.x * 3.5 - uTime * 0.55, rise * 4.0));
-  float tongue = smoothstep(0.15, 0.92, uv.y + n * 0.25);
+  float cx = 0.5 + sin(uv.y * 5.5 - uTime * 4.5) * 0.12 * uv.y;
+  float halfW = mix(0.42, 0.03, pow(uv.y, 0.85));
+  float dx = abs(uv.x - cx) / max(halfW, 0.01);
+  float shape = smoothstep(1.0, 0.15, dx);
+  shape *= smoothstep(0.0, 0.10, uv.y);
+  shape *= smoothstep(1.0, 0.22, uv.y);
+  float tongue = smoothstep(0.15, 0.92, uv.y + n * 0.22);
   float core = smoothstep(0.35, 0.0, distance(uv, vec2(0.5, 0.22)));
   vec3 col = mix(uOuter, uMid, tongue);
   col = mix(col, uCore, core * 1.2);
-  float alpha = tongue * (0.55 + n * 0.35) * uIntensity;
-  alpha *= smoothstep(0.0, 0.12, uv.y) * smoothstep(1.0, 0.45, uv.y);
+  float alpha = shape * tongue * (0.55 + n * 0.35) * uIntensity;
   gl_FragColor = vec4(col, alpha);
 }
 `;

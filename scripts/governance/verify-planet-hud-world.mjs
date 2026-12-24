@@ -149,6 +149,13 @@ async function main() {
       if (text.includes("securitypolicyviolation") || text.includes("Content Security Policy")) {
         errors.push(`console: ${text}`);
       }
+      if (
+        /undeclared identifier|Shader Error|INVALID_OPERATION|program not valid|useProgram:/i.test(
+          text,
+        )
+      ) {
+        errors.push(`console: ${text}`);
+      }
     });
 
     const response = await page.goto(`${origin}/world`, { waitUntil: "networkidle0", timeout: 90_000 });
@@ -165,6 +172,14 @@ async function main() {
     await page.$eval("[data-testid=planet-enter-sarakt-prime]", (el) => {
       el.click();
     });
+    for (const tier of ["low", "medium", "high"]) {
+      await page.waitForSelector(`[data-testid=world-graphics-tier-${tier}]`, { timeout: 20_000 });
+      await page.click(`[data-testid=world-graphics-tier-${tier}]`);
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+    await page.click("[data-testid=world-graphics-tier-medium]");
+    await new Promise((r) => setTimeout(r, 600));
+
     await page.waitForSelector("[data-testid=world-view-tab-orbital]", { timeout: 30_000 });
     await page.$eval("[data-testid=world-view-tab-orbital]", (el) => {
       el.click();

@@ -34,10 +34,10 @@ varying vec3 vWorld;
 
 void main() {
   float h = normalize(vWorld).y * 0.5 + 0.5;
-  vec3 zenith = mix(vec3(0.035, 0.031, 0.047), vec3(0.02, 0.012, 0.05), uNight);
-  vec3 mid = mix(vec3(0.11, 0.10, 0.26), vec3(0.06, 0.04, 0.12), uNight);
-  vec3 horizon = mix(vec3(0.29, 0.14, 0.48), vec3(0.04, 0.03, 0.08), uNight);
-  vec3 glow = mix(vec3(0.75, 0.28, 0.56), vec3(0.12, 0.08, 0.22), uNight);
+  vec3 zenith = mix(vec3(0.035, 0.031, 0.047), vec3(0.016, 0.012, 0.031), uNight);
+  vec3 mid = mix(vec3(0.11, 0.10, 0.26), vec3(0.035, 0.02, 0.06), uNight);
+  vec3 horizon = mix(vec3(0.29, 0.14, 0.48), vec3(0.039, 0.024, 0.086), uNight);
+  vec3 glow = mix(vec3(0.75, 0.28, 0.56), vec3(0.05, 0.03, 0.08), uNight);
   vec3 col = mix(zenith, mid, smoothstep(0.0, 0.55, h));
   col = mix(col, horizon, smoothstep(0.45, 0.92, h));
   col += glow * smoothstep(0.78, 1.0, h) * (0.25 + (1.0 - uNight) * 0.35);
