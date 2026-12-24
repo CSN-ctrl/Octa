@@ -1,18 +1,22 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
-  ConeGeometry,
+  DoubleSide,
   Euler,
   InstancedMesh,
   Matrix4,
   MeshStandardMaterial,
-  PlaneGeometry,
   Quaternion,
   Vector3,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
+import {
+  buildFernRosetteGeometry,
+  buildGrassTuftGeometry,
+} from "@/lib/world/procedural/surface-flora-geometry";
+import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
@@ -37,11 +41,11 @@ function placeMatrices(count: number, seed: number, minClearing: number): Matrix
     const z = (rnd() * 2 - 1) * 74;
     if (Math.hypot(x, z) < minClearing) continue;
     const y = surfaceTerrainHeight(x, z);
-    const s = 0.65 + rnd() * 0.55;
+    const s = 0.72 + rnd() * 0.48;
     rot.set(0, rnd() * Math.PI * 2, 0);
     pos.set(x, y, z);
     quat.setFromEuler(rot);
-    scale.set(s, 0.85 + rnd() * 0.35, s);
+    scale.set(s, 0.92 + rnd() * 0.28, s);
     tmp.compose(pos, quat, scale);
     matrices.push(tmp.clone());
     placed += 1;
@@ -49,8 +53,18 @@ function placeMatrices(count: number, seed: number, minClearing: number): Matrix
   return matrices;
 }
 
-function createWindFloraMaterial(color: string): MeshStandardMaterial {
-  const mat = new MeshStandardMaterial({ color, roughness: 0.74 });
+function createWindFloraMaterial(
+  color: string,
+  opts: { map?: ReturnType<typeof fernFrondTexture>; alphaTest?: number } = {},
+): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({
+    color,
+    roughness: 0.74,
+    map: opts.map,
+    transparent: opts.map !== undefined,
+    alphaTest: opts.alphaTest ?? 0,
+    side: opts.map ? DoubleSide : undefined,
+  });
   applyGrassWindShader(mat);
   return mat;
 }
@@ -60,23 +74,25 @@ export function InstancedSurfaceFlora({
   grassCount,
   fernCount,
 }: InstancedSurfaceFloraProps) {
+  const { gl } = useThree();
   const grassRef = useRef<InstancedMesh>(null);
   const fernRef = useRef<InstancedMesh>(null);
+
+  const fernMap = useMemo(() => {
+    if (typeof document === "undefined") return undefined;
+    const tex = fernFrondTexture();
+    tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    return tex;
+  }, [gl]);
+
   const grassMat = useMemo(() => createWindFloraMaterial("#6d2cdd"), []);
-  const fernMat = useMemo(() => createWindFloraMaterial("#7f47e1"), []);
+  const fernMat = useMemo(
+    () => createWindFloraMaterial("#7f47e1", { map: fernMap, alphaTest: 0.42 }),
+    [fernMap],
+  );
 
-  const grassGeo = useMemo(() => {
-    const geo = new ConeGeometry(0.045, 0.38, 4);
-    geo.translate(0, 0.19, 0);
-    return geo;
-  }, []);
-
-  const fernGeo = useMemo(() => {
-    const geo = new PlaneGeometry(0.55, 0.42);
-    geo.rotateX(-0.55);
-    geo.translate(0, 0.28, 0);
-    return geo;
-  }, []);
+  const grassGeo = useMemo(() => buildGrassTuftGeometry(6), []);
+  const fernGeo = useMemo(() => buildFernRosetteGeometry(5), []);
 
   const grassMatrices = useMemo(
     () => placeMatrices(grassCount, 42, 5.5),
@@ -101,7 +117,6 @@ export function InstancedSurfaceFlora({
   }, [fernMatrices]);
 
   useFrame((state) => {
-    const n = nightBlend(cyclePhase);
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
     const em = surfaceFloraEmissiveIntensity(cyclePhase);
     const t = state.clock.elapsedTime;

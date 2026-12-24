@@ -15,6 +15,7 @@ import {
 } from "@/lib/planet-hud/day-night-cycle";
 import { AlienCampfire } from "@/components/world/surface/AlienCampfire";
 import { SurfaceFloraAndRocks } from "@/components/world/surface/SurfaceFloraAndRocks";
+import { SurfacePmremEnvironment } from "@/components/world/surface/SurfacePmremEnvironment";
 import { SurfaceTerrainMesh } from "@/components/world/surface/SurfaceTerrainMesh";
 import { useGroundedSurfaceControls } from "@/components/world/surface/useGroundedSurfaceControls";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
@@ -83,6 +84,7 @@ export function SaraktSurfaceScene({
   return (
     <>
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
+      <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
       <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
       <group {...pointerHandlers}>
         <DayNightDriver

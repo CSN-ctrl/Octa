@@ -4,18 +4,19 @@ import {
   Euler,
   InstancedMesh,
   Matrix4,
+  MeshStandardMaterial,
   Quaternion,
   Vector3,
   Color,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { metallicRockFacetTextures } from "@/lib/world/procedural/textures/surface-procedural-maps";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 type SurfaceMetallicRocksProps = {
   cyclePhase: number;
   count: number;
-  /** Hero boulders near clearing — always placed */
   heroPositions?: [number, number, number][];
 };
 
@@ -31,10 +32,25 @@ export function SurfaceMetallicRocks({
   const ref = useRef<InstancedMesh>(null);
   const n = nightBlend(cyclePhase);
   const geo = useMemo(() => new DodecahedronGeometry(1, 0), []);
-  const rockColor = useMemo(
-    () => new Color("#b8c2d4").lerp(new Color("#e8ecf6"), 0.25 + n * 0.12),
-    [n],
-  );
+
+  const material = useMemo(() => {
+    if (typeof document === "undefined") {
+      return new MeshStandardMaterial({ color: "#b8becb", metalness: 0.88, roughness: 0.22 });
+    }
+    const { normalMap, roughnessMap } = metallicRockFacetTextures();
+    const mat = new MeshStandardMaterial({
+      color: new Color("#b8becb").lerp(new Color("#d4dae6"), n * 0.08),
+      metalness: 0.88,
+      roughness: 0.22,
+      normalMap,
+      roughnessMap,
+      envMapIntensity: 1.65,
+      flatShading: true,
+      emissive: n > 0.45 ? new Color("#4a1820") : new Color("#1a2030"),
+      emissiveIntensity: n > 0.45 ? n * 0.12 : 0.04,
+    });
+    return mat;
+  }, [n]);
 
   const matrices = useMemo(() => {
     const rnd = seededRandom(7);
@@ -80,15 +96,11 @@ export function SurfaceMetallicRocks({
   }, [matrices]);
 
   return (
-    <instancedMesh ref={ref} args={[geo, undefined, matrices.length]} castShadow receiveShadow>
-      <meshStandardMaterial
-        color={rockColor}
-        flatShading
-        roughness={0.28}
-        metalness={0.84}
-        emissive={n > 0.45 ? "#3a1018" : "#8a9ab8"}
-        emissiveIntensity={n > 0.45 ? n * 0.08 : 0.035}
-      />
-    </instancedMesh>
+    <instancedMesh
+      ref={ref}
+      args={[geo, material, matrices.length]}
+      castShadow
+      receiveShadow
+    />
   );
 }
