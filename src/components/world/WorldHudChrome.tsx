@@ -25,6 +25,7 @@ type WorldHudChromeProps = {
   showDayNightPanel?: boolean;
   graphicsTierId?: GraphicsTierId;
   autoTierNotice?: boolean;
+  onGraphicsTierChange?: (tier: GraphicsTierId) => void;
 };
 
 export function WorldHudChrome({
@@ -40,6 +41,7 @@ export function WorldHudChrome({
   showDayNightPanel = true,
   graphicsTierId,
   autoTierNotice = false,
+  onGraphicsTierChange,
 }: WorldHudChromeProps) {
   const cycleHour = cyclePhaseToHour(cyclePhase);
   const phase = phaseLabel(cyclePhase);
@@ -103,6 +105,26 @@ export function WorldHudChrome({
               onCyclePhaseChange={onCyclePhaseChange}
               onAutoCycleChange={onAutoCycleChange}
             />
+            {graphicsTierId && onGraphicsTierChange ? (
+              <div className="mt-3">
+                <p className="text-xs font-medium text-[#aa84eb]">Graphics quality</p>
+                <div className="mt-1.5 flex gap-1">
+                  {(["low", "medium", "high"] as const).map((tier) => (
+                    <Button
+                      key={tier}
+                      type="button"
+                      size="sm"
+                      variant={graphicsTierId === tier ? "default" : "outline"}
+                      className="h-7 flex-1 capitalize"
+                      data-testid={`world-graphics-tier-${tier}`}
+                      onClick={() => onGraphicsTierChange(tier)}
+                    >
+                      {GRAPHICS_TIER_LABEL[tier]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <p className="mt-2 text-[10px] text-[#9087a1]">
               Surface & Galaxy: WASD move · drag to look. Orbital HUD keeps plot zoom controls.
             </p>

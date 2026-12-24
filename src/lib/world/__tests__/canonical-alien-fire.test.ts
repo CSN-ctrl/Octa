@@ -12,7 +12,7 @@ describe("canonical-alien-fire", () => {
     const day = alienFirePalette(hourToCyclePhase(DAY_NIGHT_PRESETS.day));
     const night = alienFirePalette(hourToCyclePhase(DAY_NIGHT_PRESETS.night));
     expect(day.core.toLowerCase()).toMatch(/8a46d8|7f|9b/);
-    expect(night.core.toLowerCase()).toMatch(/e0163d|ff/);
+    expect(night.core.toLowerCase()).toMatch(/e62c1a|e0163d|ff/);
     expect(day.core).not.toBe(night.core);
   });
 

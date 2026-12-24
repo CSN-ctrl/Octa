@@ -64,10 +64,10 @@ const FIRE_DAY = {
 } as const;
 
 const FIRE_NIGHT = {
-  core: "#e0163d",
-  mid: "#ff244c",
-  highlight: "#ff4d6d",
-  pointLight: "#ff1e4d",
+  core: "#e62c1a",
+  mid: "#ff3b2f",
+  highlight: "#ff3b2f",
+  pointLight: "#ff3222",
 } as const;
 
 export function alienFirePalette(cyclePhase: number): AlienFirePalette {

@@ -5,42 +5,48 @@ import {
   Color,
   PlaneGeometry,
 } from "three";
+import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { surfaceTerrainSegmentsForTier } from "@/lib/world/surface-visual-quality";
 import {
   SURFACE_HALF_EXTENT,
   SURFACE_TILE_SIZE,
   surfaceTerrainHeight,
-  surfaceTerrainNormal,
 } from "@/lib/world/surface-terrain";
 
 type SurfaceTerrainMeshProps = {
   cyclePhase: number;
+  graphicsTierId: GraphicsTierId;
 };
 
 function terrainVertexColor(x: number, z: number, night: number): Color {
-  const soilDay = new Color("#171120");
-  const soilNight = new Color("#21172c");
+  const soilDay = new Color("#140d1e");
+  const soilNight = new Color("#211432");
   const vein = new Color("#7f47e1");
+  const veinBright = new Color("#a86bf0");
   const crimsonBounce = new Color("#3a1528");
-  const soil = soilDay.clone().lerp(soilNight, night * 0.65);
-  const t = (Math.sin(x * 0.15) * Math.cos(z * 0.11) + 1) * 0.5;
-  const c = soil.clone().lerp(vein, t * (0.28 - night * 0.12));
+  const soil = soilDay.clone().lerp(soilNight, night * 0.68);
+  const veinNoise = (Math.sin(x * 0.21 + z * 0.17) * Math.cos(x * 0.09 - z * 0.13) + 1) * 0.5;
+  const path = Math.exp(-((x * 0.04) ** 2 + (z + 2) ** 2 * 0.02) * 0.35);
+  const c = soil.clone().lerp(vein, veinNoise * (0.32 - night * 0.1));
+  c.lerp(veinBright, path * 0.22);
   if (night > 0.35) {
-    c.lerp(crimsonBounce, night * 0.22 * t);
+    c.lerp(crimsonBounce, night * 0.26 * veinNoise);
   }
   return c;
 }
 
-export function SurfaceTerrainMesh({ cyclePhase }: SurfaceTerrainMeshProps) {
+export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrainMeshProps) {
   const night = nightBlend(cyclePhase);
+  const segments = surfaceTerrainSegmentsForTier(graphicsTierId);
 
   const geometry = useMemo(() => {
-    const segments = Math.floor((SURFACE_HALF_EXTENT * 2) / SURFACE_TILE_SIZE);
+    const gridSegments = Math.max(segments, Math.floor((SURFACE_HALF_EXTENT * 2) / SURFACE_TILE_SIZE));
     const geo = new PlaneGeometry(
       SURFACE_HALF_EXTENT * 2,
       SURFACE_HALF_EXTENT * 2,
-      segments,
-      segments,
+      gridSegments,
+      gridSegments,
     );
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as BufferAttribute;
@@ -58,10 +64,10 @@ export function SurfaceTerrainMesh({ cyclePhase }: SurfaceTerrainMeshProps) {
     geo.setAttribute("color", new BufferAttribute(colors, 3));
     geo.computeVertexNormals();
     return geo;
-  }, [night]);
+  }, [night, segments]);
 
   const emissive = useMemo(
-    () => new Color("#1a1028").lerp(new Color("#4a1830"), night * 0.35),
+    () => new Color("#1a1028").lerp(new Color("#4a1830"), night * 0.38),
     [night],
   );
 
@@ -69,17 +75,14 @@ export function SurfaceTerrainMesh({ cyclePhase }: SurfaceTerrainMeshProps) {
     <mesh geometry={geometry} receiveShadow castShadow>
       <meshStandardMaterial
         vertexColors
-        roughness={0.94}
-        metalness={0.06}
+        roughness={0.9}
+        metalness={0.08}
         emissive={emissive}
-        emissiveIntensity={night * 0.08}
+        emissiveIntensity={night * 0.1}
       />
     </mesh>
   );
 }
 
-export function sampleSurfaceYAt(x: number, z: number): number {
-  return surfaceTerrainHeight(x, z);
-}
-
-export { surfaceTerrainNormal };
+export { surfaceTerrainHeight as sampleSurfaceYAt } from "@/lib/world/surface-terrain";
+export { surfaceTerrainNormal } from "@/lib/world/surface-terrain";

@@ -3,35 +3,42 @@ import { useMemo, useRef } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
-  ConeGeometry,
-  DoubleSide,
+  Color,
   Group,
-  Mesh,
-  MeshStandardMaterial,
   PointLight,
   Points,
   PointsMaterial,
+  PlaneGeometry,
 } from "three";
 import { alienFirePalette } from "@/lib/world/canonical-alien-fire";
+import { createCampfireFlameMaterial } from "@/components/world/surface/shaders/campfire-flame-shader";
 
 type AlienCampfireProps = {
   position: [number, number, number];
   cyclePhase: number;
 };
 
-const tongueGeo = new ConeGeometry(0.07, 0.42, 5, 1, true);
+const flameGeo = new PlaneGeometry(0.52, 0.78, 1, 1);
 
 export function AlienCampfire({ position, cyclePhase }: AlienCampfireProps) {
   const groupRef = useRef<Group>(null);
   const emberRef = useRef<Points>(null);
   const lightRef = useRef<PointLight>(null);
-  const tongues = useMemo(() => [0, 1, 2, 3].map((i) => ({ i, angle: i * 1.57 })), []);
+  const flameMats = useMemo(() => [0, 1, 2].map(() => createCampfireFlameMaterial()), []);
+  const smokeMat = useMemo(
+    () =>
+      createCampfireFlameMaterial().clone()
+      // smoke uses same shader with low intensity — tuned per-frame
+    ,
+    [],
+  );
+
   const emberGeo = useMemo(() => {
-    const arr = new Float32Array(36);
-    for (let i = 0; i < 12; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 0.25;
-      arr[i * 3 + 1] = Math.random() * 0.55;
-      arr[i * 3 + 2] = (Math.random() - 0.5) * 0.25;
+    const arr = new Float32Array(48);
+    for (let i = 0; i < 16; i++) {
+      arr[i * 3] = (Math.random() - 0.5) * 0.3;
+      arr[i * 3 + 1] = Math.random() * 0.65;
+      arr[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
     }
     const geo = new BufferGeometry();
     geo.setAttribute("position", new BufferAttribute(arr, 3));
@@ -42,69 +49,72 @@ export function AlienCampfire({ position, cyclePhase }: AlienCampfireProps) {
     const pal = alienFirePalette(cyclePhase);
     const t = state.clock.elapsedTime;
     const pulse = 0.86 + Math.sin(t * 4.5) * 0.14;
+    const core = pal.core;
+    const mid = pal.mid;
+    const outerHex = cyclePhase > 0.5 ? "#7a0b12" : "#c04890";
+    const outer = new Color(outerHex);
+
     if (lightRef.current) {
       lightRef.current.color.set(pal.pointLight);
-      lightRef.current.intensity = 2.4 * pal.emissiveIntensity * pulse;
+      lightRef.current.intensity = 2.6 * pal.emissiveIntensity * pulse;
     }
-    const g = groupRef.current;
-    if (g) {
-      g.children.forEach((child, idx) => {
-        if (!(child instanceof Mesh)) return;
-        const m = child.material as MeshStandardMaterial;
-        const layer = idx % 3;
-        m.color.set(layer === 0 ? pal.core : layer === 1 ? pal.mid : pal.highlight);
-        m.emissive.set(pal.mid);
-        m.emissiveIntensity = pal.emissiveIntensity * pulse * (1.1 - idx * 0.05);
-        child.rotation.y = t * 1.6 + idx;
-        child.scale.y = 0.85 + Math.sin(t * 5 + idx) * 0.18;
-      });
-    }
+
+    flameMats.forEach((mat, idx) => {
+      mat.uniforms.uTime.value = t + idx * 0.17;
+      mat.uniforms.uCore.value.set(core);
+      mat.uniforms.uMid.value.set(mid);
+      mat.uniforms.uOuter.value.copy(outer);
+      mat.uniforms.uIntensity.value = pal.emissiveIntensity * pulse;
+    });
+    smokeMat.uniforms.uTime.value = t * 0.45;
+    smokeMat.uniforms.uCore.value.set(mid);
+    smokeMat.uniforms.uMid.value.set(mid);
+    smokeMat.uniforms.uOuter.value.set("#1a1020");
+    smokeMat.uniforms.uIntensity.value = 0.22 * pulse;
+
     if (emberRef.current) {
-      emberRef.current.position.y = 0.15 + Math.sin(t * 3) * 0.04;
+      emberRef.current.position.y = 0.22 + Math.sin(t * 3) * 0.05;
       const mat = emberRef.current.material as PointsMaterial;
       mat.color.set(pal.highlight);
-      mat.opacity = 0.75 * pulse;
+      mat.opacity = 0.78 * pulse;
     }
   });
 
-  const palette = useMemo(() => alienFirePalette(cyclePhase), [cyclePhase]);
-
   return (
     <group position={position}>
-      <group ref={groupRef} position={[0, 0.08, 0]}>
-        {tongues.map(({ i, angle }) => (
-          <mesh
-            key={i}
-            geometry={tongueGeo}
-            position={[Math.cos(angle) * 0.06, 0.18, Math.sin(angle) * 0.06]}
-            rotation={[0, angle, 0]}
-          >
-            <meshStandardMaterial
-              color={palette.core}
-              emissive={palette.mid}
-              emissiveIntensity={palette.emissiveIntensity}
-              transparent
-              opacity={0.92}
-              roughness={0.35}
-              metalness={0.05}
-              side={DoubleSide}
-              depthWrite={false}
+      <group ref={groupRef} position={[0, 0.06, 0]}>
+        {[0, 1, 2].map((i) => {
+          const angle = (i / 3) * Math.PI;
+          return (
+            <mesh
+              key={i}
+              geometry={flameGeo}
+              position={[Math.cos(angle) * 0.04, 0.32, Math.sin(angle) * 0.04]}
+              rotation={[0, angle, 0]}
+              material={flameMats[i]}
             />
-          </mesh>
-        ))}
+          );
+        })}
+        <mesh geometry={flameGeo} rotation={[0, Math.PI / 2, 0]} position={[0, 0.34, 0]} material={flameMats[0]} />
+        <mesh
+          geometry={flameGeo}
+          scale={[0.85, 1.15, 1]}
+          position={[0, 0.75, 0]}
+          material={smokeMat}
+        />
       </group>
-      <points ref={emberRef} geometry={emberGeo} position={[0, 0.2, 0]}>
+      <points ref={emberRef} geometry={emberGeo} position={[0, 0.18, 0]}>
         <pointsMaterial
-          size={3.2}
+          size={3.1}
           sizeAttenuation={false}
-          color={palette.highlight}
+          color={alienFirePalette(cyclePhase).highlight}
           transparent
-          opacity={0.8}
+          opacity={0.82}
           depthWrite={false}
           fog={false}
         />
       </points>
-      <pointLight ref={lightRef} distance={14} decay={2} color={palette.pointLight} />
+      <pointLight ref={lightRef} distance={16} decay={2} color={alienFirePalette(cyclePhase).pointLight} />
     </group>
   );
 }

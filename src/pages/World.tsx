@@ -217,11 +217,13 @@ export default function World() {
               cyclePhase={cyclePhase}
               autoCycleEnabled={autoCycleEnabled}
               onCyclePhaseChange={setCyclePhase}
+              graphicsTierId={graphicsTierId}
             />
             <SaraktGalaxyViewScene
               active={viewMode === "galaxy"}
               cyclePhase={cyclePhase}
               onLandSaraktPrime={handleLandFromGalaxy}
+              graphicsTierId={graphicsTierId}
             />
           </PlanetHudCanvas>
         ) : null}
@@ -240,6 +242,7 @@ export default function World() {
             showDayNightPanel={viewMode !== "orbital"}
             graphicsTierId={graphicsTierId}
             autoTierNotice={autoTierNotice}
+            onGraphicsTierChange={handleGraphicsTierChange}
           />
         ) : null}
 
