@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import {
   disposeSaraktWorldTextures,
   loadSaraktWorldTextures,
@@ -35,7 +36,7 @@ export function SaraktWorldTextureProvider({ active, children }: SaraktWorldText
   }, [textures]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || isOctaPrerender()) return;
     let cancelled = false;
     const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
     loadSaraktWorldTextures(aniso)

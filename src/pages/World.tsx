@@ -38,6 +38,7 @@ import {
   resumeAmbientAudioContext,
   setAmbientMuted,
 } from "@/lib/world/ambient-audio-controller";
+import { isOctaPrerender } from "@/lib/is-octa-prerender";
 
 function detectWebGL(): boolean {
   if (typeof document === "undefined") return false;
@@ -50,6 +51,7 @@ function detectWebGL(): boolean {
 }
 
 export default function World() {
+  const prerender = isOctaPrerender();
   const [webglAvailable] = useState(() => detectWebGL());
   const [manifest, setManifest] = useState<PlanetHudManifest | null>(null);
   const [plots, setPlots] = useState<SamplePlotRecord[]>([]);
@@ -79,6 +81,7 @@ export default function World() {
   }, []);
 
   useEffect(() => {
+    if (prerender) return;
     let cancelled = false;
     (async () => {
       try {
@@ -98,7 +101,7 @@ export default function World() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [prerender]);
 
   const graphicsTier = useMemo(() => {
     if (!manifest) return null;
@@ -174,7 +177,7 @@ export default function World() {
     setViewMode("surface");
   }, []);
 
-  const ready = manifest && plots.length > 0 && graphicsTier;
+  const ready = prerender || (manifest && plots.length > 0 && graphicsTier);
 
   return (
     <div className="relative -mx-[max(0px,calc((100vw-100%)/2))] w-screen max-w-[100vw] bg-[#09080c]">
@@ -185,7 +188,7 @@ export default function World() {
           </div>
         ) : null}
 
-        {ready && webglAvailable ? (
+        {ready && webglAvailable && !prerender ? (
           <PlanetHudCanvas className="absolute inset-0 h-full w-full" graphicsTier={graphicsTier}>
             {viewMode === "orbital" ? (
               <SaraktGlobeScene
