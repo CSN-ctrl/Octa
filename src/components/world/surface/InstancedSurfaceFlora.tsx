@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
   DoubleSide,
@@ -7,16 +7,17 @@ import {
   Matrix4,
   MeshStandardMaterial,
   Quaternion,
+  Texture,
   Vector3,
 } from "three";
-import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
-import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
+import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
+import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
+import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import {
-  buildFernRosetteGeometry,
-  buildGrassTuftGeometry,
-} from "@/lib/world/procedural/surface-flora-geometry";
-import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
+  buildAtlasFernRosetteGeometry,
+  buildAtlasGrassTuftGeometry,
+} from "@/lib/world/surface-flora-atlas-geometry";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
@@ -25,10 +26,23 @@ type InstancedSurfaceFloraProps = {
   cyclePhase: number;
   grassCount: number;
   fernCount: number;
+  graphicsTierId: GraphicsTierId;
 };
 
-function placeMatrices(count: number, seed: number, minClearing: number): Matrix4[] {
+function tierFloraScale(tier: GraphicsTierId): number {
+  if (tier === "high") return 1.16;
+  if (tier === "medium") return 1.09;
+  return 1;
+}
+
+function placeMatrices(
+  count: number,
+  seed: number,
+  minClearing: number,
+  tier: GraphicsTierId,
+): Matrix4[] {
   const rnd = seededRandom(seed);
+  const scaleMul = tierFloraScale(tier);
   const matrices: Matrix4[] = [];
   const tmp = new Matrix4();
   const pos = new Vector3();
@@ -37,15 +51,25 @@ function placeMatrices(count: number, seed: number, minClearing: number): Matrix
   const scale = new Vector3();
   let placed = 0;
   while (placed < count) {
-    const x = (rnd() * 2 - 1) * 74;
-    const z = (rnd() * 2 - 1) * 74;
+    const edgeBias = rnd() < 0.55;
+    let x: number;
+    let z: number;
+    if (edgeBias) {
+      const ang = rnd() * Math.PI * 2;
+      const r = 5.2 + rnd() * 11;
+      x = Math.cos(ang) * r;
+      z = Math.sin(ang) * r;
+    } else {
+      x = (rnd() * 2 - 1) * 74;
+      z = (rnd() * 2 - 1) * 74;
+    }
     if (Math.hypot(x, z) < minClearing) continue;
     const y = surfaceTerrainHeight(x, z);
-    const s = 0.72 + rnd() * 0.48;
+    const s = (0.78 + rnd() * 0.52) * scaleMul;
     rot.set(0, rnd() * Math.PI * 2, 0);
     pos.set(x, y, z);
     quat.setFromEuler(rot);
-    scale.set(s, 0.92 + rnd() * 0.28, s);
+    scale.set(s, (0.95 + rnd() * 0.32) * scaleMul, s);
     tmp.compose(pos, quat, scale);
     matrices.push(tmp.clone());
     placed += 1;
@@ -53,17 +77,17 @@ function placeMatrices(count: number, seed: number, minClearing: number): Matrix
   return matrices;
 }
 
-function createWindFloraMaterial(
+function createAtlasFloraMaterial(
   color: string,
-  opts: { map?: ReturnType<typeof fernFrondTexture>; alphaTest?: number } = {},
+  albedo: Texture,
+  normal: Texture,
 ): MeshStandardMaterial {
-  const mat = new MeshStandardMaterial({ color, roughness: 0.74 });
-  if (opts.map) {
-    mat.map = opts.map;
-    mat.transparent = true;
-    mat.alphaTest = opts.alphaTest ?? 0.42;
-    mat.side = DoubleSide;
-  }
+  const mat = new MeshStandardMaterial({ color, roughness: 0.72 });
+  mat.map = albedo;
+  mat.normalMap = normal;
+  mat.transparent = true;
+  mat.alphaTest = 0.42;
+  mat.side = DoubleSide;
   applyGrassWindShader(mat);
   return mat;
 }
@@ -72,32 +96,43 @@ export function InstancedSurfaceFlora({
   cyclePhase,
   grassCount,
   fernCount,
+  graphicsTierId,
 }: InstancedSurfaceFloraProps) {
-  const { gl } = useThree();
+  const textures = useSaraktWorldTextures();
   const grassRef = useRef<InstancedMesh>(null);
   const fernRef = useRef<InstancedMesh>(null);
 
-  const fernMap = useMemo(() => {
-    if (typeof document === "undefined") return undefined;
-    const tex = fernFrondTexture();
-    tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
-    return tex;
-  }, [gl]);
+  const atlasReady = textures != null;
 
-  const grassMat = useMemo(() => createWindFloraMaterial("#6d2cdd"), []);
+  const grassMat = useMemo(() => {
+    if (!textures) {
+      return new MeshStandardMaterial({ color: "#6d2cdd", roughness: 0.74 });
+    }
+    return createAtlasFloraMaterial("#5e2cb2", textures.fernGrass.albedo, textures.fernGrass.normal);
+  }, [textures]);
+
   const fernMat = useMemo(() => {
-    if (!fernMap) return null;
-    return createWindFloraMaterial("#7f47e1", { map: fernMap, alphaTest: 0.42 });
-  }, [fernMap]);
+    if (!textures) return null;
+    return createAtlasFloraMaterial("#7f47e1", textures.fernGrass.albedo, textures.fernGrass.normal);
+  }, [textures]);
 
-  const grassGeo = useMemo(() => buildGrassTuftGeometry(6), []);
-  const fernGeo = useMemo(() => buildFernRosetteGeometry(5), []);
+  const grassGeo = useMemo(
+    () => (atlasReady ? buildAtlasGrassTuftGeometry() : null),
+    [atlasReady],
+  );
+  const fernGeo = useMemo(
+    () => (atlasReady ? buildAtlasFernRosetteGeometry() : null),
+    [atlasReady],
+  );
 
   const grassMatrices = useMemo(
-    () => placeMatrices(grassCount, 42, 5.5),
-    [grassCount],
+    () => placeMatrices(grassCount, 42, 5.5, graphicsTierId),
+    [grassCount, graphicsTierId],
   );
-  const fernMatrices = useMemo(() => placeMatrices(fernCount, 81, 7), [fernCount]);
+  const fernMatrices = useMemo(
+    () => placeMatrices(fernCount, 81, 7, graphicsTierId),
+    [fernCount, graphicsTierId],
+  );
 
   useEffect(() => {
     const mesh = grassRef.current;
@@ -129,6 +164,10 @@ export function InstancedSurfaceFlora({
     }
   });
 
+  if (!atlasReady || !grassGeo) {
+    return null;
+  }
+
   return (
     <group>
       <instancedMesh
@@ -136,7 +175,7 @@ export function InstancedSurfaceFlora({
         args={[grassGeo, grassMat, grassCount]}
         frustumCulled={false}
       />
-      {fernMat ? (
+      {fernMat && fernGeo ? (
         <instancedMesh
           ref={fernRef}
           args={[fernGeo, fernMat, fernCount]}

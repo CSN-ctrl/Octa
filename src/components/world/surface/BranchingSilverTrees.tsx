@@ -12,13 +12,10 @@ import {
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { applyFoliageWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
-import {
-  foliageLeafClusterTexture,
-  silverBarkTextures,
-} from "@/lib/world/procedural/textures/surface-procedural-maps";
+import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 
-type TreePlacement = {
+export type TreePlacement = {
   x: number;
   y: number;
   z: number;
@@ -32,25 +29,6 @@ type BranchingSilverTreeProps = {
   cyclePhase: number;
   canopyCards: number;
 };
-
-function useBarkMaterial() {
-  return useMemo(() => {
-    if (typeof document === "undefined") {
-      return <meshStandardMaterial color="#ece8f4" roughness={0.55} metalness={0.08} />;
-    }
-    const { map, normalMap, roughnessMap } = silverBarkTextures();
-    return (
-      <meshStandardMaterial
-        map={map}
-        normalMap={normalMap}
-        roughnessMap={roughnessMap}
-        color="#ece8f4"
-        roughness={0.58}
-        metalness={0.1}
-      />
-    );
-  }, []);
-}
 
 function buildTrunkGeometry(height: number, radius: number, segments: number): BufferGeometry {
   const pts: Vector3[] = [
@@ -76,18 +54,32 @@ function buildBranchGeometry(
   return new TubeGeometry(curve, 10, radius, 5, false);
 }
 
+function useBarkMaterial(): MeshStandardMaterial {
+  const textures = useSaraktWorldTextures();
+  return useMemo(() => {
+    const mat = new MeshStandardMaterial({
+      color: "#ece8f4",
+      roughness: 0.58,
+      metalness: 0.1,
+    });
+    if (textures) {
+      mat.map = textures.bark.albedo;
+      mat.normalMap = textures.bark.normal;
+      mat.roughnessMap = textures.bark.roughness;
+    }
+    return mat;
+  }, [textures]);
+}
+
 function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCount: number }) {
   const matRef = useRef<MeshStandardMaterial>(null);
+  const textures = useSaraktWorldTextures();
   const n = nightBlend(cyclePhase);
-  const foliageMap = useMemo(() => {
-    if (typeof document === "undefined") return undefined;
-    return foliageLeafClusterTexture();
-  }, []);
 
   const foliageColor = useMemo(() => {
-    const dayViolet = new Color("#5b2ca8");
+    const dayViolet = new Color("#5e2cb2");
     const dayBright = new Color("#7f47e1");
-    const nightCrimson = new Color("#d9201a");
+    const nightCrimson = new Color("#e0241c");
     const nightBright = new Color("#ff382b");
     const c = dayViolet.clone().lerp(nightCrimson, n * 0.92);
     c.lerp(dayBright, (1 - n) * 0.35);
@@ -123,13 +115,14 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
       depthWrite: false,
       roughness: 0.72,
     });
-    if (foliageMap) {
-      mat.map = foliageMap;
+    if (textures) {
+      mat.map = textures.leaf.albedo;
+      mat.normalMap = textures.leaf.normal;
     }
     applyFoliageWindShader(mat);
     matRef.current = mat;
     return mat;
-  }, [foliageColor, foliageMap]);
+  }, [foliageColor, textures]);
 
   useFrame((state) => {
     const mat = matRef.current;
@@ -141,6 +134,8 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
       shader.uniforms.uTime.value = state.clock.elapsedTime;
     }
   });
+
+  if (!textures) return null;
 
   return (
     <group position={[0, 2.35, 0]}>
@@ -159,7 +154,7 @@ export function BranchingSilverTree({
   cyclePhase,
   canopyCards,
 }: BranchingSilverTreeProps) {
-  const bark = useBarkMaterial();
+  const barkMat = useBarkMaterial();
   const trunkGeo = useMemo(() => buildTrunkGeometry(2.2, 0.11, 18), []);
   const roots = useMemo(() => {
     return [0, 1, 2, 3].map((i) => {
@@ -182,16 +177,12 @@ export function BranchingSilverTree({
 
   return (
     <group scale={scale} rotation={[0, yaw, 0]}>
-      <mesh geometry={trunkGeo}>{bark}</mesh>
+      <mesh geometry={trunkGeo} material={barkMat} />
       {roots.map((geo, i) => (
-        <mesh key={`root-${i}`} geometry={geo}>
-          {bark}
-        </mesh>
+        <mesh key={`root-${i}`} geometry={geo} material={barkMat} />
       ))}
       {limbs.map((geo, i) => (
-        <mesh key={`limb-${i}`} geometry={geo}>
-          {bark}
-        </mesh>
+        <mesh key={`limb-${i}`} geometry={geo} material={barkMat} />
       ))}
       <CanopyCluster cyclePhase={cyclePhase} cardCount={canopyCards} />
     </group>

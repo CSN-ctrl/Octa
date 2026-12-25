@@ -5,6 +5,7 @@ import {
   buildForestTreePlacements,
   buildHeroTreePlacements,
 } from "@/components/world/surface/BranchingSilverTrees";
+import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
 import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfaceFlora";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
@@ -30,15 +31,19 @@ export function SurfaceFloraAndRocks({
     [counts.forestTrees],
   );
 
+  const allTrees = useMemo(() => [...heroes, ...forest], [heroes, forest]);
+
   return (
     <group>
       <InstancedSurfaceFlora
         cyclePhase={cyclePhase}
         grassCount={counts.grass}
         fernCount={counts.fern}
+        graphicsTierId={graphicsTierId}
       />
       <BranchingSilverForest cyclePhase={cyclePhase} heroes={heroes} forest={forest} />
       <SurfaceMetallicRocks cyclePhase={cyclePhase} count={counts.rocks} />
+      <SurfaceContactShadows trees={allTrees} />
     </group>
   );
 }

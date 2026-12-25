@@ -16,6 +16,7 @@ import {
 import { AlienCampfire } from "@/components/world/surface/AlienCampfire";
 import { SurfaceFloraAndRocks } from "@/components/world/surface/SurfaceFloraAndRocks";
 import { SurfacePmremEnvironment } from "@/components/world/surface/SurfacePmremEnvironment";
+import { SaraktWorldTextureProvider } from "@/components/world/surface/SaraktWorldTextureContext";
 import { SurfaceTerrainMesh } from "@/components/world/surface/SurfaceTerrainMesh";
 import { useGroundedSurfaceControls } from "@/components/world/surface/useGroundedSurfaceControls";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
@@ -86,31 +87,33 @@ export function SaraktSurfaceScene({
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
       <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
       <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
-      <group {...pointerHandlers}>
-        <DayNightDriver
-          autoCycleEnabled={autoCycleEnabled}
-          cyclePhase={cyclePhase}
-          onCyclePhaseChange={onCyclePhaseChange}
-        />
-        <SurfaceSkyAtmosphere cyclePhase={cyclePhase} />
-        <ambientLight intensity={ambientLightIntensity(cyclePhase)} />
-        <hemisphereLight
-          args={[hemi.skyColor, hemi.groundColor, hemi.intensity]}
-          position={[0, 50, 0]}
-        />
-        <directionalLight
-          position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
-          intensity={directionalLightIntensity(cyclePhase)}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-        />
-        <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
-        <SurfaceFloraAndRocks cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
-        {campfires.map((pos, i) => (
-          <AlienCampfire key={`fire-${i}`} position={pos} cyclePhase={cyclePhase} />
-        ))}
-      </group>
+      <SaraktWorldTextureProvider active={active}>
+        <group {...pointerHandlers}>
+          <DayNightDriver
+            autoCycleEnabled={autoCycleEnabled}
+            cyclePhase={cyclePhase}
+            onCyclePhaseChange={onCyclePhaseChange}
+          />
+          <SurfaceSkyAtmosphere cyclePhase={cyclePhase} />
+          <ambientLight intensity={ambientLightIntensity(cyclePhase)} />
+          <hemisphereLight
+            args={[hemi.skyColor, hemi.groundColor, hemi.intensity]}
+            position={[0, 50, 0]}
+          />
+          <directionalLight
+            position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
+            intensity={directionalLightIntensity(cyclePhase)}
+            castShadow
+            shadow-mapSize-width={1024}
+            shadow-mapSize-height={1024}
+          />
+          <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+          <SurfaceFloraAndRocks cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+          {campfires.map((pos, i) => (
+            <AlienCampfire key={`fire-${i}`} position={pos} cyclePhase={cyclePhase} />
+          ))}
+        </group>
+      </SaraktWorldTextureProvider>
     </>
   );
 }

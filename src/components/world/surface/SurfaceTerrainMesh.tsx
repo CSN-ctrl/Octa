@@ -1,15 +1,17 @@
-import { useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  MeshStandardMaterial,
   PlaneGeometry,
   Vector2,
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
-import { terrainPbrTextures } from "@/lib/world/procedural/textures/surface-procedural-maps";
+import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { applySoilAntiTileShader } from "@/lib/world/terrain-soil-anti-tile";
+import { SOIL_TILE_REPEAT } from "@/lib/world/sarakt-world-texture-loader";
 import { surfaceTerrainSegmentsForTier } from "@/lib/world/surface-visual-quality";
 import {
   SURFACE_HALF_EXTENT,
@@ -23,7 +25,7 @@ type SurfaceTerrainMeshProps = {
 };
 
 export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrainMeshProps) {
-  const { gl } = useThree();
+  const textures = useSaraktWorldTextures();
   const night = nightBlend(cyclePhase);
   const segments = surfaceTerrainSegmentsForTier(graphicsTierId);
 
@@ -46,46 +48,33 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     return geo;
   }, [segments]);
 
-  const maps = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    return terrainPbrTextures();
-  }, []);
-
-  useEffect(() => {
-    if (!maps) return;
-    const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
-    for (const tex of [maps.map, maps.normalMap, maps.roughnessMap, maps.emissiveMap]) {
-      tex.anisotropy = aniso;
+  const material = useMemo(() => {
+    const emissive = new Color("#2a1840").lerp(new Color("#6a1838"), night * 0.72);
+    if (!textures) {
+      return new MeshStandardMaterial({
+        color: "#140d1e",
+        roughness: 0.9,
+        emissive,
+        emissiveIntensity: 0.14 + night * 0.22,
+      });
     }
-  }, [maps, gl]);
-
-  const emissive = useMemo(
-    () => new Color("#2a1840").lerp(new Color("#6a1838"), night * 0.72),
-    [night],
-  );
-
-  if (!maps) {
-    return (
-      <mesh geometry={geometry} receiveShadow castShadow>
-        <meshStandardMaterial color="#140d1e" roughness={0.9} />
-      </mesh>
-    );
-  }
+    const mat = new MeshStandardMaterial({
+      map: textures.soil.albedo,
+      normalMap: textures.soil.normal,
+      roughnessMap: textures.soil.roughness,
+      emissiveMap: textures.soil.emissive,
+      roughness: 0.88,
+      metalness: 0.06,
+      emissive,
+      emissiveIntensity: 0.14 + night * 0.22,
+      normalScale: new Vector2(0.9, 0.9),
+    });
+    applySoilAntiTileShader(mat, SOIL_TILE_REPEAT);
+    return mat;
+  }, [textures, night]);
 
   return (
-    <mesh geometry={geometry} receiveShadow castShadow>
-      <meshStandardMaterial
-        map={maps.map}
-        normalMap={maps.normalMap}
-        roughnessMap={maps.roughnessMap}
-        emissiveMap={maps.emissiveMap}
-        roughness={0.88}
-        metalness={0.06}
-        emissive={emissive}
-        emissiveIntensity={0.14 + night * 0.22}
-        normalScale={new Vector2(0.85, 0.85)}
-      />
-    </mesh>
+    <mesh geometry={geometry} receiveShadow castShadow material={material} />
   );
 }
 
