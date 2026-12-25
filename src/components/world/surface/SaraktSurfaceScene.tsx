@@ -1,0 +1,119 @@
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { Color, FogExp2, Vector3 } from "three";
+import type { GraphicsTierId } from "@/lib/planet-hud/types";
+import { SurfaceSkyAtmosphere } from "@/components/world/surface/SurfaceSkyAtmosphere";
+import { DayNightDriver } from "@/components/world/DayNightDriver";
+import { WorldRendererTone } from "@/components/world/WorldRendererTone";
+import { WorldScenePostProcessing } from "@/components/world/WorldScenePostProcessing";
+import {
+  ambientLightIntensity,
+  directionalLightIntensity,
+  hemisphereIntensities,
+  nightBlend,
+  sunDirectionFromPhase,
+} from "@/lib/planet-hud/day-night-cycle";
+import { AlienCampfire } from "@/components/world/surface/AlienCampfire";
+import { SurfaceFloraAndRocks } from "@/components/world/surface/SurfaceFloraAndRocks";
+import { SurfacePmremEnvironment } from "@/components/world/surface/SurfacePmremEnvironment";
+import { SaraktWorldTextureProvider } from "@/components/world/surface/SaraktWorldTextureContext";
+import { SurfaceTerrainMesh } from "@/components/world/surface/SurfaceTerrainMesh";
+import { useGroundedSurfaceControls } from "@/components/world/surface/useGroundedSurfaceControls";
+import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
+
+type SaraktSurfaceSceneProps = {
+  cyclePhase: number;
+  autoCycleEnabled: boolean;
+  onCyclePhaseChange: (phase: number) => void;
+  active: boolean;
+  graphicsTierId: GraphicsTierId;
+};
+
+export function SaraktSurfaceScene({
+  cyclePhase,
+  autoCycleEnabled,
+  onCyclePhaseChange,
+  active,
+  graphicsTierId,
+}: SaraktSurfaceSceneProps) {
+  const { camera, scene } = useThree();
+  const { pose, pointerHandlers } = useGroundedSurfaceControls(active);
+  const hemi = useMemo(() => hemisphereIntensities(cyclePhase), [cyclePhase]);
+  const sunDir = useMemo(() => sunDirectionFromPhase(cyclePhase), [cyclePhase]);
+  const n = nightBlend(cyclePhase);
+
+  const fogColor = useMemo(
+    () => new Color("#150e2b").lerp(new Color("#06040c"), n),
+    [n],
+  );
+
+  useFrame(() => {
+    if (!active) return;
+    const look = new Vector3(
+      pose.x + Math.sin(pose.yaw) * Math.cos(pose.pitch),
+      pose.y + Math.sin(pose.pitch),
+      pose.z + Math.cos(pose.yaw) * Math.cos(pose.pitch),
+    );
+    camera.position.set(pose.x, pose.y, pose.z);
+    camera.lookAt(look);
+    scene.background = new Color("#09080c").lerp(new Color("#030208"), n);
+    if (scene.fog instanceof FogExp2) {
+      scene.fog.color.copy(fogColor);
+      scene.fog.density = 0.006 + n * 0.009;
+    }
+  });
+
+  useEffect(() => {
+    if (!active) return;
+    scene.fog = new FogExp2(fogColor.getHex(), 0.006 + n * 0.009);
+    return () => {
+      scene.fog = null;
+    };
+  }, [active, fogColor, n, scene]);
+
+  const campfires: [number, number, number][] = useMemo(
+    () => [
+      [0.5, surfaceTerrainHeight(0.5, -2), -2],
+      [2.5, surfaceTerrainHeight(2.5, -4), -4],
+      [-3, surfaceTerrainHeight(-3, 2), 2],
+    ],
+    [],
+  );
+
+  if (!active) return null;
+
+  return (
+    <>
+      <WorldRendererTone active={active} cyclePhase={cyclePhase} />
+      <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
+      <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
+      <SaraktWorldTextureProvider active={active}>
+        <group {...pointerHandlers}>
+          <DayNightDriver
+            autoCycleEnabled={autoCycleEnabled}
+            cyclePhase={cyclePhase}
+            onCyclePhaseChange={onCyclePhaseChange}
+          />
+          <SurfaceSkyAtmosphere cyclePhase={cyclePhase} />
+          <ambientLight intensity={ambientLightIntensity(cyclePhase)} />
+          <hemisphereLight
+            args={[hemi.skyColor, hemi.groundColor, hemi.intensity]}
+            position={[0, 50, 0]}
+          />
+          <directionalLight
+            position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
+            intensity={directionalLightIntensity(cyclePhase)}
+            castShadow
+            shadow-mapSize-width={1024}
+            shadow-mapSize-height={1024}
+          />
+          <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+          <SurfaceFloraAndRocks cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+          {campfires.map((pos, i) => (
+            <AlienCampfire key={`fire-${i}`} position={pos} cyclePhase={cyclePhase} />
+          ))}
+        </group>
+      </SaraktWorldTextureProvider>
+    </>
+  );
+}

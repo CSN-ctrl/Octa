@@ -23,7 +23,7 @@ const plots: SamplePlotRecord[] = [
 ];
 
 const mockManifest = {
-  version: "1.5.0",
+  version: "1.6.0",
   projection: "equirectangular",
   planetModel: "sarakt-prime-planet.glb",
   atmosphere: {
@@ -77,6 +77,14 @@ vi.mock("@/components/planet-hud/PlanetHudCanvas", () => ({
   PlanetHudCanvas: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
+vi.mock("@/components/world/surface/SaraktSurfaceScene", () => ({
+  SaraktSurfaceScene: () => null,
+}));
+
+vi.mock("@/components/world/galaxy/SaraktGalaxyViewScene", () => ({
+  SaraktGalaxyViewScene: () => null,
+}));
+
 vi.mock("@/components/planet-hud/SaraktGlobeScene", () => ({
   SaraktGlobeScene: ({
     onAutoDowngrade,
@@ -106,6 +114,11 @@ vi.mock("@/lib/planet-hud/sample-plots", () => ({
   samplePlotsFromManifest: vi.fn(() => plots),
 }));
 
+async function enterOrbitalHud(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByTestId("planet-enter-sarakt-prime"));
+  await user.click(await screen.findByTestId("world-view-tab-orbital"));
+}
+
 describe("World graphics tier", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -115,7 +128,9 @@ describe("World graphics tier", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       () => ({}) as unknown as CanvasRenderingContext2D,
     );
+    const user = userEvent.setup();
     render(<World />);
+    await enterOrbitalHud(user);
     expect(await screen.findByTestId("graphics-tier-badge")).toHaveTextContent("Medium");
     expect(sceneAutoDowngradeEnabled).toBe(false);
   });
@@ -126,6 +141,7 @@ describe("World graphics tier", () => {
     );
     const user = userEvent.setup();
     render(<World />);
+    await enterOrbitalHud(user);
     await screen.findByTestId("graphics-tier-select");
     expect(sceneAutoDowngradeEnabled).toBe(false);
     await user.click(screen.getByTestId("trigger-auto-downgrade"));
@@ -138,6 +154,7 @@ describe("World graphics tier", () => {
     );
     const user = userEvent.setup();
     render(<World />);
+    await enterOrbitalHud(user);
     await screen.findByTestId("graphics-tier-select");
     await user.click(screen.getByTestId("graphics-tier-select"));
     await user.click(await screen.findByRole("option", { name: "High" }));
