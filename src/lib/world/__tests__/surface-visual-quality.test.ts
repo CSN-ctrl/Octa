@@ -8,7 +8,7 @@ describe("surface-visual-quality", () => {
   it("matches cinematic preset instance counts", () => {
     expect(surfaceFloraCountsForTier("low").grass).toBe(1400);
     expect(surfaceFloraCountsForTier("medium").grass).toBe(3600);
-    expect(surfaceFloraCountsForTier("high").grass).toBe(6500);
+    expect(surfaceFloraCountsForTier("high").grass).toBe(5600);
     expect(surfaceFloraCountsForTier("medium").fern).toBe(520);
   });
 

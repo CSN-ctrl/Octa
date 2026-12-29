@@ -36,9 +36,57 @@ function injectWindSway(material: MeshStandardMaterial, windInject: string, cach
   };
 }
 
+const GRASS_TIP_EMISSIVE_CACHE_KEY = "sarakt-violet-grass-tip-emissive-v1";
+
+const TIP_EMISSIVE_FRAGMENT_INJECT = /* glsl */ `
+#include <emissive_fragment>
+float saraktTipMask = smoothstep(0.08, 0.92, vUv.y);
+float saraktEdgeMask = mix(
+  0.28,
+  1.0,
+  smoothstep(0.38, 0.1, diffuseColor.a)
+);
+totalEmissiveRadiance *= saraktTipMask * saraktEdgeMask * uTipGlow;
+`;
+
+/** Night glow on blade tips / cutout edges only (not full-card emissive sheets). */
+export function applyGrassTipEmissiveMask(material: MeshStandardMaterial): void {
+  const cacheKey = `${GRASS_TIP_EMISSIVE_CACHE_KEY}-${GRASS_WIND_SHADER_CACHE_KEY}`;
+  const prevKey = material.customProgramCacheKey;
+  const prevCompile = material.onBeforeCompile;
+  material.customProgramCacheKey = () => {
+    const base = prevKey?.() ?? cacheKey;
+    return `${base}-${GRASS_TIP_EMISSIVE_CACHE_KEY}`;
+  };
+  material.onBeforeCompile = (shader, renderer) => {
+    prevCompile?.(shader, renderer);
+    if (!shader.fragmentShader.includes("uniform float uTipGlow")) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        `#include <common>\nuniform float uTipGlow;`,
+      );
+    }
+    if (!shader.fragmentShader.includes("saraktTipMask")) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <emissive_fragment>",
+        TIP_EMISSIVE_FRAGMENT_INJECT,
+      );
+    }
+    shader.uniforms.uTipGlow = { value: 0 };
+    material.userData.shader = shader;
+    material.userData.tipGlowUniform = shader.uniforms.uTipGlow;
+  };
+}
+
 /** Instanced grass / fern tufts — uses instanceMatrix for per-tuft phase. */
 export function applyGrassWindShader(material: MeshStandardMaterial): void {
   injectWindSway(material, WIND_INSTANCED_VERTEX_INJECT, GRASS_WIND_SHADER_CACHE_KEY);
+}
+
+/** Wind + tip-only emissive mask for grounded surface cover. */
+export function applyInstancedGroundCoverShaders(material: MeshStandardMaterial): void {
+  applyGrassWindShader(material);
+  applyGrassTipEmissiveMask(material);
 }
 
 /** Non-instanced foliage cards on trees — model-space position for sway phase. */

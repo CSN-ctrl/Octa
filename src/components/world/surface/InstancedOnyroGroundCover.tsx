@@ -10,13 +10,12 @@ import {
   type Object3D,
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
-import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
-import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
+import { applyInstancedGroundCoverShaders } from "@/lib/planet-hud/vegetation-grass-shader";
+import { groundCoverEmissiveForTier } from "@/lib/world/surface-ground-cover-emissive";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import type { SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { placeSurfaceFloraMatrices } from "@/lib/world/surface-flora-placement";
-import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 
 type InstancedOnyroGroundCoverProps = {
   cyclePhase: number;
@@ -71,7 +70,7 @@ function createGroundMat(
     mat.normalMap = textures.fernGrass.normal;
     mat.color.set(kind === "grass" ? "#6d2cdd" : "#7f47e1");
   }
-  applyGrassWindShader(mat);
+  applyInstancedGroundCoverShaders(mat);
   return mat;
 }
 
@@ -103,7 +102,9 @@ function InstancedSpecies({
       placeSurfaceFloraMatrices(count, {
         seed,
         tier,
-        nearSpawnFraction: species === "grass" ? 0.68 : 0.58,
+        species,
+        intimateSpawnFraction: species === "grass" ? 0.28 : 0.22,
+        nearSpawnFraction: species === "grass" ? 0.54 : 0.48,
       }),
     [count, seed, tier, species],
   );
@@ -118,11 +119,16 @@ function InstancedSpecies({
   }, [matrices, geo]);
 
   useFrame((state) => {
-    const n = nightBlend(cyclePhase);
+    const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, tier);
     mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = Math.min(0.72, surfaceFloraEmissiveIntensity(cyclePhase) * (0.55 + n * 0.35));
-    const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
+    mat.emissiveIntensity = emissiveIntensity;
+    const shader = mat.userData.shader as
+      | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
+      | undefined;
     if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
+    const tip = mat.userData.tipGlowUniform as { value: number } | undefined;
+    if (tip) tip.value = tipGlow;
+    else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = tipGlow;
   });
 
   if (!geo || count <= 0) return null;

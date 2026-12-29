@@ -40,6 +40,11 @@ import {
 } from "@/lib/world/ambient-audio-controller";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 
+function isNarrowMobileViewport(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(max-width: 640px)").matches;
+}
+
 function detectWebGL(): boolean {
   if (typeof document === "undefined") return false;
   try {
@@ -66,7 +71,7 @@ export default function World() {
   const [manualTierLocked, setManualTierLocked] = useState(false);
   const [userHasInteracted, setUserHasInteracted] = useState(false);
   const [cyclePhase, setCyclePhase] = useState(() => hourToCyclePhase(14));
-  const [autoCycleEnabled, setAutoCycleEnabled] = useState(true);
+  const [autoCycleEnabled, setAutoCycleEnabled] = useState(() => !isNarrowMobileViewport());
   const [cameraRigToken, setCameraRigToken] = useState(0);
 
   const [worldEntered, setWorldEntered] = useState(false);

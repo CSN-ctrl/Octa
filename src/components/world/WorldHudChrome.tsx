@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Volume2, VolumeX, Rocket } from "lucide-react";
-import { cyclePhaseToHour, phaseLabel } from "@/lib/planet-hud/day-night-cycle";
+import { Volume2, VolumeX, Rocket, ChevronDown } from "lucide-react";
+import {
+  cyclePhaseToHour,
+  hourToCyclePhase,
+  phaseLabel,
+  DAY_NIGHT_PRESETS,
+} from "@/lib/planet-hud/day-night-cycle";
 import { GRAPHICS_TIER_LABEL } from "@/lib/planet-hud/graphics-tier";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { WorldViewMode } from "@/lib/world/world-view-mode";
@@ -126,21 +131,58 @@ export function WorldHudChrome({
           data-testid="world-surface-galaxy-hud-panel"
         >
           {hudPanelCompact ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="pointer-events-auto h-7 w-full text-xs text-[#d0a2ea]"
-              data-testid="world-hud-panel-expand"
-              onClick={() => setHudPanelExpanded(true)}
-            >
-              Show day/night & graphics controls
-            </Button>
+            <div className="pointer-events-auto flex w-full flex-wrap items-center gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 flex-1 text-xs text-[#d0a2ea]"
+                data-testid="world-hud-panel-expand"
+                onClick={() => setHudPanelExpanded(true)}
+              >
+                Controls
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                data-testid="world-hud-compact-day"
+                onClick={() => onCyclePhaseChange(hourToCyclePhase(DAY_NIGHT_PRESETS.day))}
+              >
+                Day
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                data-testid="world-hud-compact-night"
+                onClick={() => onCyclePhaseChange(hourToCyclePhase(DAY_NIGHT_PRESETS.night))}
+              >
+                Night
+              </Button>
+            </div>
           ) : null}
           <div
             className={`pointer-events-auto min-h-0 overflow-y-auto overscroll-contain ${hudPanelCompact ? "hidden" : ""}`}
             data-testid="asset-hud-scroll"
           >
+            {isNarrowViewport && hudPanelExpanded ? (
+              <div className="mb-2 flex justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 gap-1 text-xs text-[#d0a2ea]"
+                  data-testid="world-hud-panel-collapse"
+                  onClick={() => setHudPanelExpanded(false)}
+                >
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                  Collapse
+                </Button>
+              </div>
+            ) : null}
             <DayNightHudControls
               cyclePhase={cyclePhase}
               autoCycleEnabled={autoCycleEnabled}

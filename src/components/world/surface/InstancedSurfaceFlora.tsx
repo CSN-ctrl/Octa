@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { DoubleSide, InstancedMesh, MeshStandardMaterial, Texture } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
-import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
+import { applyInstancedGroundCoverShaders } from "@/lib/planet-hud/vegetation-grass-shader";
+import { groundCoverEmissiveForTier } from "@/lib/world/surface-ground-cover-emissive";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import {
   buildAtlasFernRosetteGeometry,
@@ -14,9 +15,7 @@ import {
   buildGrassTuftGeometry,
 } from "@/lib/world/procedural/surface-flora-geometry";
 import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
-import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { placeSurfaceFloraMatrices } from "@/lib/world/surface-flora-placement";
-import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 
 type InstancedSurfaceFloraProps = {
   cyclePhase: number;
@@ -37,13 +36,13 @@ function createAtlasFloraMaterial(
   mat.alphaTest = 0.18;
   mat.side = DoubleSide;
   mat.depthWrite = false;
-  applyGrassWindShader(mat);
+  applyInstancedGroundCoverShaders(mat);
   return mat;
 }
 
 function createSolidGrassMaterial(): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({ color: "#6d2cdd", roughness: 0.74, side: DoubleSide });
-  applyGrassWindShader(mat);
+  applyInstancedGroundCoverShaders(mat);
   return mat;
 }
 
@@ -95,11 +94,25 @@ export function InstancedSurfaceFlora({
   );
 
   const grassMatrices = useMemo(
-    () => placeSurfaceFloraMatrices(grassCount, { seed: 42, tier: graphicsTierId, nearSpawnFraction: 0.65 }),
+    () =>
+      placeSurfaceFloraMatrices(grassCount, {
+        seed: 42,
+        tier: graphicsTierId,
+        species: "grass",
+        intimateSpawnFraction: 0.28,
+        nearSpawnFraction: 0.55,
+      }),
     [grassCount, graphicsTierId],
   );
   const fernMatrices = useMemo(
-    () => placeSurfaceFloraMatrices(fernCount, { seed: 81, tier: graphicsTierId, nearSpawnFraction: 0.55 }),
+    () =>
+      placeSurfaceFloraMatrices(fernCount, {
+        seed: 81,
+        tier: graphicsTierId,
+        species: "fern",
+        intimateSpawnFraction: 0.22,
+        nearSpawnFraction: 0.48,
+      }),
     [fernCount, graphicsTierId],
   );
 
@@ -123,16 +136,18 @@ export function InstancedSurfaceFlora({
 
   useFrame((state) => {
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
-    const n = nightBlend(cyclePhase);
-    const em = Math.min(0.75, surfaceFloraEmissiveIntensity(cyclePhase) * (0.5 + n * 0.4));
+    const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, graphicsTierId);
     const t = state.clock.elapsedTime;
     for (const mat of [grassMat, fernMat].filter((m): m is MeshStandardMaterial => m != null)) {
       mat.emissive.set(emissiveHex);
-      mat.emissiveIntensity = em;
-      const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
-      if (shader?.uniforms?.uTime) {
-        shader.uniforms.uTime.value = t;
-      }
+      mat.emissiveIntensity = emissiveIntensity;
+      const shader = mat.userData.shader as
+        | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
+        | undefined;
+      if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = t;
+      const tip = mat.userData.tipGlowUniform as { value: number } | undefined;
+      if (tip) tip.value = tipGlow;
+      else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = tipGlow;
     }
   });
 
