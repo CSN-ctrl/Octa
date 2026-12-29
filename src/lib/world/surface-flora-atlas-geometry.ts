@@ -9,15 +9,21 @@ import {
   GRASS_ATLAS_UV,
 } from "@/lib/world/sarakt-world-texture-paths";
 
-function applyAtlasRegion(
+/** Map plane UV into an atlas sub-rectangle (texture uses `flipY: true`, matching leaf canopy cards). */
+export function applyAtlasRegion(
   geo: PlaneGeometry,
   region: { u0: number; u1: number; v0: number; v1: number },
+  opts?: { flipTextureY?: boolean },
 ): void {
+  const flipY = opts?.flipTextureY !== false;
+  const du = region.u1 - region.u0;
+  const dv = region.v1 - region.v0;
   const uv = geo.attributes.uv as BufferAttribute;
   for (let i = 0; i < uv.count; i++) {
     const u = uv.getX(i);
     const v = uv.getY(i);
-    uv.setXY(i, region.u0 + u * (region.u1 - region.u0), region.v0 + v * (region.v1 - region.v0));
+    const vAtlas = flipY ? 1 - v : v;
+    uv.setXY(i, region.u0 + u * du, region.v0 + vAtlas * dv);
   }
   uv.needsUpdate = true;
 }
@@ -25,8 +31,8 @@ function applyAtlasRegion(
 /** Crossed 3-card grass tuft — right atlas half, ~1.15 : 1 aspect */
 export function buildAtlasGrassTuftGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.38;
-  const h = 0.33;
+  const w = 0.52;
+  const h = 0.48;
   const angles = [0, Math.PI * 0.55, Math.PI * 1.08];
   for (const a of angles) {
     const geo = new PlaneGeometry(w, h, 1, 2);
@@ -44,8 +50,8 @@ export function buildAtlasGrassTuftGeometry(): BufferGeometry {
 /** 4-card tall fern rosette — left atlas half, ~1 : 1.85 aspect */
 export function buildAtlasFernRosetteGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.36;
-  const h = 0.66;
+  const w = 0.48;
+  const h = 0.82;
   const count = 4;
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + 0.35;

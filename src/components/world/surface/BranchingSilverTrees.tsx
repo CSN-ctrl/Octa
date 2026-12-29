@@ -231,6 +231,7 @@ export function buildHeroTreePlacements(
   return [
     { x: -4.8, y: terrainY(-4.8, -2.5), z: -2.5, scale: 1.22, yaw: 0.35 },
     { x: 5.2, y: terrainY(5.2, -1.8), z: -1.8, scale: 1.18, yaw: -0.42 },
+    { x: 0.6, y: terrainY(0.6, 6.2), z: 6.2, scale: 1.08, yaw: 1.05 },
   ];
 }
 

@@ -5,6 +5,8 @@ import {
   buildForestTreePlacements,
   buildHeroTreePlacements,
 } from "@/components/world/surface/BranchingSilverTrees";
+import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
+import { SaraktOnyroHeroTrees } from "@/components/world/surface/SaraktOnyroHeroTrees";
 import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
 import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfaceFlora";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
@@ -41,7 +43,13 @@ export function SurfaceFloraAndRocks({
         fernCount={counts.fern}
         graphicsTierId={graphicsTierId}
       />
-      <BranchingSilverForest cyclePhase={cyclePhase} heroes={heroes} forest={forest} />
+      <SaraktOnyroHeroTrees
+        heroes={heroes}
+        cyclePhase={cyclePhase}
+        graphicsTierId={graphicsTierId}
+      />
+      <SaraktOnyroAccents cyclePhase={cyclePhase} />
+      <BranchingSilverForest cyclePhase={cyclePhase} heroes={[]} forest={forest} />
       <SurfaceMetallicRocks cyclePhase={cyclePhase} count={counts.rocks} />
       <SurfaceContactShadows trees={allTrees} />
     </group>

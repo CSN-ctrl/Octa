@@ -18,6 +18,11 @@ import {
   buildAtlasFernRosetteGeometry,
   buildAtlasGrassTuftGeometry,
 } from "@/lib/world/surface-flora-atlas-geometry";
+import {
+  buildFernRosetteGeometry,
+  buildGrassTuftGeometry,
+} from "@/lib/world/procedural/surface-flora-geometry";
+import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
@@ -86,8 +91,15 @@ function createAtlasFloraMaterial(
   mat.map = albedo;
   mat.normalMap = normal;
   mat.transparent = true;
-  mat.alphaTest = 0.42;
+  mat.alphaTest = 0.18;
   mat.side = DoubleSide;
+  mat.depthWrite = false;
+  applyGrassWindShader(mat);
+  return mat;
+}
+
+function createSolidGrassMaterial(): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ color: "#6d2cdd", roughness: 0.74, side: DoubleSide });
   applyGrassWindShader(mat);
   return mat;
 }
@@ -104,24 +116,38 @@ export function InstancedSurfaceFlora({
 
   const atlasReady = textures != null;
 
+  const proceduralFernMap = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    return fernFrondTexture();
+  }, []);
+
   const grassMat = useMemo(() => {
-    if (!textures) {
-      return new MeshStandardMaterial({ color: "#6d2cdd", roughness: 0.74 });
+    if (textures) {
+      return createAtlasFloraMaterial("#5e2cb2", textures.fernGrass.albedo, textures.fernGrass.normal);
     }
-    return createAtlasFloraMaterial("#5e2cb2", textures.fernGrass.albedo, textures.fernGrass.normal);
+    return createSolidGrassMaterial();
   }, [textures]);
 
   const fernMat = useMemo(() => {
-    if (!textures) return null;
-    return createAtlasFloraMaterial("#7f47e1", textures.fernGrass.albedo, textures.fernGrass.normal);
-  }, [textures]);
+    if (textures) {
+      return createAtlasFloraMaterial("#7f47e1", textures.fernGrass.albedo, textures.fernGrass.normal);
+    }
+    if (!proceduralFernMap) return null;
+    const mat = createSolidGrassMaterial();
+    mat.color.set("#7f47e1");
+    mat.map = proceduralFernMap;
+    mat.transparent = true;
+    mat.alphaTest = 0.18;
+    mat.depthWrite = false;
+    return mat;
+  }, [textures, proceduralFernMap]);
 
   const grassGeo = useMemo(
-    () => (atlasReady ? buildAtlasGrassTuftGeometry() : null),
+    () => (atlasReady ? buildAtlasGrassTuftGeometry() : buildGrassTuftGeometry(6)),
     [atlasReady],
   );
   const fernGeo = useMemo(
-    () => (atlasReady ? buildAtlasFernRosetteGeometry() : null),
+    () => (atlasReady ? buildAtlasFernRosetteGeometry() : buildFernRosetteGeometry(5)),
     [atlasReady],
   );
 
@@ -163,10 +189,6 @@ export function InstancedSurfaceFlora({
       }
     }
   });
-
-  if (!atlasReady || !grassGeo) {
-    return null;
-  }
 
   return (
     <group>
