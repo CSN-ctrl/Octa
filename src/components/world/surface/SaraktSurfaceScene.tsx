@@ -27,6 +27,7 @@ type SaraktSurfaceSceneProps = {
   onCyclePhaseChange: (phase: number) => void;
   active: boolean;
   graphicsTierId: GraphicsTierId;
+  surfaceEntered: boolean;
 };
 
 export function SaraktSurfaceScene({
@@ -35,6 +36,7 @@ export function SaraktSurfaceScene({
   onCyclePhaseChange,
   active,
   graphicsTierId,
+  surfaceEntered,
 }: SaraktSurfaceSceneProps) {
   const { camera, scene } = useThree();
   const { pose, pointerHandlers } = useGroundedSurfaceControls(active);
@@ -108,7 +110,11 @@ export function SaraktSurfaceScene({
             shadow-mapSize-height={1024}
           />
           <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
-          <SurfaceFloraAndRocks cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+          <SurfaceFloraAndRocks
+            cyclePhase={cyclePhase}
+            graphicsTierId={graphicsTierId}
+            surfaceEntered={surfaceEntered}
+          />
           {campfires.map((pos, i) => (
             <AlienCampfire key={`fire-${i}`} position={pos} cyclePhase={cyclePhase} />
           ))}

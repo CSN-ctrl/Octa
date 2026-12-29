@@ -46,31 +46,35 @@ export function WorldHudChrome({
 }: WorldHudChromeProps) {
   const cycleHour = cyclePhaseToHour(cyclePhase);
   const phase = phaseLabel(cyclePhase);
-  const [hudPanelExpanded, setHudPanelExpanded] = useState(true);
+  const [hudPanelExpanded, setHudPanelExpanded] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches === false : true,
+  );
   const [isNarrowViewport, setIsNarrowViewport] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
-    const onChange = () => setIsNarrowViewport(mq.matches);
+    const mq = window.matchMedia("(max-width: 640px)");
+    const onChange = () => {
+      setIsNarrowViewport(mq.matches);
+      if (mq.matches) setHudPanelExpanded(false);
+    };
     onChange();
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
-    if (viewMode === "galaxy" && isNarrowViewport) {
+    if (isNarrowViewport) {
       setHudPanelExpanded(false);
-      return;
-    }
-    if (viewMode !== "galaxy") {
+    } else if (viewMode !== "galaxy") {
       setHudPanelExpanded(true);
     }
   }, [viewMode, isNarrowViewport]);
 
-  const galaxyMobileCompact = viewMode === "galaxy" && isNarrowViewport && !hudPanelExpanded;
+  const hudPanelCompact =
+    isNarrowViewport && !hudPanelExpanded && (viewMode === "galaxy" || viewMode === "surface");
 
   return (
-    <div className={WORLD_HUD_ROOT_CLASS} data-testid="world-hud-root">
+    <div className={`${WORLD_HUD_ROOT_CLASS} pointer-events-none`} data-testid="world-hud-root">
       <div className="pointer-events-auto flex flex-wrap items-center gap-2">
         <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
           Open preview · Sarakt Prime
@@ -118,15 +122,15 @@ export function WorldHudChrome({
 
       {showDayNightPanel && viewMode !== "orbital" ? (
         <div
-          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${galaxyMobileCompact ? "max-h-[2.75rem]" : WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
+          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${hudPanelCompact ? "max-h-[2.75rem]" : WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
           data-testid="world-surface-galaxy-hud-panel"
         >
-          {galaxyMobileCompact ? (
+          {hudPanelCompact ? (
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 w-full text-xs text-[#d0a2ea]"
+              className="pointer-events-auto h-7 w-full text-xs text-[#d0a2ea]"
               data-testid="world-hud-panel-expand"
               onClick={() => setHudPanelExpanded(true)}
             >
@@ -134,7 +138,7 @@ export function WorldHudChrome({
             </Button>
           ) : null}
           <div
-            className={`min-h-0 overflow-y-auto overscroll-contain ${galaxyMobileCompact ? "hidden" : ""}`}
+            className={`pointer-events-auto min-h-0 overflow-y-auto overscroll-contain ${hudPanelCompact ? "hidden" : ""}`}
             data-testid="asset-hud-scroll"
           >
             <DayNightHudControls

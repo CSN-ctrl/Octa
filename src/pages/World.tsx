@@ -217,6 +217,7 @@ export default function World() {
             ) : null}
             <SaraktSurfaceScene
               active={viewMode === "surface"}
+              surfaceEntered={worldEntered}
               cyclePhase={cyclePhase}
               autoCycleEnabled={autoCycleEnabled}
               onCyclePhaseChange={setCyclePhase}

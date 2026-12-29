@@ -1,26 +1,24 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
-import { DoubleSide, MeshStandardMaterial } from "three";
+import { useEffect, useMemo } from "react";
+import { Color, DoubleSide, MeshStandardMaterial } from "three";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyFoliageWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
-import {
-  heroGlbForTier,
-  loadSaraktOnyroManifest,
-  type SaraktOnyroManifest,
-} from "@/lib/world/sarakt-onyro-manifest";
+import { heroGlbForTier, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
-import { isOctaPrerender } from "@/lib/is-octa-prerender";
 
 const HERO_IDS = ["hero-beech", "hero-oak", "hero-cherry"] as const;
+const HERO_MODEL_SCALE = 0.26;
 
 type SaraktOnyroHeroTreesProps = {
   heroes: TreePlacement[];
   cyclePhase: number;
   graphicsTierId: GraphicsTierId;
+  manifest: SaraktOnyroManifest | null;
 };
 
 function OnyroHeroInstance({
@@ -41,7 +39,7 @@ function OnyroHeroInstance({
 
   const { barkMat, leafMat } = useMemo(() => {
     const bark = new MeshStandardMaterial({
-      color: "#ece8f4",
+      color: "#f4f0fa",
       roughness: 0.58,
       metalness: 0.1,
     });
@@ -49,7 +47,7 @@ function OnyroHeroInstance({
       color: "#7f47e1",
       roughness: 0.72,
       transparent: true,
-      alphaTest: 0.15,
+      alphaTest: 0.22,
       side: DoubleSide,
       depthWrite: false,
     });
@@ -69,44 +67,41 @@ function OnyroHeroInstance({
       if (!("isMesh" in obj) || !(obj as { isMesh?: boolean }).isMesh) return;
       const mesh = obj as import("three").Mesh;
       const name = mesh.name.toLowerCase();
-      mesh.material = name.includes("foliage") || name.includes("leaf") ? leafMat : barkMat;
+      const isLeaf = name.includes("foliage") || name.includes("leaf");
+      mesh.material = isLeaf ? leafMat : barkMat;
+      if (isLeaf && mesh.geometry) {
+        mesh.renderOrder = 3;
+      }
     });
   }, [cloned, barkMat, leafMat]);
 
   useFrame((state) => {
+    const n = nightBlend(cyclePhase);
+    barkMat.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.35));
+    barkMat.emissive.set("#d0a2ea");
+    barkMat.emissiveIntensity = n * 0.06;
+
     leafMat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    leafMat.emissiveIntensity = surfaceFloraEmissiveIntensity(cyclePhase);
+    leafMat.emissiveIntensity = Math.min(
+      0.58,
+      surfaceFloraEmissiveIntensity(cyclePhase) * (0.35 + n * 0.35),
+    );
     const shader = leafMat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
     if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
-  return <primitive object={cloned} scale={scale * 0.42} rotation={[0, yaw, 0]} />;
+  return <primitive object={cloned} scale={scale * HERO_MODEL_SCALE} rotation={[0, yaw, 0]} />;
 }
 
 export function SaraktOnyroHeroTrees({
   heroes,
   cyclePhase,
   graphicsTierId,
+  manifest,
 }: SaraktOnyroHeroTreesProps) {
   const textures = useSaraktWorldTextures();
-  const [manifest, setManifest] = useState<SaraktOnyroManifest | null>(null);
 
-  useEffect(() => {
-    if (isOctaPrerender()) return;
-    let cancelled = false;
-    loadSaraktOnyroManifest()
-      .then((m) => {
-        if (!cancelled) setManifest(m);
-      })
-      .catch(() => {
-        if (!cancelled) setManifest(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (!manifest || isOctaPrerender()) return null;
+  if (!manifest) return null;
 
   return (
     <group>

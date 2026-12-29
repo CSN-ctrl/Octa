@@ -10,6 +10,10 @@ import {
   Vector3,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import {
+  SURFACE_CAMERA_CLEAR_RADIUS,
+  distXZFromSpawn,
+} from "@/lib/world/surface-spawn-anchor";
 import { applyFoliageWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
@@ -54,21 +58,34 @@ function buildBranchGeometry(
   return new TubeGeometry(curve, 10, radius, 5, false);
 }
 
-function useBarkMaterial(): MeshStandardMaterial {
+function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   const textures = useSaraktWorldTextures();
-  return useMemo(() => {
-    const mat = new MeshStandardMaterial({
-      color: "#ece8f4",
+  const matRef = useRef<MeshStandardMaterial | null>(null);
+  const mat = useMemo(() => {
+    const m = new MeshStandardMaterial({
+      color: "#f4f0fa",
       roughness: 0.58,
       metalness: 0.1,
     });
     if (textures) {
-      mat.map = textures.bark.albedo;
-      mat.normalMap = textures.bark.normal;
-      mat.roughnessMap = textures.bark.roughness;
+      m.map = textures.bark.albedo;
+      m.normalMap = textures.bark.normal;
+      m.roughnessMap = textures.bark.roughness;
     }
-    return mat;
+    matRef.current = m;
+    return m;
   }, [textures]);
+
+  useFrame(() => {
+    const mat = matRef.current;
+    if (!mat) return;
+    const n = nightBlend(cyclePhase);
+    mat.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.32));
+    mat.emissive.set("#d0a2ea");
+    mat.emissiveIntensity = n * 0.05;
+  });
+
+  return mat;
 }
 
 function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCount: number }) {
@@ -100,7 +117,7 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
       out.push({
         pos: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
         rot: [0.35 + rnd(i + 3) * 0.55, a + rnd(i + 4) * 0.8, 0.15 + rnd(i + 5) * 0.45],
-        scale: (0.42 + rnd(i + 6) * 0.38) * 1.82,
+        scale: Math.min(1.35, (0.42 + rnd(i + 6) * 0.38) * 1.45),
       });
     }
     return out;
@@ -127,8 +144,12 @@ function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCoun
   useFrame((state) => {
     const mat = matRef.current;
     if (!mat) return;
+    const n = nightBlend(cyclePhase);
     mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = surfaceFloraEmissiveIntensity(cyclePhase);
+    mat.emissiveIntensity = Math.min(
+      0.55,
+      surfaceFloraEmissiveIntensity(cyclePhase) * (0.4 + n * 0.35),
+    );
     const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
     if (shader?.uniforms?.uTime) {
       shader.uniforms.uTime.value = state.clock.elapsedTime;
@@ -154,7 +175,7 @@ export function BranchingSilverTree({
   cyclePhase,
   canopyCards,
 }: BranchingSilverTreeProps) {
-  const barkMat = useBarkMaterial();
+  const barkMat = useBarkMaterial(cyclePhase);
   const trunkGeo = useMemo(() => buildTrunkGeometry(2.2, 0.11, 18), []);
   const roots = useMemo(() => {
     return [0, 1, 2, 3].map((i) => {
@@ -229,9 +250,9 @@ export function buildHeroTreePlacements(
   terrainY: (x: number, z: number) => number,
 ): TreePlacement[] {
   return [
-    { x: -4.8, y: terrainY(-4.8, -2.5), z: -2.5, scale: 1.22, yaw: 0.35 },
-    { x: 5.2, y: terrainY(5.2, -1.8), z: -1.8, scale: 1.18, yaw: -0.42 },
-    { x: 0.6, y: terrainY(0.6, 6.2), z: 6.2, scale: 1.08, yaw: 1.05 },
+    { x: -11.5, y: terrainY(-11.5, 4), z: 4, scale: 1.18, yaw: 0.35 },
+    { x: 13.2, y: terrainY(13.2, 2.5), z: 2.5, scale: 1.14, yaw: -0.42 },
+    { x: -6.5, y: terrainY(-6.5, 14), z: 14, scale: 1.1, yaw: 1.05 },
   ];
 }
 
@@ -252,6 +273,7 @@ export function buildForestTreePlacements(
     const x = (rnd() * 2 - 1) * 75;
     const z = (rnd() * 2 - 1) * 75;
     if (Math.hypot(x, z) < 11) continue;
+    if (distXZFromSpawn(x, z) < SURFACE_CAMERA_CLEAR_RADIUS) continue;
     trees.push({
       x,
       y: terrainY(x, z),

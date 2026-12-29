@@ -1,19 +1,19 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
-import { MeshStandardMaterial } from "three";
+import { useEffect, useMemo } from "react";
+import { Color, MeshStandardMaterial } from "three";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
-import {
-  loadSaraktOnyroManifest,
-  type SaraktOnyroManifest,
-} from "@/lib/world/sarakt-onyro-manifest";
+import type { SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
+import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z } from "@/lib/world/surface-spawn-anchor";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
-import { isOctaPrerender } from "@/lib/is-octa-prerender";
 
+/** Visible within ~2–12 m of spawn after looking around. */
 const ACCENT_SPOTS = [
-  { x: -18, z: 12, yaw: 0.6, scale: 0.55 },
-  { x: 22, z: -16, yaw: -1.1, scale: 0.48 },
+  { x: SURFACE_SPAWN_X + 4.5, z: SURFACE_SPAWN_Z + 2.2, yaw: 0.5, scale: 0.42 },
+  { x: SURFACE_SPAWN_X - 5.8, z: SURFACE_SPAWN_Z + 3.1, yaw: -0.85, scale: 0.38 },
+  { x: SURFACE_SPAWN_X + 2.2, z: SURFACE_SPAWN_Z + 8.5, yaw: 1.4, scale: 0.36 },
 ];
 
 function PetalFungusAccent({
@@ -40,7 +40,7 @@ function PetalFungusAccent({
         color: "#d0a2ea",
         roughness: 0.52,
         emissive: "#c04890",
-        emissiveIntensity: 0.2,
+        emissiveIntensity: 0.18,
       }),
     [],
   );
@@ -53,8 +53,10 @@ function PetalFungusAccent({
   }, [clone, mat]);
 
   useFrame(() => {
+    const n = nightBlend(cyclePhase);
     mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = surfaceFloraEmissiveIntensity(cyclePhase) * 1.35;
+    mat.emissiveIntensity = Math.min(0.65, surfaceFloraEmissiveIntensity(cyclePhase) * (0.4 + n * 0.45));
+    mat.color.copy(new Color("#d0a2ea").lerp(new Color("#c04890"), n * 0.25));
   });
 
   return (
@@ -62,18 +64,15 @@ function PetalFungusAccent({
   );
 }
 
-export function SaraktOnyroAccents({ cyclePhase }: { cyclePhase: number }) {
-  const [accentUrl, setAccentUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOctaPrerender()) return;
-    loadSaraktOnyroManifest().then((m: SaraktOnyroManifest) => {
-      const fungus = m.accents.find((a) => a.id === "petal-fungus");
-      setAccentUrl(fungus?.url ?? null);
-    });
-  }, []);
-
-  if (!accentUrl || isOctaPrerender()) return null;
+export function SaraktOnyroAccents({
+  cyclePhase,
+  manifest,
+}: {
+  cyclePhase: number;
+  manifest: SaraktOnyroManifest | null;
+}) {
+  const accentUrl = manifest?.accents.find((a) => a.id === "petal-fungus")?.url;
+  if (!accentUrl) return null;
 
   return (
     <group>

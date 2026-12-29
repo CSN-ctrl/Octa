@@ -1,15 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import {
-  DoubleSide,
-  Euler,
-  InstancedMesh,
-  Matrix4,
-  MeshStandardMaterial,
-  Quaternion,
-  Texture,
-  Vector3,
-} from "three";
+import { DoubleSide, InstancedMesh, MeshStandardMaterial, Texture } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyGrassWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
@@ -24,8 +15,8 @@ import {
 } from "@/lib/world/procedural/surface-flora-geometry";
 import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
-import { seededRandom } from "@/lib/world/surface-seeded-random";
-import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
+import { placeSurfaceFloraMatrices } from "@/lib/world/surface-flora-placement";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 
 type InstancedSurfaceFloraProps = {
   cyclePhase: number;
@@ -33,54 +24,6 @@ type InstancedSurfaceFloraProps = {
   fernCount: number;
   graphicsTierId: GraphicsTierId;
 };
-
-function tierFloraScale(tier: GraphicsTierId): number {
-  if (tier === "high") return 1.16;
-  if (tier === "medium") return 1.09;
-  return 1;
-}
-
-function placeMatrices(
-  count: number,
-  seed: number,
-  minClearing: number,
-  tier: GraphicsTierId,
-): Matrix4[] {
-  const rnd = seededRandom(seed);
-  const scaleMul = tierFloraScale(tier);
-  const matrices: Matrix4[] = [];
-  const tmp = new Matrix4();
-  const pos = new Vector3();
-  const rot = new Euler();
-  const quat = new Quaternion();
-  const scale = new Vector3();
-  let placed = 0;
-  while (placed < count) {
-    const edgeBias = rnd() < 0.55;
-    let x: number;
-    let z: number;
-    if (edgeBias) {
-      const ang = rnd() * Math.PI * 2;
-      const r = 5.2 + rnd() * 11;
-      x = Math.cos(ang) * r;
-      z = Math.sin(ang) * r;
-    } else {
-      x = (rnd() * 2 - 1) * 74;
-      z = (rnd() * 2 - 1) * 74;
-    }
-    if (Math.hypot(x, z) < minClearing) continue;
-    const y = surfaceTerrainHeight(x, z);
-    const s = (0.78 + rnd() * 0.52) * scaleMul;
-    rot.set(0, rnd() * Math.PI * 2, 0);
-    pos.set(x, y, z);
-    quat.setFromEuler(rot);
-    scale.set(s, (0.95 + rnd() * 0.32) * scaleMul, s);
-    tmp.compose(pos, quat, scale);
-    matrices.push(tmp.clone());
-    placed += 1;
-  }
-  return matrices;
-}
 
 function createAtlasFloraMaterial(
   color: string,
@@ -152,11 +95,11 @@ export function InstancedSurfaceFlora({
   );
 
   const grassMatrices = useMemo(
-    () => placeMatrices(grassCount, 42, 5.5, graphicsTierId),
+    () => placeSurfaceFloraMatrices(grassCount, { seed: 42, tier: graphicsTierId, nearSpawnFraction: 0.65 }),
     [grassCount, graphicsTierId],
   );
   const fernMatrices = useMemo(
-    () => placeMatrices(fernCount, 81, 7, graphicsTierId),
+    () => placeSurfaceFloraMatrices(fernCount, { seed: 81, tier: graphicsTierId, nearSpawnFraction: 0.55 }),
     [fernCount, graphicsTierId],
   );
 
@@ -166,6 +109,7 @@ export function InstancedSurfaceFlora({
     grassMatrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = grassMatrices.length;
+    mesh.computeBoundingSphere();
   }, [grassMatrices]);
 
   useEffect(() => {
@@ -174,11 +118,13 @@ export function InstancedSurfaceFlora({
     fernMatrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = fernMatrices.length;
+    mesh.computeBoundingSphere();
   }, [fernMatrices]);
 
   useFrame((state) => {
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
-    const em = surfaceFloraEmissiveIntensity(cyclePhase);
+    const n = nightBlend(cyclePhase);
+    const em = Math.min(0.75, surfaceFloraEmissiveIntensity(cyclePhase) * (0.5 + n * 0.4));
     const t = state.clock.elapsedTime;
     for (const mat of [grassMat, fernMat].filter((m): m is MeshStandardMaterial => m != null)) {
       mat.emissive.set(emissiveHex);
