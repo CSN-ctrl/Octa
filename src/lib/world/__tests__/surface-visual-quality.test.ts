@@ -7,9 +7,9 @@ import {
 describe("surface-visual-quality", () => {
   it("uses sparse accent flora counts per tier", () => {
     expect(surfaceFloraCountsForTier("low").grass).toBe(72);
-    expect(surfaceFloraCountsForTier("medium").grass).toBe(88);
+    expect(surfaceFloraCountsForTier("medium").grass).toBe(64);
     expect(surfaceFloraCountsForTier("high").grass).toBe(110);
-    expect(surfaceFloraCountsForTier("medium").fern).toBe(62);
+    expect(surfaceFloraCountsForTier("medium").fern).toBe(52);
   });
 
   it("enables bloom on medium and high only", () => {

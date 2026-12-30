@@ -89,7 +89,7 @@ export function SaraktSurfaceScene({
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
       <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
       <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
-      <SaraktWorldTextureProvider active={active}>
+      <SaraktWorldTextureProvider active={active && surfaceEntered}>
         <group {...pointerHandlers}>
           <DayNightDriver
             autoCycleEnabled={autoCycleEnabled}

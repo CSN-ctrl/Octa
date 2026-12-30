@@ -84,8 +84,8 @@ function OnyroHeroInstance({
 
     leafMat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
     leafMat.emissiveIntensity = Math.min(
-      0.58,
-      surfaceFloraEmissiveIntensity(cyclePhase) * (0.35 + n * 0.35),
+      0.32,
+      surfaceFloraEmissiveIntensity(cyclePhase) * (0.22 + n * 0.28),
     );
     const shader = leafMat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
     if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;

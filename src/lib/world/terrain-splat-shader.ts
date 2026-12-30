@@ -5,7 +5,7 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v7";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v8";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -53,6 +53,9 @@ vec4 saraktMacroSample(sampler2D tex, vec2 worldXZ) {
   vec4 meso = texture2D(tex, fract(mesoUV));
   return mix(mix(macro, meso, smoothstep(0.2, 0.8, blendB)), micro, smoothstep(0.15, 0.85, blendA));
 }
+vec4 soilAlignedSample(sampler2D tex, vec2 worldXZ) {
+  return texture2D(tex, fract(worldXZ * uTile));
+}
 `;
 
 const FRAG_SPLAT = /* glsl */ `
@@ -61,41 +64,43 @@ vec4 soilC = saraktMacroSample(map, xz);
 vec4 mossC = saraktMacroSample(mossMap, xz);
 vec4 pathC = saraktMacroSample(pathMap, xz);
 vec4 rockC = saraktMacroSample(rockMap, xz);
-vec4 veinC = saraktMacroSample(veinsMap, xz);
+vec4 veinC = soilAlignedSample(veinsMap, xz);
 
 vec2 fromSpawn = xz - uSpawnXZ;
-float distSpawn = length(fromSpawn);
-
 float pathAlong = -fromSpawn.y;
-float pathAcross = abs(fromSpawn.x);
-float pathCorridor = smoothstep(3.6, 0.38, pathAcross);
-pathCorridor *= smoothstep(-1.5, 10.0, pathAlong);
-pathCorridor *= 1.0 - smoothstep(24.0, 36.0, pathAlong);
-float pathRing = smoothstep(5.5, 2.8, distSpawn) * smoothstep(0.6, 2.2, distSpawn);
-float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3)) * (0.45 + pathC.a * 0.55);
-float pathMask = clamp(pathCorridor * 0.98 + pathRing * 0.12, 0.0, 1.0);
-pathMask *= smoothstep(0.06, 0.62, pathPaint + 0.28);
-pathMask *= 0.9 + 0.1 * saraktNoise(xz * 0.11 + vec2(2.0, 5.0));
+float pathWander = sin(pathAlong * 0.19 + 0.4) * 1.65;
+float pathAcross = abs(fromSpawn.x - pathWander);
+
+float trailCore = smoothstep(1.55, 0.32, pathAcross);
+trailCore *= smoothstep(-0.8, 4.0, pathAlong);
+trailCore *= 1.0 - smoothstep(32.0, 44.0, pathAlong);
+
+float edgeNoise = 0.92 + 0.08 * saraktNoise(xz * 0.24 + vec2(6.0, 2.0));
+float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3)) * (0.5 + pathC.a * 0.5);
+float pathTexBoost = smoothstep(0.08, 0.55, pathPaint + 0.15);
+float pathMask = clamp(trailCore * edgeNoise, 0.0, 1.0);
+pathMask = max(pathMask, trailCore * 0.88) * mix(0.72, 1.0, pathTexBoost);
 
 float mossMacro = saraktNoise(xz * 0.032 + vec2(11.0, 3.0));
-float mossMask = smoothstep(0.4, 0.76, mossMacro) * (1.0 - pathMask * 0.92);
+float mossMask = smoothstep(0.4, 0.76, mossMacro) * (1.0 - pathMask * 0.94);
 
 float rockMacro = saraktNoise(xz * 0.026 + vec2(1.5, 7.0));
-float rockMask = smoothstep(0.6, 0.86, rockMacro) * (1.0 - pathMask * 0.8);
+float rockMask = smoothstep(0.6, 0.86, rockMacro) * (1.0 - pathMask * 0.85);
 
-float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.82 + rockMask * 0.88, 0.0, 1.0);
+float wSoil = 1.0 - clamp(pathMask * 0.97 + mossMask * 0.8 + rockMask * 0.86, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + pathC.rgb * pathMask + rockC.rgb * rockMask;
-col = mix(col, pathC.rgb * 1.08, pathMask * 0.42);
+col = mix(col, pathC.rgb * vec3(1.12, 1.08, 1.05), pathMask * 0.62);
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
 
-float veinLuma = veinC.r * 0.42 + veinC.g * 0.28 + veinC.b * 0.18;
-float veinDay = veinLuma * 0.38;
-float veinNight = veinLuma * (0.22 + uNight * 0.78);
-vec3 veinTint = mix(vec3(0.58, 0.42, 0.92), vec3(0.92, 0.28, 0.42), uNight);
-col += veinTint * mix(veinDay, veinNight, uNight) * (0.35 + veinC.a * 0.65);
-col = mix(col, col * vec3(0.78, 0.72, 0.95), uNight * 0.22);
+float veinLuma = max(veinC.r, max(veinC.g, veinC.b)) * (0.55 + veinC.a * 0.45);
+vec3 veinViolet = vec3(0.541, 0.275, 0.847);
+vec3 veinCrimson = vec3(0.902, 0.173, 0.102);
+vec3 veinLine = mix(veinViolet * veinLuma * 0.35, veinCrimson * veinLuma * 0.85, uNight);
+col += veinLine * (0.18 + veinLuma * (0.22 + uNight * 0.35));
+
+col = mix(col, col * vec3(0.78, 0.72, 0.95), uNight * 0.18);
 
 diffuseColor.rgb = col;
 `;

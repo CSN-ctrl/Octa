@@ -51,8 +51,8 @@ export function usePaintedFoliageMaterial(
     const n = nightBlend(cyclePhase);
     m.color
       .copy(DAY_VIOLET)
-      .lerp(NIGHT_CANOPY, n * 0.78)
-      .lerp(NIGHT_CRIMSON, n * 0.42 * Math.min(1, n * 1.4));
+      .lerp(NIGHT_CANOPY, n * 0.55)
+      .lerp(NIGHT_CRIMSON, n * 0.18 * Math.min(1, n * 1.1));
   });
 
   return mat;

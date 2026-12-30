@@ -19,7 +19,7 @@ export type CanopyClumpAnchor = {
 export function branchDefinitionsForVariant(
   variant: "framing" | "hero" | "forest",
 ): TreeBranchDef[] {
-  const h = variant === "framing" ? 3.05 : variant === "hero" ? 2.05 : 1.22;
+  const h = variant === "framing" ? 2.35 : variant === "hero" ? 2.05 : 1.22;
   const main: TreeBranchDef[] = [
     { start: new Vector3(0, h, 0), dir: new Vector3(0.58, 0.36, 0.14), len: 0.78, radius: 0.058 },
     { start: new Vector3(0, h + 0.18, 0), dir: new Vector3(-0.52, 0.4, -0.2), len: 0.72, radius: 0.052 },
@@ -73,7 +73,7 @@ export function canopyClumpAnchorsForTree(
     const pitchJitter = 0.22 + rnd() * 0.28;
     const baseYaw = Math.atan2(def.dir.x, def.dir.z) + yawJitter;
     const scale =
-      (variant === "framing" ? 1.58 : variant === "hero" ? 1.12 : 0.88) * (0.86 + rnd() * 0.34);
+      (variant === "framing" ? 1.38 : variant === "hero" ? 1.12 : 0.88) * (0.88 + rnd() * 0.28);
     return {
       position: tip,
       rotation: [pitchJitter, baseYaw + i * 0.08, (rnd() - 0.5) * 0.18] as [number, number, number],

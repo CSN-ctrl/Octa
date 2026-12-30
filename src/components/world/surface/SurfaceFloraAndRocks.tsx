@@ -88,7 +88,7 @@ export function SurfaceFloraAndRocks({
       ) : null}
       <BranchingSilverForest cyclePhase={cyclePhase} heroes={heroes} forest={[...nearForest, ...midForest]} />
       <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
-      <SurfaceMetallicRocks cyclePhase={cyclePhase} count={counts.rocks} />
+      <SurfaceMetallicRocks count={counts.rocks} />
       <SurfaceContactShadows trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)} />
     </group>
   );

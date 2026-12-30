@@ -99,6 +99,25 @@ export function nightBlend(cyclePhase: number): number {
   return smoothstep01(t);
 }
 
+/** Sky dome blend — keeps 19h visibly between day and night while lights use nightBlend. */
+export function skyNightBlend(cyclePhase: number): number {
+  const hour = cyclePhaseToHour(cyclePhase);
+  const n = nightBlend(cyclePhase);
+  if (hour >= 17 && hour <= 21) {
+    const duskCore = hour < 19 ? (hour - 17) / 2 : (21 - hour) / 2;
+    const damp = Math.min(1, Math.max(0, duskCore));
+    return n * (1 - damp * 0.58);
+  }
+  return n;
+}
+
+export function duskHorizonStrength(cyclePhase: number): number {
+  const hour = cyclePhaseToHour(cyclePhase);
+  if (hour < 16.5 || hour > 21.5) return 0;
+  const peak = hour >= 18 && hour <= 20 ? 1 : hour < 18 ? (hour - 16.5) / 1.5 : (21.5 - hour) / 1.5;
+  return smoothstep01(peak);
+}
+
 function smoothstep01(t: number): number {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);

@@ -21,10 +21,10 @@ type SurfaceLandmarksProps = {
 
 function createSilverOutcropMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: "#d4d0dc",
+    color: "#e2dee8",
     roughness: 0.35,
     metalness: 0.8,
-    envMapIntensity: 1.7,
+    envMapIntensity: 1.0,
     flatShading: true,
     emissive: new Color("#000000"),
     emissiveIntensity: 0,
@@ -46,21 +46,16 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
     applyAlbedoMap(rockMat, rockTex);
   }, [rockMat, textures]);
 
-  const n = nightBlend(cyclePhase);
   useFrame(() => {
     const mat = rockMatRef.current;
     if (!mat) return;
-    const night = nightBlend(cyclePhase);
-    mat.color.copy(new Color("#c9c6d4").lerp(new Color("#e8e3ee"), night * 0.1));
-    if (night < 0.38) {
-      mat.emissive.set("#000000");
-      mat.emissiveIntensity = 0;
-    } else {
-      mat.emissive.set("#5a2038");
-      mat.emissiveIntensity = (night - 0.38) * 0.11;
-    }
+    mat.color.set("#e0dce8");
+    mat.envMapIntensity = 1.0;
+    mat.emissive.set("#000000");
+    mat.emissiveIntensity = 0;
   });
 
+  const n = nightBlend(cyclePhase);
   const crystalMat = useMemo(
     () =>
       new MeshStandardMaterial({
@@ -78,29 +73,12 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const rockGeoSm = useMemo(() => new DodecahedronGeometry(1.35, 0), []);
   const rockGeoXs = useMemo(() => new DodecahedronGeometry(0.95, 0), []);
   const crystalGeo = useMemo(() => new OctahedronGeometry(0.55, 0), []);
-  const skirtGeo = useMemo(() => new ConeGeometry(0.45, 0.35, 5), []);
   const ridgeGeo = useMemo(() => new ConeGeometry(1, 1, 4), []);
-
-  const skirtMat = useMemo(() => {
-    const mat = new MeshStandardMaterial({
-      color: "#2a1c38",
-      roughness: 0.94,
-      metalness: 0.02,
-      flatShading: true,
-    });
-    return mat;
-  }, []);
-
-  useEffect(() => {
-    applyAlbedoMap(skirtMat, textures?.v3?.rock);
-  }, [skirtMat, textures]);
 
   const outcropX = DEFAULT_GROUNDED_POSE.x + 9;
   const outcropZ = DEFAULT_GROUNDED_POSE.z + 6;
   const crystalX = DEFAULT_GROUNDED_POSE.x - 7;
   const crystalZ = DEFAULT_GROUNDED_POSE.z + 5;
-  const padX = DEFAULT_GROUNDED_POSE.x;
-  const padZ = DEFAULT_GROUNDED_POSE.z - 0.8;
 
   return (
     <group>
@@ -135,29 +113,6 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
           />
         ))}
       </group>
-
-      <mesh
-        position={[padX, surfaceTerrainHeight(padX, padZ) + 0.02, padZ]}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <circleGeometry args={[2.2, 24]} />
-        <meshStandardMaterial color="#1a1228" roughness={0.92} metalness={0.04} />
-      </mesh>
-      {[0, 1, 2, 3, 4, 5].map((i) => {
-        const ang = (i / 6) * Math.PI * 2;
-        const rx = padX + Math.cos(ang) * 2.35;
-        const rz = padZ + Math.sin(ang) * 2.35;
-        return (
-          <mesh
-            key={`skirt-${i}`}
-            geometry={skirtGeo}
-            scale={1 + (i % 2) * 0.24}
-            material={skirtMat}
-            position={[rx, surfaceTerrainHeight(rx, rz) + 0.12, rz]}
-            rotation={[0, ang, 0]}
-          />
-        );
-      })}
 
       <mesh
         position={[0, surfaceTerrainHeight(0, -72) - 1, -72]}

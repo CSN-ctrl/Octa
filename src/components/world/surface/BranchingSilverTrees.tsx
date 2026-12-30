@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import {
   BufferGeometry,
   CatmullRomCurve3,
@@ -15,9 +15,7 @@ import {
   SURFACE_SPAWN_Z,
   distXZFromSpawn,
 } from "@/lib/world/surface-spawn-anchor";
-import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { PaintedCanopyCluster } from "@/components/world/surface/PaintedCanopyCluster";
-import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
   branchDefinitionsForVariant,
@@ -64,29 +62,24 @@ function buildBranchGeometry(def: TreeBranchDef): BufferGeometry {
 }
 
 function trunkSpec(sizeVariant: TreeSizeVariant): { height: number; radius: number } {
-  if (sizeVariant === "framing") return { height: 6.2, radius: 0.32 };
-  if (sizeVariant === "hero") return { height: 3.8, radius: 0.22 };
-  return { height: 2.75, radius: 0.15 };
+  if (sizeVariant === "framing") return { height: 4.6, radius: 0.24 };
+  if (sizeVariant === "hero") return { height: 3.6, radius: 0.2 };
+  return { height: 2.65, radius: 0.14 };
 }
 
 function useBarkMaterial(cyclePhase: number): MeshBasicMaterial {
-  const textures = useSaraktWorldTextures();
   const matRef = useRef<MeshBasicMaterial | null>(null);
   const mat = useMemo(() => {
-    const m = new MeshBasicMaterial({ color: "#f4f0fa" });
+    const m = new MeshBasicMaterial({ color: "#f6f2fc" });
     matRef.current = m;
     return m;
   }, []);
-
-  useEffect(() => {
-    applyAlbedoMap(mat, textures?.bark.albedo);
-  }, [mat, textures]);
 
   useFrame(() => {
     const m = matRef.current;
     if (!m) return;
     const n = nightBlend(cyclePhase);
-    m.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.28));
+    m.color.copy(new Color("#f6f2fc").lerp(new Color("#ebe6f2"), n * 0.22));
   });
 
   return mat;
@@ -131,7 +124,7 @@ export function BranchingSilverTree({
   const limbGeos = useMemo(() => branchDefs.map((def) => buildBranchGeometry(def)), [branchDefs]);
 
   const flareRadius =
-    sizeVariant === "framing" ? 0.42 : sizeVariant === "hero" ? 0.28 : 0.19;
+    sizeVariant === "framing" ? 0.3 : sizeVariant === "hero" ? 0.26 : 0.19;
 
   return (
     <group scale={scale} rotation={[0, yaw, 0]}>
@@ -189,11 +182,11 @@ export function buildHeroTreePlacements(
 ): TreePlacement[] {
   const rnd = seededRandom(17);
   const framingSeeds: Omit<TreePlacement, "y">[] = [
-    { x: SURFACE_SPAWN_X - 13, z: SURFACE_SPAWN_Z - 8, scale: 2.85, yaw: 0.35, sizeVariant: "framing" },
-    { x: SURFACE_SPAWN_X + 15, z: SURFACE_SPAWN_Z - 7, scale: 2.95, yaw: 2.65, sizeVariant: "framing" },
-    { x: SURFACE_SPAWN_X - 10, z: SURFACE_SPAWN_Z - 18, scale: 2.72, yaw: 0.85, sizeVariant: "framing" },
-    { x: SURFACE_SPAWN_X + 12, z: SURFACE_SPAWN_Z - 20, scale: 2.88, yaw: 2.35, sizeVariant: "framing" },
-    { x: SURFACE_SPAWN_X + 1.5, z: SURFACE_SPAWN_Z - 22, scale: 2.55, yaw: Math.PI, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X - 11, z: SURFACE_SPAWN_Z - 6, scale: 1.08, yaw: 0.35, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 13, z: SURFACE_SPAWN_Z - 5, scale: 1.12, yaw: 2.65, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14, scale: 1.05, yaw: 0.85, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16, scale: 1.1, yaw: 2.35, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 0.5, z: SURFACE_SPAWN_Z - 18, scale: 1.02, yaw: Math.PI, sizeVariant: "framing" },
   ];
   const framing: TreePlacement[] = framingSeeds.map((t) => {
     const x = t.x + (rnd() - 0.5) * 1.2;

@@ -10,7 +10,6 @@ import {
   Vector3,
   Color,
 } from "three";
-import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
@@ -27,17 +26,16 @@ export const DEFAULT_HERO_ROCK_POSITIONS: [number, number, number][] = [
 ];
 
 type SurfaceMetallicRocksProps = {
-  cyclePhase: number;
   count: number;
   heroPositions?: [number, number, number][];
 };
 
 function createSilverRockMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: "#d8d4de",
-    metalness: 0.8,
-    roughness: 0.35,
-    envMapIntensity: 1.65,
+    color: "#e4e6ee",
+    metalness: 0.82,
+    roughness: 0.34,
+    envMapIntensity: 1.05,
     flatShading: true,
     emissive: new Color("#000000"),
     emissiveIntensity: 0,
@@ -45,7 +43,6 @@ function createSilverRockMaterial(): MeshStandardMaterial {
 }
 
 export function SurfaceMetallicRocks({
-  cyclePhase,
   count,
   heroPositions = DEFAULT_HERO_ROCK_POSITIONS,
 }: SurfaceMetallicRocksProps) {
@@ -68,18 +65,12 @@ export function SurfaceMetallicRocks({
   useFrame(() => {
     const mat = matRef.current;
     if (!mat) return;
-    const n = nightBlend(cyclePhase);
-    mat.color.copy(new Color("#d8d4de").lerp(new Color("#ece8f2"), n * 0.1));
-    mat.metalness = 0.82;
-    mat.roughness = 0.32;
-    mat.envMapIntensity = 1.9;
-    if (n < 0.35) {
-      mat.emissive.set("#000000");
-      mat.emissiveIntensity = 0;
-    } else {
-      mat.emissive.set("#4a1828");
-      mat.emissiveIntensity = (n - 0.35) * 0.14;
-    }
+    mat.color.set("#e0dce8");
+    mat.metalness = 0.8;
+    mat.roughness = 0.35;
+    mat.envMapIntensity = 1.0;
+    mat.emissive.set("#000000");
+    mat.emissiveIntensity = 0;
   });
 
   const matrices = useMemo(() => {

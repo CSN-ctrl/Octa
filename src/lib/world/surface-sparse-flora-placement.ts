@@ -57,27 +57,73 @@ const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern"
   { x: SURFACE_SPAWN_X + 5.5, z: SURFACE_SPAWN_Z - 5.2, species: "fern" },
 ];
 
+function pathWanderX(along: number): number {
+  return Math.sin(along * 0.19 + 0.4) * 1.65;
+}
+
 function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
   const spots: { x: number; z: number; species: "grass" | "fern" }[] = [];
-  for (let i = 0; i < 14; i++) {
-    const along = 1.2 + i * 1.85;
-    const side = i % 2 === 0 ? 1.25 : -1.28;
+  for (let i = 0; i < 18; i++) {
+    const along = 0.6 + i * 1.75;
+    const wander = pathWanderX(along);
     spots.push({
-      x: SURFACE_SPAWN_X + side + (i % 3) * 0.15,
+      x: SURFACE_SPAWN_X + wander + 1.38,
       z: SURFACE_SPAWN_Z - along,
-      species: i % 3 === 0 ? "fern" : "grass",
+      species: "grass",
+    });
+    spots.push({
+      x: SURFACE_SPAWN_X + wander - 1.38,
+      z: SURFACE_SPAWN_Z - along,
+      species: i % 2 === 0 ? "fern" : "grass",
     });
   }
   return spots;
 }
 
+function framingTreeBaseSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
+  const bases = [
+    { x: SURFACE_SPAWN_X - 11, z: SURFACE_SPAWN_Z - 6 },
+    { x: SURFACE_SPAWN_X + 13, z: SURFACE_SPAWN_Z - 5 },
+    { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14 },
+    { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16 },
+  ];
+  const out: { x: number; z: number; species: "grass" | "fern" }[] = [];
+  const rnd = seededRandom(91);
+  for (const b of bases) {
+    for (let i = 0; i < 3; i++) {
+      const ang = (i / 3) * Math.PI * 2 + rnd();
+      out.push({
+        x: b.x + Math.cos(ang) * (1.8 + rnd() * 0.8),
+        z: b.z + Math.sin(ang) * (1.8 + rnd() * 0.8),
+        species: i % 2 === 0 ? "grass" : "fern",
+      });
+    }
+  }
+  return out;
+}
+
 function rockEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
   const angles = [0.3, 1.2, 2.4, 3.5, 4.8, 5.6];
-  return angles.map((a, i) => ({
+  const out = angles.map((a, i) => ({
     x: OUTCROP_X + Math.cos(a) * 2.6,
     z: OUTCROP_Z + Math.sin(a) * 2.5,
     species: (i % 2 === 0 ? "fern" : "grass") as "grass" | "fern",
   }));
+  const heroRocks: [number, number][] = [
+    [SURFACE_SPAWN_X - 5.2, SURFACE_SPAWN_Z - 4.2],
+    [SURFACE_SPAWN_X + 4.8, SURFACE_SPAWN_Z - 3.6],
+    [SURFACE_SPAWN_X - 2.4, SURFACE_SPAWN_Z - 7.5],
+  ];
+  for (const [rx, rz] of heroRocks) {
+    for (let i = 0; i < 2; i++) {
+      out.push({
+        x: rx + (i === 0 ? 1.1 : -0.9),
+        z: rz + (i === 0 ? 0.4 : -0.5),
+        species: i === 0 ? "grass" : "fern",
+      });
+    }
+  }
+  return out;
 }
 
 function tierScale(tier: GraphicsTierId): number {
@@ -106,7 +152,12 @@ export function placeSparseAccentFloraMatrices(
   const scaleMul = tierScale(opts.tier);
   const matrices: Matrix4[] = [];
 
-  const fixed = [...SPAWN_READABILITY_SPOTS, ...pathEdgeSpots(), ...rockEdgeSpots()];
+  const fixed = [
+    ...SPAWN_READABILITY_SPOTS,
+    ...pathEdgeSpots(),
+    ...framingTreeBaseSpots(),
+    ...rockEdgeSpots(),
+  ];
   for (const spot of fixed) {
     if (spot.species !== opts.species) continue;
     matrices.push(
@@ -116,7 +167,7 @@ export function placeSparseAccentFloraMatrices(
 
   const tryPlace = (x: number, z: number, bias: number) => {
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
-    if (matrices.length >= 34 && distXZFromSpawn(x, z) > 22) return false;
+    if (matrices.length >= 52 && distXZFromSpawn(x, z) > 26) return false;
     const s = (1.05 + rnd() * 0.55) * scaleMul * bias;
     matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.94 : s, rnd() * Math.PI * 2));
     return true;

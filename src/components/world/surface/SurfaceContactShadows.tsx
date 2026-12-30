@@ -7,6 +7,7 @@ import {
 } from "three";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { DEFAULT_HERO_ROCK_POSITIONS } from "@/components/world/surface/SurfaceMetallicRocks";
+import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 function radialContactShadowTexture(): CanvasTexture {
@@ -50,14 +51,17 @@ export function SurfaceContactShadows({
   }, []);
 
   const anchors = useMemo(() => {
-    const pts: { x: number; z: number; radius: number }[] = trees.map((t) => ({
-      x: t.x,
-      z: t.z,
-      radius: 0.95 * (t.scale ?? 1),
-    }));
+    const pts: { x: number; z: number; radius: number }[] = [];
+    const push = (x: number, z: number, radius: number) => {
+      if (distXZFromSpawn(x, z) < 5.5) return;
+      pts.push({ x, z, radius });
+    };
+    for (const t of trees) {
+      push(t.x, t.z, 0.88 * (t.scale ?? 1));
+    }
     if (includeHeroRocks) {
       for (const [hx, hz, hs] of DEFAULT_HERO_ROCK_POSITIONS) {
-        pts.push({ x: hx, z: hz, radius: 0.85 * hs });
+        push(hx, hz, 0.75 * hs);
       }
     }
     return pts;

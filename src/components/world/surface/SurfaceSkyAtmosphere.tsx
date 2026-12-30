@@ -13,7 +13,11 @@ import {
   SphereGeometry,
   Uniform,
 } from "three";
-import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import {
+  duskHorizonStrength,
+  skyNightBlend,
+  starfieldIntensity,
+} from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 
 type SurfaceSkyAtmosphereProps = {
@@ -33,6 +37,7 @@ const skyFragment = /* glsl */ `
 uniform sampler2D uDayStrip;
 uniform sampler2D uNightStrip;
 uniform float uNight;
+uniform float uDusk;
 uniform float uHasTex;
 varying vec3 vWorld;
 
@@ -41,22 +46,21 @@ void main() {
   float u = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
   float v = clamp(dir.y * 0.52 + 0.46, 0.04, 0.96);
   vec3 zenith = mix(vec3(0.09, 0.08, 0.17), vec3(0.03, 0.02, 0.06), uNight);
-  vec3 fallback = zenith;
-  vec3 dayCol = fallback;
-  vec3 nightCol = fallback;
+  vec3 dayCol = zenith;
+  vec3 nightCol = zenith;
   if (uHasTex > 0.5) {
     dayCol = texture2D(uDayStrip, vec2(u, v)).rgb;
     nightCol = texture2D(uNightStrip, vec2(u, v)).rgb;
   }
-  float duskBand = smoothstep(0.3, 0.46, uNight) * (1.0 - smoothstep(0.46, 0.7, uNight));
   vec3 col = mix(dayCol, nightCol, uNight);
-  vec3 duskBlend = mix(dayCol, nightCol, 0.48);
-  vec3 warmVioletHorizon = duskBlend * vec3(0.94, 0.84, 1.14) + vec3(0.04, 0.02, 0.06);
-  float horizon = smoothstep(0.12, 0.58, 1.0 - abs(dir.y));
-  col = mix(col, warmVioletHorizon, duskBand * horizon * 0.72);
-  col = mix(col, mix(dayCol, nightCol, 0.5), duskBand * 0.28);
+  vec3 horizonMagenta = vec3(0.753, 0.282, 0.565);
+  vec3 horizonViolet = vec3(0.427, 0.176, 0.867);
+  float horizon = smoothstep(0.08, 0.62, 1.0 - abs(dir.y));
+  vec3 duskGrad = mix(horizonMagenta, horizonViolet, smoothstep(-0.15, 0.45, dir.y));
+  col = mix(col, duskGrad * 1.12, uDusk * horizon * 0.78);
+  col = mix(col, mix(dayCol, nightCol, 0.35), uDusk * 0.42);
   float h = dir.y * 0.5 + 0.5;
-  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.24);
+  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -93,13 +97,13 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
   const starsRef = useRef<Points>(null);
   const { camera } = useThree();
   const textures = useSaraktWorldTextures();
-  const n = nightBlend(cyclePhase);
   const skyMat = useMemo(() => {
     return new ShaderMaterial({
       uniforms: {
         uDayStrip: new Uniform(textures?.v3?.skyDayStrip ?? null),
         uNightStrip: new Uniform(textures?.v3?.skyNightStrip ?? null),
-        uNight: new Uniform(n),
+        uNight: new Uniform(0),
+        uDusk: new Uniform(0),
         uHasTex: new Uniform(textures?.v3?.skyDayStrip ? 1 : 0),
       },
       vertexShader: skyVertex,
@@ -113,8 +117,10 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
 
   useFrame((state) => {
-    const night = nightBlend(cyclePhase);
+    const night = skyNightBlend(cyclePhase);
+    const dusk = duskHorizonStrength(cyclePhase);
     skyMat.uniforms.uNight.value = night;
+    skyMat.uniforms.uDusk.value = dusk;
     if (textures?.v3?.skyDayStrip) {
       skyMat.uniforms.uDayStrip.value = textures.v3.skyDayStrip;
       skyMat.uniforms.uNightStrip.value = textures.v3.skyNightStrip;
@@ -126,8 +132,9 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
     if (starsRef.current) {
       starsRef.current.position.copy(camera.position);
       const mat = starsRef.current.material as PointsMaterial;
-      mat.opacity = 0.12 + night * 0.86;
-      mat.size = 2 + night * 1.8 + Math.sin(state.clock.elapsedTime * 2) * 0.08 * night;
+      const starI = starfieldIntensity(cyclePhase);
+      mat.opacity = 0.08 + starI * 0.42 * (1 - dusk * 0.55);
+      mat.size = 1.6 + starI * 1.4 + Math.sin(state.clock.elapsedTime * 2) * 0.06 * starI;
     }
   });
 

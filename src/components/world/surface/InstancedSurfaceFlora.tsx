@@ -142,9 +142,12 @@ export function InstancedSurfaceFlora({
     const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, graphicsTierId);
     const t = state.clock.elapsedTime;
     for (const mat of [grassMat, fernMat].filter((m): m is MeshStandardMaterial => m != null)) {
-      mat.color.set("#b8a0e8").lerp(new Color("#8a4868"), n * 0.55).lerp(new Color("#c84858"), n * 0.35);
+      mat.color
+        .set("#b8a0e8")
+        .lerp(new Color("#8a5888"), n * 0.35)
+        .lerp(new Color("#9a5060"), n * 0.22);
       mat.emissive.set(emissiveHex);
-      mat.emissiveIntensity = emissiveIntensity * (0.35 + n * 0.4);
+      mat.emissiveIntensity = emissiveIntensity * (0.28 + n * (graphicsTierId === "high" ? 0.22 : 0.32));
       const shader = mat.userData.shader as
         | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
         | undefined;
