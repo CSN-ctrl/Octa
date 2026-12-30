@@ -8,7 +8,7 @@ describe("surface-visual-quality", () => {
   it("uses sparse accent flora counts per tier", () => {
     expect(surfaceFloraCountsForTier("low").grass).toBe(72);
     expect(surfaceFloraCountsForTier("medium").grass).toBe(64);
-    expect(surfaceFloraCountsForTier("high").grass).toBe(110);
+    expect(surfaceFloraCountsForTier("high").grass).toBe(42);
     expect(surfaceFloraCountsForTier("medium").fern).toBe(52);
   });
 

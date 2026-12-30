@@ -147,7 +147,8 @@ export function InstancedSurfaceFlora({
         .lerp(new Color("#8a5888"), n * 0.35)
         .lerp(new Color("#9a5060"), n * 0.22);
       mat.emissive.set(emissiveHex);
-      mat.emissiveIntensity = emissiveIntensity * (0.28 + n * (graphicsTierId === "high" ? 0.22 : 0.32));
+      const hiScale = graphicsTierId === "high" ? 0.55 : 1;
+      mat.emissiveIntensity = emissiveIntensity * hiScale * (0.28 + n * (graphicsTierId === "high" ? 0.16 : 0.32));
       const shader = mat.userData.shader as
         | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
         | undefined;

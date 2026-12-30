@@ -65,10 +65,10 @@ export function SurfaceMetallicRocks({
   useFrame(() => {
     const mat = matRef.current;
     if (!mat) return;
-    mat.color.set("#e0dce8");
-    mat.metalness = 0.8;
-    mat.roughness = 0.35;
-    mat.envMapIntensity = 1.0;
+    mat.color.set("#f0f2f8");
+    mat.metalness = 0.86;
+    mat.roughness = 0.3;
+    mat.envMapIntensity = 1.12;
     mat.emissive.set("#000000");
     mat.emissiveIntensity = 0;
   });

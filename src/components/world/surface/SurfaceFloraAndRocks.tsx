@@ -12,6 +12,7 @@ import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContact
 import { SurfaceForestImpostors } from "@/components/world/surface/SurfaceForestImpostors";
 import { SurfaceLandmarks } from "@/components/world/surface/SurfaceLandmarks";
 import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfaceFlora";
+import { SpawnPathAccentTufts } from "@/components/world/surface/SpawnPathAccentTufts";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
 import { loadSaraktOnyroManifest, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
@@ -75,6 +76,7 @@ export function SurfaceFloraAndRocks({
         graphicsTierId={graphicsTierId}
         trees={fullTrees}
       />
+      <SpawnPathAccentTufts />
       {surfaceEntered && graphicsTierId === "high" ? (
         <SaraktOnyroHeroTrees
           heroes={heroes}

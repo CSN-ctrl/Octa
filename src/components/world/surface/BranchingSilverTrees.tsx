@@ -4,7 +4,7 @@ import {
   BufferGeometry,
   CatmullRomCurve3,
   Color,
-  MeshBasicMaterial,
+  MeshLambertMaterial,
   TubeGeometry,
   Vector3,
 } from "three";
@@ -67,10 +67,10 @@ function trunkSpec(sizeVariant: TreeSizeVariant): { height: number; radius: numb
   return { height: 2.65, radius: 0.14 };
 }
 
-function useBarkMaterial(cyclePhase: number): MeshBasicMaterial {
-  const matRef = useRef<MeshBasicMaterial | null>(null);
+function useBarkMaterial(cyclePhase: number): MeshLambertMaterial {
+  const matRef = useRef<MeshLambertMaterial | null>(null);
   const mat = useMemo(() => {
-    const m = new MeshBasicMaterial({ color: "#f6f2fc" });
+    const m = new MeshLambertMaterial({ color: "#d8d2e4" });
     matRef.current = m;
     return m;
   }, []);
@@ -79,7 +79,7 @@ function useBarkMaterial(cyclePhase: number): MeshBasicMaterial {
     const m = matRef.current;
     if (!m) return;
     const n = nightBlend(cyclePhase);
-    m.color.copy(new Color("#f6f2fc").lerp(new Color("#ebe6f2"), n * 0.22));
+    m.color.copy(new Color("#d8d2e4").lerp(new Color("#cfc6da"), n * 0.28));
   });
 
   return mat;

@@ -5,7 +5,7 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v8";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v9";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -71,15 +71,15 @@ float pathAlong = -fromSpawn.y;
 float pathWander = sin(pathAlong * 0.19 + 0.4) * 1.65;
 float pathAcross = abs(fromSpawn.x - pathWander);
 
-float trailCore = smoothstep(1.55, 0.32, pathAcross);
-trailCore *= smoothstep(-0.8, 4.0, pathAlong);
-trailCore *= 1.0 - smoothstep(32.0, 44.0, pathAlong);
+float trailCore = smoothstep(1.48, 0.26, pathAcross);
+trailCore *= smoothstep(-0.5, 5.0, pathAlong);
+trailCore *= 1.0 - smoothstep(30.0, 42.0, pathAlong);
+trailCore = pow(clamp(trailCore, 0.0, 1.0), 0.85);
 
-float edgeNoise = 0.92 + 0.08 * saraktNoise(xz * 0.24 + vec2(6.0, 2.0));
-float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3)) * (0.5 + pathC.a * 0.5);
-float pathTexBoost = smoothstep(0.08, 0.55, pathPaint + 0.15);
-float pathMask = clamp(trailCore * edgeNoise, 0.0, 1.0);
-pathMask = max(pathMask, trailCore * 0.88) * mix(0.72, 1.0, pathTexBoost);
+float edgeNoise = 0.9 + 0.1 * saraktNoise(xz * 0.19 + vec2(6.0, 2.0));
+float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3));
+float pathTexBoost = smoothstep(0.05, 0.45, pathPaint + 0.12);
+float pathMask = trailCore * edgeNoise * mix(0.82, 1.0, pathTexBoost);
 
 float mossMacro = saraktNoise(xz * 0.032 + vec2(11.0, 3.0));
 float mossMask = smoothstep(0.4, 0.76, mossMacro) * (1.0 - pathMask * 0.94);
@@ -89,7 +89,7 @@ float rockMask = smoothstep(0.6, 0.86, rockMacro) * (1.0 - pathMask * 0.85);
 
 float wSoil = 1.0 - clamp(pathMask * 0.97 + mossMask * 0.8 + rockMask * 0.86, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + pathC.rgb * pathMask + rockC.rgb * rockMask;
-col = mix(col, pathC.rgb * vec3(1.12, 1.08, 1.05), pathMask * 0.62);
+col = mix(col, pathC.rgb * vec3(1.22, 1.16, 1.1), pathMask * 0.94);
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
@@ -98,7 +98,7 @@ float veinLuma = max(veinC.r, max(veinC.g, veinC.b)) * (0.55 + veinC.a * 0.45);
 vec3 veinViolet = vec3(0.541, 0.275, 0.847);
 vec3 veinCrimson = vec3(0.902, 0.173, 0.102);
 vec3 veinLine = mix(veinViolet * veinLuma * 0.35, veinCrimson * veinLuma * 0.85, uNight);
-col += veinLine * (0.18 + veinLuma * (0.22 + uNight * 0.35));
+col += veinLine * (0.32 + veinLuma * (0.28 + uNight * 0.4));
 
 col = mix(col, col * vec3(0.78, 0.72, 0.95), uNight * 0.18);
 
