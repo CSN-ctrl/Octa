@@ -110,13 +110,13 @@ void main() {
   {
     vec3 planetDir = normalize(uPlanetDir);
     float planetAng = acos(clamp(dot(dir, planetDir), -1.0, 1.0));
-    float skyHigh = smoothstep(0.48, 0.74, dir.y);
-    float planetDisc = smoothstep(0.032, 0.011, planetAng) * skyHigh;
-    float planetHalo = smoothstep(0.052, 0.018, planetAng) * (1.0 - planetDisc) * 0.2;
-    vec3 planetCol = vec3(0.52, 0.45, 0.62);
-    vec3 planetHaloCol = vec3(0.44, 0.38, 0.55);
-    col = mix(col, planetCol, planetDisc * mix(0.62, 0.48, uNight));
-    col += planetHaloCol * planetHalo * mix(0.12, 0.085, uNight);
+    float skyHigh = smoothstep(0.36, 0.68, dir.y);
+    float planetDisc = smoothstep(0.042, 0.012, planetAng) * skyHigh;
+    float planetHalo = smoothstep(0.065, 0.02, planetAng) * (1.0 - planetDisc) * 0.26;
+    vec3 planetCol = vec3(0.56, 0.48, 0.66);
+    vec3 planetHaloCol = vec3(0.48, 0.4, 0.58);
+    col = mix(col, planetCol, planetDisc * mix(0.78, 0.62, uNight));
+    col += planetHaloCol * planetHalo * mix(0.16, 0.11, uNight);
     if (uHasTex > 0.5) {
       float vPlanet = clamp(0.66 + dir.y * 0.24, 0.56, 0.88);
       vec3 planetSample = mix(sampleSkyStrip(uDayStrip, u, vPlanet), sampleSkyStrip(uNightStrip, u, vPlanet), uNight);
