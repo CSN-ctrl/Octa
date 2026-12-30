@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.72;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v32";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v33";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -28,7 +28,7 @@ diffuseColor *= saraktCanopyTex;
 #ifdef USE_COLOR
 diffuseColor.rgb *= vColor;
 #endif
-float saraktAlphaEdge = smoothstep(0.38, 0.03, diffuseColor.a);
+float saraktAlphaEdge = smoothstep(0.52, 0.06, diffuseColor.a);
 float saraktSolidCrown = step(0.88, diffuseColor.a);
 float saraktCanopyTip = smoothstep(0.38, 0.92, vPaintedCanopyUv.y);
 vec3 lilacTop = vec3(0.82, 0.72, 0.96);
@@ -56,7 +56,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, nightCrownViolet, saraktSolidCrown * uN
 const DITHER_ALPHATEST = /* glsl */ `
 #ifdef ALPHATEST
 float saraktDither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-float saraktCut = 0.012 + saraktDither * 0.11;
+float saraktCut = 0.008 + saraktDither * 0.085;
 if ( diffuseColor.a < saraktCut ) discard;
 #endif
 `;

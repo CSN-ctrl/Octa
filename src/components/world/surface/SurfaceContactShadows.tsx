@@ -1,9 +1,13 @@
 import { useMemo } from "react";
 import {
   CanvasTexture,
+  CustomBlending,
   DoubleSide,
   MeshBasicMaterial,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   SRGBColorSpace,
+  ZeroFactor,
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
@@ -17,9 +21,9 @@ function radialContactShadowTexture(): CanvasTexture {
   canvas.height = 64;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgba(8, 4, 15, 0.52)");
-  g.addColorStop(0.42, "rgba(8, 4, 15, 0.38)");
-  g.addColorStop(1, "rgba(8, 4, 15, 0)");
+  g.addColorStop(0, "rgba(0, 0, 0, 0.58)");
+  g.addColorStop(0.5, "rgba(0, 0, 0, 0.28)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
   const tex = new CanvasTexture(canvas);
@@ -51,8 +55,13 @@ export function SurfaceContactShadows({
       transparent: true,
       depthWrite: false,
       opacity: blobOpacityForTier(graphicsTierId),
-      color: "#08040f",
+      color: "#000000",
       side: DoubleSide,
+      blending: CustomBlending,
+      blendSrc: ZeroFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+      blendSrcAlpha: OneFactor,
+      blendDstAlpha: OneMinusSrcAlphaFactor,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,

@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   Color,
   DoubleSide,
-  Euler,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
@@ -10,6 +9,7 @@ import {
   Quaternion,
   Vector3,
 } from "three";
+import { createSurfaceLeafSpriteTexture } from "@/lib/world/surface-leaf-sprite-texture";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z, distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
@@ -36,7 +36,7 @@ function scatterMatrices(
   const quat = new Quaternion();
   const scl = new Vector3();
   const tmp = new Matrix4();
-  const e = new Euler();
+  const up = new Vector3(0, 1, 0);
   const out: Matrix4[] = [];
   let guard = 0;
   while (out.length < count && guard < count * 40) {
@@ -51,12 +51,12 @@ function scatterMatrices(
       const wander = Math.sin(along * 0.19 + 0.4) * 1.65;
       if (Math.abs(x - SURFACE_SPAWN_X - wander) < 0.55) continue;
     }
-    const y = surfaceTerrainHeight(x, z) + 0.02;
+    const y = surfaceTerrainHeight(x, z) + 0.014;
     const scale = 0.035 + rnd() * 0.055;
-    e.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, 0, "YXZ");
-    quat.setFromEuler(e);
+    quat.setFromAxisAngle(up, rnd() * Math.PI * 2);
     pos.set(x, y, z);
-    scl.set(scale, scale * (0.7 + rnd() * 0.4), scale);
+    const lay = 0.75 + rnd() * 0.35;
+    scl.set(scale * lay, scale * (0.18 + rnd() * 0.12), scale * lay);
     tmp.compose(pos, quat, scl);
     out.push(tmp.clone());
   }
@@ -70,17 +70,18 @@ export function SurfaceGroundDressing({ graphicsTierId }: SurfaceGroundDressingP
   const leafGeo = useMemo(() => new PlaneGeometry(1, 1), []);
   const pebbleGeo = useMemo(() => new PlaneGeometry(1, 0.72), []);
 
-  const leafMat = useMemo(
-    () =>
-      new MeshBasicMaterial({
-        color: new Color("#6e42a8").lerp(new Color("#9a6cd4"), 0.35),
-        transparent: true,
-        opacity: 0.82,
-        depthWrite: false,
-        side: DoubleSide,
-      }),
-    [],
-  );
+  const leafMat = useMemo(() => {
+    const map = createSurfaceLeafSpriteTexture();
+    return new MeshBasicMaterial({
+      map,
+      alphaMap: map,
+      color: new Color("#6e42a8").lerp(new Color("#9a6cd4"), 0.35),
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+  }, []);
 
   const pebbleMat = useMemo(
     () =>

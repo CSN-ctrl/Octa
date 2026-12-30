@@ -26,6 +26,24 @@ type Spot = {
 
 function buildAccentSpots(): Spot[] {
   const spots: Spot[] = [];
+  const treeBases = [
+    { x: SURFACE_SPAWN_X - 11, z: SURFACE_SPAWN_Z - 6 },
+    { x: SURFACE_SPAWN_X + 13, z: SURFACE_SPAWN_Z - 5 },
+    { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14 },
+    { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16 },
+  ];
+  for (const b of treeBases) {
+    for (let j = 0; j < 5; j++) {
+      const ang = (j / 5) * Math.PI * 2 + j * 0.4;
+      spots.push({
+        x: b.x + Math.cos(ang) * 1.45,
+        z: b.z + Math.sin(ang) * 1.45,
+        species: j % 2 === 0 ? "grass" : "fern",
+        scale: 1.22 + (j % 3) * 0.12,
+        yaw: ang,
+      });
+    }
+  }
   for (let i = 0; i < 11; i++) {
     const along = 0.8 + i * 2.2;
     const wander = pathWanderX(along);
@@ -33,14 +51,14 @@ function buildAccentSpots(): Spot[] {
       x: SURFACE_SPAWN_X + wander + 1.42,
       z: SURFACE_SPAWN_Z - along,
       species: "grass",
-      scale: 0.92 + (i % 3) * 0.08,
+      scale: 1.18 + (i % 3) * 0.14,
       yaw: i * 0.7,
     });
     spots.push({
       x: SURFACE_SPAWN_X + wander - 1.42,
       z: SURFACE_SPAWN_Z - along,
       species: i % 2 === 0 ? "fern" : "grass",
-      scale: 0.88 + (i % 2) * 0.1,
+      scale: 1.12 + (i % 2) * 0.16,
       yaw: i * 0.55 + 1.2,
     });
   }
@@ -63,7 +81,8 @@ export function SpawnPathAccentTufts() {
       side: DoubleSide,
       depthWrite: false,
     });
-    const albedo = textures?.v3?.foliageCanopyAtlas ?? textures?.fernGrass.albedo;
+    const albedo =
+      textures?.v3?.grassFernAtlas ?? textures?.fernGrass.albedo ?? textures?.v3?.foliageCanopyAtlas;
     if (albedo) applyAlbedoMap(mat, albedo);
     return mat;
   }, [textures]);

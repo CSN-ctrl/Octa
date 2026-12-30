@@ -1,7 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
-  BoxGeometry,
   Color,
   ConeGeometry,
   DodecahedronGeometry,
@@ -66,100 +65,80 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const crystalMat = useMemo(
     () =>
       new MeshStandardMaterial({
-        color: new Color("#8a46d8").lerp(new Color("#c04890"), n * 0.35),
-        emissive: new Color("#6d2cdd").lerp(new Color("#e62c1a"), n * 0.55),
-        emissiveIntensity: 0.12 + n * 0.28,
-        roughness: 0.22,
-        metalness: 0.15,
+        color: new Color("#7a38c8").lerp(new Color("#a848b8"), n * 0.3),
+        emissive: new Color("#d4c8f0").lerp(new Color("#e8e0ff"), 0.35 + n * 0.25),
+        emissiveIntensity: 0.42 + n * 0.22,
+        roughness: 0.18,
+        metalness: 0.22,
         flatShading: true,
       }),
     [n],
   );
 
-  const rockGeo = useMemo(() => new DodecahedronGeometry(2.1, 0), []);
-  const rockGeoSm = useMemo(() => new DodecahedronGeometry(1.35, 0), []);
-  const rockGeoXs = useMemo(() => new DodecahedronGeometry(0.95, 0), []);
-  const crystalGeo = useMemo(() => new OctahedronGeometry(0.55, 0), []);
+  const rockGeo = useMemo(() => new DodecahedronGeometry(2.2, 0), []);
+  const rockGeoSm = useMemo(() => new DodecahedronGeometry(1.4, 0), []);
+  const rockGeoXs = useMemo(() => new DodecahedronGeometry(0.9, 0), []);
+  const shardGeo = useMemo(() => new ConeGeometry(0.22, 1.15, 5), []);
+  const crystalCoreGeo = useMemo(() => new OctahedronGeometry(0.28, 0), []);
   const ridgeGeo = useMemo(() => new ConeGeometry(1, 1, 4), []);
 
-  /** Silver outcrop ahead of default spawn look (-Z path) — primary focal landmark. */
-  const outcropX = DEFAULT_GROUNDED_POSE.x + 6.5;
-  const outcropZ = DEFAULT_GROUNDED_POSE.z - 13.5;
-  const crystalX = DEFAULT_GROUNDED_POSE.x - 8;
-  const crystalZ = DEFAULT_GROUNDED_POSE.z - 6;
-  const shrineX = DEFAULT_GROUNDED_POSE.x + 2.2;
-  const shrineZ = DEFAULT_GROUNDED_POSE.z - 9.5;
+  /** Focal landmark ~18 m east of path, ~20 m ahead of spawn — framed by trees, not on the trail. */
+  const focalX = DEFAULT_GROUNDED_POSE.x + 18.5;
+  const focalZ = DEFAULT_GROUNDED_POSE.z - 20.5;
 
-  const shrineMat = useMemo(
+  const shardTransforms = useMemo(
     () =>
-      new MeshStandardMaterial({
-        color: "#4a3270",
-        roughness: 0.88,
-        metalness: 0.08,
-        flatShading: true,
-      }),
+      [
+        { x: -0.42, y: 0.52, z: 0.15, ry: 0.35, sx: 1.1, sy: 1.35 },
+        { x: 0.28, y: 0.68, z: -0.22, ry: -0.55, sx: 0.85, sy: 1.55 },
+        { x: 0.55, y: 0.38, z: 0.38, ry: 1.1, sx: 0.72, sy: 1.2 },
+        { x: -0.18, y: 0.82, z: -0.08, ry: 0.85, sx: 0.62, sy: 1.85 },
+        { x: 0.05, y: 0.45, z: -0.45, ry: -0.2, sx: 0.95, sy: 1.05 },
+      ] as const,
     [],
   );
-  const shrineTrim = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#a8a4b8",
-        roughness: 0.42,
-        metalness: 0.72,
-        flatShading: true,
-      }),
-    [],
-  );
-  const pillarGeo = useMemo(() => new BoxGeometry(0.35, 2.2, 0.35), []);
-  const lintelGeo = useMemo(() => new BoxGeometry(1.65, 0.22, 0.32), []);
 
   return (
     <group>
-      <group position={[outcropX, surfaceTerrainHeight(outcropX, outcropZ), outcropZ]}>
+      <group position={[focalX, surfaceTerrainHeight(focalX, focalZ), focalZ]} rotation={[0, -0.42, 0]}>
         <mesh
           geometry={rockGeo}
           material={rockMat}
           castShadow
           layers={SURFACE_ROCK_RENDER_LAYER}
-          scale={1.12}
+          scale={1.18}
+          rotation={[0.08, 0.5, 0]}
         />
         <mesh
           geometry={rockGeoSm}
           material={rockMat}
-          position={[1.6, 0.4, -0.8]}
-          rotation={[0.3, 0.6, 0]}
+          position={[1.75, 0.35, -0.95]}
+          rotation={[0.35, 0.75, -0.12]}
           castShadow
           layers={SURFACE_ROCK_RENDER_LAYER}
         />
         <mesh
           geometry={rockGeoXs}
           material={rockMat}
-          position={[-1.1, 0.25, 1.2]}
-          rotation={[-0.2, -0.4, 0.1]}
+          position={[-1.25, 0.22, 1.05]}
+          rotation={[-0.25, -0.55, 0.15]}
           castShadow
           layers={SURFACE_ROCK_RENDER_LAYER}
         />
-      </group>
-
-      <group position={[crystalX, surfaceTerrainHeight(crystalX, crystalZ), crystalZ]}>
-        {[0, 1, 2].map((i) => (
-          <mesh
-            key={i}
-            geometry={crystalGeo}
-            scale={0.9 + i * 0.22}
-            material={crystalMat}
-            position={[(i - 1) * 0.35, 0.35 + i * 0.22, (i - 1) * 0.2]}
-            rotation={[0.4, i * 0.9, 0.2]}
-            castShadow
-          />
-        ))}
-      </group>
-
-      <group position={[shrineX, surfaceTerrainHeight(shrineX, shrineZ), shrineZ]} rotation={[0, 0.55, 0]}>
-        <mesh geometry={pillarGeo} material={shrineMat} position={[-0.55, 1.1, 0]} castShadow />
-        <mesh geometry={pillarGeo} material={shrineMat} position={[0.55, 1.1, 0]} castShadow />
-        <mesh geometry={lintelGeo} material={shrineTrim} position={[0, 2.28, 0]} castShadow />
-        <mesh geometry={lintelGeo} material={shrineTrim} position={[0, 0.18, 0.28]} scale={[0.7, 0.55, 0.6]} />
+        <group position={[0.35, 0.95, 0.12]}>
+          <mesh geometry={crystalCoreGeo} material={crystalMat} scale={1.15} castShadow />
+          {shardTransforms.map((s, i) => (
+            <mesh
+              key={`shard-${i}`}
+              geometry={shardGeo}
+              material={crystalMat}
+              position={[s.x, s.y, s.z]}
+              rotation={[0.22 + i * 0.08, s.ry, (i % 2) * 0.15 - 0.08]}
+              scale={[s.sx, s.sy, s.sx]}
+              castShadow
+            />
+          ))}
+        </group>
       </group>
 
       {[

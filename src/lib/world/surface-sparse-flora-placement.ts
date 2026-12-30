@@ -18,8 +18,8 @@ export type SparseFloraOpts = {
   trees: TreePlacement[];
 };
 
-const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + 9;
-const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z + 6;
+const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + 18.5;
+const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z - 20.5;
 
 function spawnTuftPatches(): { x: number; z: number; species: "grass" | "fern" }[] {
   const patches: { cx: number; cz: number; species: "grass" | "fern" }[] = [
@@ -177,8 +177,8 @@ export function placeSparseAccentFloraMatrices(
     if (matrices.length >= 96 && distXZFromSpawn(x, z) > 26) return false;
     const heightM = 0.3 + rnd() * 0.7;
     let s = (0.34 + heightM * 0.58) * scaleMul * bias;
-    if (opts.species === "grass" && distXZFromSpawn(x, z) < 9.5) {
-      s *= 0.74 + rnd() * 0.14;
+    if (opts.species === "grass" && distXZFromSpawn(x, z) < 12) {
+      s *= 1.22 + rnd() * 0.18;
     }
     matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.96 : s * 1.04, rnd() * Math.PI * 2));
     return true;
@@ -220,5 +220,7 @@ export function placeSparseAccentFloraMatrices(
       placed += 1;
     }
   }
-  return matrices.slice(0, count);
+  const fixedForSpecies = fixed.filter((s) => s.species === opts.species).length;
+  const keep = Math.max(count, fixedForSpecies);
+  return matrices.slice(0, keep);
 }

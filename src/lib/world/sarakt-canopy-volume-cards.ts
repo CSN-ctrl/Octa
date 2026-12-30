@@ -16,9 +16,9 @@ const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = 
 };
 
 const OUTER_SHELL_EXTRA: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [14, 20],
-  hero: [12, 18],
-  forest: [9, 14],
+  framing: [22, 32],
+  hero: [20, 28],
+  forest: [14, 22],
 };
 
 function pushCard(
@@ -39,7 +39,7 @@ function pushCard(
   const yaw = az + (rnd() - 0.5) * 0.4;
   const pitch = -0.35 + (rnd() - 0.5) * 0.55;
   const roll = (rnd() - 0.5) * 0.2;
-  const scale = opts.outer ? 0.42 + rnd() * 0.2 : 0.72 + rnd() * 0.38;
+  const scale = opts.outer ? 0.28 + rnd() * 0.16 : 0.72 + rnd() * 0.38;
   const tint = opts.outer ? 0.86 + rnd() * 0.14 : 0.88 + rnd() * 0.2;
   const shapeIndex = Math.floor(rnd() * 4) % 4;
   cards.push({

@@ -83,7 +83,8 @@ export function PaintedCanopyCluster({
       const s = baseScale * card.scale;
       scl.set(s, s, s);
       mat4.compose(pos, quat, scl);
-      parts.push(cardGeometryWithTint(region, card.tint, mat4));
+      const shellSoften = card.scale < 0.55 ? 0.78 : 1.0;
+      parts.push(cardGeometryWithTint(region, card.tint * shellSoften, mat4));
     }
 
     const merged = mergeGeometries(parts, true);

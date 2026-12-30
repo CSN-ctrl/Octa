@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v34";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v36";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -73,7 +73,7 @@ vec4 soilAlignedSample(sampler2D tex, vec2 worldXZ) {
   return texture2D(tex, fract(worldXZ * uTile));
 }
 float spawnMossBlob(vec2 xz) {
-  float cellW = 0.17;
+  float cellW = 0.22;
   vec2 p = xz * cellW;
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -129,20 +129,20 @@ mossMask *= mossBlobFar;
 mossMask = clamp(mossMask * 1.22 * (1.0 - nearSpawn * 0.88), 0.0, 0.38);
 
 float rawSpawnBlob = spawnMossBlob(xz);
-float mossHit = smoothstep(0.18, 0.72, rawSpawnBlob);
+float mossHit = smoothstep(0.48, 0.82, rawSpawnBlob);
 mossHit *= step(spawnDist, 26.0);
-mossHit *= (1.0 - pathMask * 0.96);
-vec3 spawnMossRgb = vec3(0.470588, 0.313725, 0.666667);
+mossHit *= (1.0 - pathMask * 0.98);
+vec3 spawnMossRgb = vec3(0.470588, 0.313725, 0.666667) * 0.92;
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
 float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 
-vec3 violetMossPatch = vec3(0.498, 0.278, 0.882);
-float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84 + mossHit * 0.9, 0.0, 1.0);
-vec3 col = soilC.rgb * wSoil + mix(mossC.rgb, violetMossPatch, 0.78) * mossMask + rockC.rgb * rockMask;
+vec3 plumSoil = vec3(0.165, 0.102, 0.255);
+vec3 soilBase = mix(plumSoil, soilC.rgb * 0.48, 0.84);
+float wSoil = 1.0 - clamp(pathMask * 0.97 + mossMask * 0.72 + rockMask * 0.82 + mossHit * 0.88, 0.0, 1.0);
+vec3 col = soilBase * wSoil + mossC.rgb * mossMask * 0.55 + rockC.rgb * rockMask;
 
-vec3 dryPath = mix(pathTile.rgb, vec3(0.74, 0.7, 0.8), 0.52);
-vec3 pathCol = dryPath * 1.22 + vec3(0.04, 0.03, 0.05);
+vec3 pathCol = mix(pathTile.rgb, vec3(0.82, 0.76, 0.9), 0.45) * 1.35 + vec3(0.06, 0.05, 0.07);
 col = mix(col, pathCol, clamp(pathMask, 0.0, 1.0));
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);

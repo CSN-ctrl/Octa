@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CanvasTexture, DoubleSide, MeshBasicMaterial, SRGBColorSpace } from "three";
+import { CanvasTexture, CustomBlending, DoubleSide, MeshBasicMaterial, OneFactor, OneMinusSrcAlphaFactor, SRGBColorSpace, ZeroFactor } from "three";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
@@ -9,10 +9,10 @@ function canopyShadeTexture(): CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(12, 6, 22, 0.55)");
-  g.addColorStop(0.45, "rgba(14, 8, 26, 0.42)");
-  g.addColorStop(0.78, "rgba(18, 10, 30, 0.12)");
-  g.addColorStop(1, "rgba(18, 10, 30, 0)");
+  g.addColorStop(0, "rgba(0, 0, 0, 0.72)");
+  g.addColorStop(0.45, "rgba(0, 0, 0, 0.38)");
+  g.addColorStop(0.72, "rgba(0, 0, 0, 0.08)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   const tex = new CanvasTexture(canvas);
@@ -31,9 +31,14 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       map: canopyShadeTexture(),
       transparent: true,
       depthWrite: false,
-      opacity: 0.5,
-      color: "#0e0618",
+      opacity: 0.55,
+      color: "#000000",
       side: DoubleSide,
+      blending: CustomBlending,
+      blendSrc: ZeroFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+      blendSrcAlpha: OneFactor,
+      blendDstAlpha: OneMinusSrcAlphaFactor,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
@@ -45,7 +50,7 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       const variant = t.sizeVariant ?? "forest";
       const scale = t.scale ?? 1;
       const radius =
-        (variant === "framing" ? 2.65 : variant === "hero" ? 2.15 : 1.55) * scale * 1.12;
+        (variant === "framing" ? 1.85 : variant === "hero" ? 1.55 : 1.15) * scale * 0.92;
       return { x: t.x, z: t.z, radius };
     });
   }, [trees]);
