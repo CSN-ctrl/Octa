@@ -13,7 +13,7 @@ export function graphicsTierSettingsFromManifest(
   return {
     pixelRatioCap: row.pixelRatioCap,
     normalMap: row.normalMap,
-    shadows: tier === "high" && row.shadows !== false,
+    shadows: tier === "low" ? false : tier === "medium" ? true : row.shadows !== false,
     plotZoomTrees: row.plotZoomTrees,
     plotZoomGrassTufts: row.plotZoomGrassTufts,
     grassWind: tier === "high" && Boolean(row.grassWind),

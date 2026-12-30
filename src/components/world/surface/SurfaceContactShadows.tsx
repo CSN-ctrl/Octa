@@ -5,6 +5,7 @@ import {
   MeshBasicMaterial,
   SRGBColorSpace,
 } from "three";
+import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { DEFAULT_HERO_ROCK_POSITIONS } from "@/components/world/surface/SurfaceMetallicRocks";
 import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
@@ -28,11 +29,19 @@ function radialContactShadowTexture(): CanvasTexture {
 
 type SurfaceContactShadowsProps = {
   trees: TreePlacement[];
+  graphicsTierId?: GraphicsTierId;
   includeHeroRocks?: boolean;
 };
 
+function blobOpacityForTier(tier: GraphicsTierId | undefined): number {
+  if (tier === "low") return 0.52;
+  if (tier === "medium") return 0.22;
+  return 0.1;
+}
+
 export function SurfaceContactShadows({
   trees,
+  graphicsTierId = "medium",
   includeHeroRocks = true,
 }: SurfaceContactShadowsProps) {
   const material = useMemo(() => {
@@ -41,14 +50,14 @@ export function SurfaceContactShadows({
       map,
       transparent: true,
       depthWrite: false,
-      opacity: 0.48,
+      opacity: blobOpacityForTier(graphicsTierId),
       color: "#08040f",
       side: DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-  }, []);
+  }, [graphicsTierId]);
 
   const anchors = useMemo(() => {
     const pts: { x: number; z: number; radius: number }[] = [];

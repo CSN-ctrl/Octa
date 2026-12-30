@@ -100,17 +100,27 @@ export function buildAtlasFernRosetteGeometry(): BufferGeometry {
   return merged ?? parts[0]!;
 }
 
-/** Two crossed painted cards for one canopy-atlas clump shape. */
+/** Three crossed painted cards — softer volumetric silhouette (v3b atlas). */
 export function buildCanopyClumpCrossGeometry(
   region: { u0: number; u1: number; v0: number; v1: number },
 ): BufferGeometry {
   const parts: BufferGeometry[] = [];
   const w = 1.12;
-  const h = 1.02;
-  for (const rotY of [0, Math.PI * 0.5]) {
-    const geo = new PlaneGeometry(w, h, 2, 3);
+  const h = 1.06;
+  for (let i = 0; i < 3; i++) {
+    const rotY = (i / 3) * Math.PI;
+    const geo = new PlaneGeometry(w, h, 3, 5);
     applyAtlasRegion(geo, region);
-    geo.translate(0, h * 0.4, 0);
+    const pos = geo.attributes.position as BufferAttribute;
+    for (let vi = 0; vi < pos.count; vi++) {
+      const py = pos.getY(vi);
+      const t = (py + h * 0.5) / h;
+      const bulge = 1.0 + Math.sin(t * Math.PI) * 0.12;
+      pos.setX(vi, pos.getX(vi) * bulge);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.translate(0, h * 0.42, 0);
     geo.rotateY(rotY);
     parts.push(geo);
   }

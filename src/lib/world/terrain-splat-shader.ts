@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v30";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v31";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -83,7 +83,7 @@ float spawnMossBlob(vec2 xz) {
       vec2 g = vec2(ox, oy);
       vec2 cell = i + g;
       float pick = saraktHash(cell + 41.7);
-      if (pick < 0.58) continue;
+      if (pick < 0.42) continue;
       vec2 o = vec2(saraktHash(cell), saraktHash(cell + 19.3));
       vec2 diff = g + o - f;
       minSq = min(minSq, dot(diff, diff));
@@ -129,7 +129,7 @@ mossMask = clamp(mossMask * 1.22, 0.0, 0.38);
 float spawnDist = length(xz - uSpawnXZ);
 float spawnZone = 1.0 - smoothstep(22.0, 25.0, spawnDist);
 float spawnBlob = spawnMossBlob(xz) * spawnZone * (1.0 - pathMask * 0.96);
-vec3 spawnMossRgb = vec3(0.612, 0.408, 0.871);
+vec3 spawnMossRgb = vec3(0.471, 0.314, 0.667);
 mossMask *= 1.0 - spawnZone * 0.92;
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
@@ -146,7 +146,7 @@ col = mix(col, violetMossPatch * 0.82, (1.0 - pathMask) * mossFeather * 0.28 * (
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
-col = mix(col, spawnMossRgb, clamp(spawnBlob * 1.05, 0.0, 1.0) * 0.99);
+col = mix(col, spawnMossRgb, clamp(spawnBlob * 1.18, 0.0, 1.0));
 
 float veinLuma = max(veinC.r, max(veinC.g, veinC.b)) * (0.55 + veinC.a * 0.45);
 vec3 veinViolet = vec3(0.541, 0.275, 0.847);

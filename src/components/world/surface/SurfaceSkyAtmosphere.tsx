@@ -42,6 +42,7 @@ uniform float uDusk;
 uniform float uHasTex;
 uniform float uStripOffset;
 uniform float uShowMoon;
+uniform float uCloudDrift;
 varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
@@ -82,6 +83,12 @@ void main() {
   col = mix(col, mix(dayCol, nightCol, 0.35), uDusk * 0.42);
   float h = dir.y * 0.5 + 0.5;
   col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2);
+  float cloudLayer = smoothstep(0.28, 0.72, dir.y);
+  float cloudNoise = sin(dir.x * 9.0 + uCloudDrift) * sin(dir.z * 7.0 - uCloudDrift * 0.62);
+  cloudNoise += sin(dir.x * 14.0 - uCloudDrift * 0.4 + dir.z * 5.0) * 0.45;
+  float cloudMask = smoothstep(0.15, 0.55, cloudNoise) * cloudLayer * horizon;
+  col = mix(col, mix(col, vec3(0.88, 0.84, 0.96), 0.55), cloudMask * (1.0 - uNight) * 0.42);
+  col = mix(col, col * 0.92, cloudMask * uNight * 0.18);
 
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
@@ -144,6 +151,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
         uHasTex: new Uniform(textures?.v3?.skyDayStrip ? 1 : 0),
         uStripOffset: new Uniform(SKY_STRIP_U_OFFSET),
         uShowMoon: new Uniform(1),
+        uCloudDrift: new Uniform(0),
       },
       vertexShader: skyVertex,
       fragmentShader: skyFragment,
@@ -160,6 +168,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
     const dusk = duskHorizonStrength(cyclePhase);
     skyMat.uniforms.uNight.value = night;
     skyMat.uniforms.uDusk.value = dusk;
+    skyMat.uniforms.uCloudDrift.value = state.clock.elapsedTime * 0.11;
     if (textures?.v3?.skyDayStrip) {
       skyMat.uniforms.uDayStrip.value = textures.v3.skyDayStrip;
       skyMat.uniforms.uNightStrip.value = textures.v3.skyNightStrip;

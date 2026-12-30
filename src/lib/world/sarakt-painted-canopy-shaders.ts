@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.72;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v28";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v29";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -28,13 +28,14 @@ diffuseColor *= saraktCanopyTex;
 #ifdef USE_COLOR
 diffuseColor.rgb *= vColor;
 #endif
-float saraktAlphaEdge = smoothstep(0.48, 0.02, diffuseColor.a);
+float saraktAlphaEdge = smoothstep(0.42, 0.04, diffuseColor.a);
 float saraktSolidCrown = step(0.88, diffuseColor.a);
 float saraktCanopyTip = smoothstep(0.38, 0.92, vPaintedCanopyUv.y);
-vec3 lilacTop = vec3(0.68, 0.52, 0.86);
-vec3 violetUnder = vec3(0.42, 0.26, 0.62);
-float topGrad = smoothstep(0.18, 0.9, vPaintedCanopyUv.y);
-diffuseColor.rgb = mix(violetUnder, lilacTop, topGrad * 0.78 * (1.0 - uNightCanopy * 0.92) + 0.14 * (1.0 - uNightCanopy * 0.75));
+vec3 lilacTop = vec3(0.82, 0.72, 0.96);
+vec3 violetUnder = vec3(0.32, 0.18, 0.52);
+float topGrad = smoothstep(0.12, 0.92, vPaintedCanopyUv.y);
+diffuseColor.rgb = mix(violetUnder, lilacTop, topGrad * 0.85 * (1.0 - uNightCanopy * 0.88) + 0.1);
+diffuseColor.rgb *= mix(vec3(0.88, 0.82, 0.98), vec3(1.04, 1.0, 1.06), topGrad * 0.55);
 diffuseColor.rgb *= mix(vec3(0.85, 0.78, 0.95), vec3(1.0), saraktAlphaEdge * (1.0 - saraktSolidCrown * 0.85));
 vec3 saraktPlum = vec3(0.165, 0.078, 0.251);
 vec3 duskMidViolet = vec3(0.541, 0.275, 0.847);

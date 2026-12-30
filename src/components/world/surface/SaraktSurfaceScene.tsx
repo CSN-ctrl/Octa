@@ -121,9 +121,16 @@ export function SaraktSurfaceScene({
             ref={sunLightRef}
             position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
             intensity={directionalLightIntensity(cyclePhase)}
-            castShadow
-            shadow-mapSize-width={1024}
-            shadow-mapSize-height={1024}
+            castShadow={graphicsTierId !== "low"}
+            shadow-mapSize-width={graphicsTierId === "high" ? 1024 : 512}
+            shadow-mapSize-height={graphicsTierId === "high" ? 1024 : 512}
+            shadow-camera-left={-52}
+            shadow-camera-right={52}
+            shadow-camera-top={52}
+            shadow-camera-bottom={-52}
+            shadow-camera-near={0.5}
+            shadow-camera-far={120}
+            shadow-bias={-0.00025}
           />
           <pointLight
             ref={moonLightRef}

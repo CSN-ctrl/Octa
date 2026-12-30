@@ -10,15 +10,15 @@ export type CanopyVolumeCard = {
 };
 
 const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [20, 26],
-  hero: [16, 21],
-  forest: [14, 18],
+  framing: [32, 40],
+  hero: [28, 36],
+  forest: [22, 30],
 };
 
-const OUTER_SHELL_EXTRA: Record<"framing" | "hero" | "forest", number> = {
-  framing: 12,
-  hero: 10,
-  forest: 8,
+const OUTER_SHELL_EXTRA: Record<"framing" | "hero" | "forest", [number, number]> = {
+  framing: [14, 20],
+  hero: [12, 18],
+  forest: [9, 14],
 };
 
 function pushCard(
@@ -39,8 +39,8 @@ function pushCard(
   const yaw = az + (rnd() - 0.5) * 0.4;
   const pitch = -0.35 + (rnd() - 0.5) * 0.55;
   const roll = (rnd() - 0.5) * 0.2;
-  const scale = opts.outer ? 0.48 + rnd() * 0.22 : 0.88 + rnd() * 0.24;
-  const tint = opts.outer ? 0.9 + rnd() * 0.1 : 0.94 + rnd() * 0.12;
+  const scale = opts.outer ? 0.42 + rnd() * 0.2 : 0.72 + rnd() * 0.38;
+  const tint = opts.outer ? 0.86 + rnd() * 0.14 : 0.88 + rnd() * 0.2;
   const shapeIndex = Math.floor(rnd() * 4) % 4;
   cards.push({
     position: pos,
@@ -67,7 +67,8 @@ export function canopyVolumeCardsForTree(
   for (let i = 0; i < total; i++) {
     pushCard(cards, rnd, crownR, { outer: false });
   }
-  const outerN = OUTER_SHELL_EXTRA[variant];
+  const outerRange = OUTER_SHELL_EXTRA[variant];
+  const outerN = outerRange[0] + Math.floor(rnd() * (outerRange[1] - outerRange[0] + 1));
   for (let i = 0; i < outerN; i++) {
     pushCard(cards, rnd, crownR, { outer: true });
   }

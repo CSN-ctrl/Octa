@@ -122,19 +122,28 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
         ))}
       </group>
 
-      <mesh
-        position={[0, surfaceTerrainHeight(0, -72) - 1, -72]}
-        rotation={[-0.08, 0, 0]}
-        scale={[140, 18, 8]}
-        geometry={ridgeGeo}
-      >
-        <meshStandardMaterial
-          color={new Color("#120a22").lerp(new Color("#06040c"), n * 0.5)}
-          roughness={1}
-          metalness={0}
-          flatShading
-        />
-      </mesh>
+      {[
+        { x: 0, z: -72, sx: 140, sy: 18, rz: 0 },
+        { x: -62, z: -78, sx: 88, sy: 14, rz: 0.12 },
+        { x: 58, z: -80, sx: 96, sy: 16, rz: -0.1 },
+        { x: -28, z: -88, sx: 70, sy: 12, rz: -0.06 },
+        { x: 34, z: -86, sx: 74, sy: 13, rz: 0.08 },
+      ].map((ridge, idx) => (
+        <mesh
+          key={`ridge-${idx}`}
+          position={[ridge.x, surfaceTerrainHeight(ridge.x, ridge.z) - 1, ridge.z]}
+          rotation={[-0.08, ridge.rz, 0]}
+          scale={[ridge.sx, ridge.sy, 8]}
+          geometry={ridgeGeo}
+        >
+          <meshStandardMaterial
+            color={new Color("#120a22").lerp(new Color("#06040c"), n * 0.5)}
+            roughness={1}
+            metalness={0}
+            flatShading
+          />
+        </mesh>
+      ))}
     </group>
   );
 }

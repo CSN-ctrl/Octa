@@ -8,7 +8,9 @@ import {
 } from "@/components/world/surface/BranchingSilverTrees";
 import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
 import { SaraktOnyroHeroTrees } from "@/components/world/surface/SaraktOnyroHeroTrees";
+import { SurfaceAmbientParticles } from "@/components/world/surface/SurfaceAmbientParticles";
 import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
+import { SurfaceGroundDressing } from "@/components/world/surface/SurfaceGroundDressing";
 import { SurfaceForestImpostors } from "@/components/world/surface/SurfaceForestImpostors";
 import { SurfaceLandmarks } from "@/components/world/surface/SurfaceLandmarks";
 import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfaceFlora";
@@ -102,7 +104,12 @@ export function SurfaceFloraAndRocks({
       />
       <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
       <SurfaceMetallicRocks count={counts.rocks} />
-      <SurfaceContactShadows trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)} />
+      <SurfaceGroundDressing graphicsTierId={graphicsTierId} />
+      <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+      <SurfaceContactShadows
+        trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)}
+        graphicsTierId={graphicsTierId}
+      />
     </group>
   );
 }

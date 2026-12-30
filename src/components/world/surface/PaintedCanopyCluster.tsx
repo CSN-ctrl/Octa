@@ -34,12 +34,16 @@ function cardGeometryWithTint(
   const geo = buildCanopyClumpCrossGeometry(region);
   const count = geo.attributes.position.count;
   const colors = new Float32Array(count * 3);
-  const base = new Color("#c8b4f0");
-  base.multiplyScalar(tint);
+  const posAttr = geo.attributes.position as BufferAttribute;
+  const topLight = new Color("#e8dcfc");
+  const under = new Color("#5a3888");
   for (let i = 0; i < count; i++) {
-    colors[i * 3] = base.r;
-    colors[i * 3 + 1] = base.g;
-    colors[i * 3 + 2] = base.b;
+    const py = posAttr.getY(i);
+    const t = Math.max(0, Math.min(1, (py + 0.2) * 1.1));
+    const c = under.clone().lerp(topLight, t * 0.92 + 0.08).multiplyScalar(tint);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
   }
   geo.setAttribute("color", new BufferAttribute(colors, 3));
   geo.applyMatrix4(matrix);

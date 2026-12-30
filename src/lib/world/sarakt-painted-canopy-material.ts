@@ -24,7 +24,7 @@ export function createPaintedCanopyMaterial(map: Texture | null): MeshStandardMa
     roughness: 0.92,
     metalness: 0,
     transparent: true,
-    alphaTest: 0.02,
+    alphaTest: 0.008,
     alphaToCoverage: false,
     side: DoubleSide,
     depthWrite: false,
