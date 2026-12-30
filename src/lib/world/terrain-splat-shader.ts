@@ -5,12 +5,12 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v3";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v4";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
-#include <worldpos_vertex>
-vSaraktWorldPos = worldPosition.xyz;
+#include <begin_vertex>
+vSaraktWorldPos = (modelMatrix * vec4( transformed, 1.0 )).xyz;
 `;
 
 const FRAG_DECL = /* glsl */ `
@@ -108,7 +108,7 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
     shader.uniforms.veinsMap = { value: material.userData.veinsMap };
     if (!shader.vertexShader.includes("vSaraktWorldPos")) {
       shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERT_DECL}`);
-      shader.vertexShader = shader.vertexShader.replace("#include <worldpos_vertex>", VERT_ASSIGN);
+      shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", VERT_ASSIGN);
     }
     if (!shader.fragmentShader.includes("saraktMacroSample")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${FRAG_DECL}`);

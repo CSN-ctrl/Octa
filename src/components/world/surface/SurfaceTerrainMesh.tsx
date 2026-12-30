@@ -52,13 +52,14 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     if (!textures?.v3) {
       return new MeshLambertMaterial({ color: "#140d1e" });
     }
+    const v3 = textures.v3;
     const mat = new MeshLambertMaterial({
-      map: textures.v3.soilAlbedo,
+      map: v3.soilAlbedo,
     });
-    mat.userData.mossMap = textures.v3.moss;
-    mat.userData.pathMap = textures.v3.path;
-    mat.userData.rockMap = textures.v3.rock;
-    mat.userData.veinsMap = textures.v3.soilVeinsEmissive;
+    mat.userData.mossMap = v3.moss;
+    mat.userData.pathMap = v3.path;
+    mat.userData.rockMap = v3.rock;
+    mat.userData.veinsMap = v3.soilVeinsEmissive;
     applyPaintedTerrainSplatShader(mat);
     matRef.current = mat;
     return mat;
