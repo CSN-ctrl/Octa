@@ -41,9 +41,10 @@ function createAtlasFloraMaterial(
   });
   mat.map = albedo;
   mat.transparent = true;
-  mat.alphaTest = 0.08;
+  mat.alphaTest = 0.03;
   mat.side = DoubleSide;
   mat.depthWrite = false;
+  mat.fog = false;
   applyInstancedGroundCoverShaders(mat);
   if (paintedNightFoliage) applyPaintedCanopyNightShaders(mat);
   return mat;
@@ -153,8 +154,8 @@ export function InstancedSurfaceFlora({
     const tickGrassLike = (mat: MeshStandardMaterial, isFern = false) => {
       if (graphicsTierId === "high") {
         mat.color
-          .set("#5a3f8a")
-          .lerp(new Color("#3d2860"), n * 0.55);
+          .set("#7a62a8")
+          .lerp(new Color("#554080"), n * 0.38);
         mat.emissive.set("#000000");
         mat.emissiveIntensity = 0;
       } else {
@@ -171,7 +172,7 @@ export function InstancedSurfaceFlora({
       if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = t;
       const tip = mat.userData.tipGlowUniform as { value: number } | undefined;
       const shrubTip =
-        graphicsTierId === "high" ? n * (isFern ? 0.22 : 0.28) : tipGlow;
+        graphicsTierId === "high" ? n * (isFern ? 0.3 : 0.38) : tipGlow;
       if (tip) tip.value = shrubTip;
       else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = shrubTip;
     };

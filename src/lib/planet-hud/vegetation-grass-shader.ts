@@ -36,15 +36,33 @@ function injectWindSway(material: MeshStandardMaterial, windInject: string, cach
   };
 }
 
-const GRASS_TIP_EMISSIVE_CACHE_KEY = "sarakt-violet-grass-tip-emissive-v3";
+const GRASS_TIP_EMISSIVE_CACHE_KEY = "sarakt-violet-grass-tip-emissive-v6";
+
+const SHRUB_SOFT_ALPHA = /* glsl */ `
+#ifdef USE_UV
+vec2 saraktShrubCenter = vUv - vec2(0.5, 0.42);
+float saraktShrubRound = 1.0 - smoothstep(0.1, 0.62, length(saraktShrubCenter * vec2(0.92, 1.22)));
+diffuseColor.a *= saraktShrubRound;
+float saraktShrubNight = clamp(uTipGlow * 2.2, 0.0, 1.0);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.24, 0.52), saraktShrubNight * (0.42 + (1.0 - saraktShrubRound) * 0.25));
+#endif
+`;
+
+const SHRUB_DITHER_ALPHATEST = /* glsl */ `
+#ifdef ALPHATEST
+float saraktShrubDither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+float saraktShrubCut = 0.01 + saraktShrubDither * 0.18;
+if ( diffuseColor.a < saraktShrubCut ) discard;
+#endif
+`;
 
 const TIP_EMISSIVE_FRAGMENT_INJECT = /* glsl */ `
 #include <emissive_fragment>
-float saraktTipMask = smoothstep(0.78, 0.97, vUv.y);
-float saraktEdgeMask = smoothstep(0.34, 0.06, diffuseColor.a);
+float saraktTipMask = smoothstep(0.72, 0.96, vUv.y);
+float saraktEdgeMask = 1.0 - smoothstep(0.08, 0.58, diffuseColor.a);
 vec3 saraktShrubCrimson = vec3(0.902, 0.173, 0.102);
-totalEmissiveRadiance = diffuseColor.rgb * 0.0;
-totalEmissiveRadiance += saraktShrubCrimson * saraktTipMask * saraktEdgeMask * uTipGlow;
+float saraktShrubFresnel = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.15);
+totalEmissiveRadiance += saraktShrubCrimson * (saraktTipMask * 0.45 + saraktEdgeMask * 0.85 + saraktShrubFresnel * 0.55) * uTipGlow;
 `;
 
 /** Night glow on blade tips / cutout edges only (not full-card emissive sheets). */
@@ -68,6 +86,18 @@ export function applyGrassTipEmissiveMask(material: MeshStandardMaterial): void 
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <emissive_fragment>",
         TIP_EMISSIVE_FRAGMENT_INJECT,
+      );
+    }
+    if (!shader.fragmentShader.includes("saraktShrubRound")) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>\n${SHRUB_SOFT_ALPHA}`,
+      );
+    }
+    if (!shader.fragmentShader.includes("saraktShrubDither")) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <alphatest_fragment>",
+        SHRUB_DITHER_ALPHATEST,
       );
     }
     shader.uniforms.uTipGlow = { value: 0 };

@@ -17,23 +17,28 @@ import {
 
 const DAY_VIOLET = new Color("#8a5ed8");
 
-function createCanopyMaterial(map: Texture | null): MeshStandardMaterial {
+/** Shared painted canopy material (fog off — avoids grey night haze on GLB crowns). */
+export function createPaintedCanopyMaterial(map: Texture | null): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({
     color: DAY_VIOLET,
     roughness: 0.92,
     metalness: 0,
     transparent: true,
     alphaTest: 0.02,
-    alphaToCoverage: true,
+    alphaToCoverage: false,
     side: DoubleSide,
     depthWrite: false,
-    fog: true,
+    fog: false,
     vertexColors: true,
     map: map ?? saraktShaderFallbackTexture(),
   });
   applyFoliageWindShader(mat);
   applyPaintedCanopyNightShaders(mat);
   return mat;
+}
+
+function createCanopyMaterial(map: Texture | null): MeshStandardMaterial {
+  return createPaintedCanopyMaterial(map);
 }
 
 export function usePaintedCanopyMaterial(

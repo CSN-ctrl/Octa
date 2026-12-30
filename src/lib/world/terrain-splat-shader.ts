@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v22";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v24";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -100,28 +100,17 @@ float mossEdgeNoise = saraktNoise(xz * 0.48 + vec2(12.0, 3.0));
 float mossFeather = smoothstep(0.1, 0.55, pathMask * (0.65 + mossEdgeNoise * 0.5));
 
 float mossMacro = saraktNoise(xz * 0.038 + vec2(11.0, 3.0));
-float mossBlob = smoothstep(0.16, 0.48, saraktNoise(xz * 0.11 + vec2(4.0, 17.0)));
-float mossMask = smoothstep(0.14, 0.44, mossMacro) * (1.0 - mossFeather * 0.72);
-mossMask = clamp(mossMask * 1.42 + mossBlob * 0.36, 0.0, 0.52);
-float spawnDist = length(xz - uSpawnXZ);
-float spawnMossBoost = smoothstep(22.0, 3.5, spawnDist);
-mossMask = clamp(mossMask * (1.0 + spawnMossBoost * 0.48), 0.0, 0.64);
-float treeBaseMoss = 0.0;
-treeBaseMoss += smoothstep(3.2, 1.0, length(xz - (uSpawnXZ + vec2(-11.0, -6.0))));
-treeBaseMoss += smoothstep(3.2, 1.0, length(xz - (uSpawnXZ + vec2(13.0, -5.0))));
-treeBaseMoss += smoothstep(3.0, 1.0, length(xz - (uSpawnXZ + vec2(-9.0, -14.0))));
-treeBaseMoss += smoothstep(3.0, 1.0, length(xz - (uSpawnXZ + vec2(10.0, -16.0))));
-mossMask = clamp(mossMask + treeBaseMoss * 0.42, 0.0, 0.58);
+float mossBlob = smoothstep(0.38, 0.72, saraktNoise(xz * 0.09 + vec2(4.0, 17.0)));
+float mossMask = smoothstep(0.22, 0.54, mossMacro) * (1.0 - mossFeather * 0.8);
+mossMask *= mossBlob;
+mossMask = clamp(mossMask * 1.22, 0.0, 0.38);
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
 float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 
-vec3 violetMossPatch = vec3(0.74, 0.58, 0.91);
-vec3 violetMossDeep = vec3(0.52, 0.32, 0.78);
-vec3 soilPlum = soilC.rgb * vec3(0.78, 0.68, 0.92);
-float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.84 + rockMask * 0.84, 0.0, 1.0);
-vec3 mossCol = mix(mossC.rgb, mix(violetMossDeep, violetMossPatch, mossBlob + spawnMossBoost * 0.35), 0.92);
-vec3 col = soilPlum * wSoil + mossCol * mossMask * 1.45 + rockC.rgb * rockMask;
+vec3 violetMossPatch = vec3(0.498, 0.278, 0.882);
+float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84, 0.0, 1.0);
+vec3 col = soilC.rgb * wSoil + mix(mossC.rgb, violetMossPatch, 0.78) * mossMask + rockC.rgb * rockMask;
 
 vec3 dryPath = mix(pathTile.rgb, vec3(0.74, 0.7, 0.8), 0.52);
 vec3 pathCol = dryPath * 1.22 + vec3(0.04, 0.03, 0.05);

@@ -66,7 +66,7 @@ export function SaraktSurfaceScene({
     scene.background = new Color("#1b1a41").lerp(new Color("#09080c"), n);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      scene.fog.density = 0.011 + n * 0.005;
+      scene.fog.density = (0.011 + n * 0.005) * (1.0 - n * 0.32);
     }
     const sun = sunLightRef.current;
     if (sun) {
@@ -81,7 +81,7 @@ export function SaraktSurfaceScene({
 
   useEffect(() => {
     if (!active) return;
-    scene.fog = new FogExp2(fogColor.getHex(), 0.011 + n * 0.005);
+    scene.fog = new FogExp2(fogColor.getHex(), (0.011 + n * 0.005) * (1.0 - n * 0.32));
     return () => {
       scene.fog = null;
     };
