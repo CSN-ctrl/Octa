@@ -53,18 +53,17 @@ function bendAtlasBlade(
   geo.computeVertexNormals();
 }
 
-/** Short dense grass mound — painted rounded clump cards (canopy atlas shapes). */
-export function buildAtlasGrassTuftGeometry(_cardCount = 6): BufferGeometry {
+/** Short dense grass mound — atlas grass blades (not canopy lilac clumps). */
+export function buildAtlasGrassTuftGeometry(blades = 7): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const moundCount = 4;
-  for (let i = 0; i < moundCount; i++) {
-    const a = (i / moundCount) * Math.PI * 2 + 0.2;
-    const region = FOLIAGE_CANOPY_CLUMP_UVS[i % FOLIAGE_CANOPY_CLUMP_UVS.length]!;
-    const geo = buildCanopyClumpCrossGeometry(region);
-    geo.scale(0.28, 0.24, 0.28);
-    geo.rotateX(-0.22);
-    geo.rotateY(a + (i % 2) * 0.28);
-    geo.translate(Math.cos(a) * 0.04, 0.12, Math.sin(a) * 0.04);
+  for (let i = 0; i < blades; i++) {
+    const a = (i / blades) * Math.PI * 2 + 0.15;
+    const geo = new PlaneGeometry(0.11, 0.36, 1, 4);
+    applyAtlasRegion(geo, GRASS_ATLAS_UV);
+    bendAtlasBlade(geo, 0.36, 0.14, 0.42);
+    geo.rotateY(a);
+    const lean = 0.06 + (i % 2) * 0.04;
+    geo.translate(Math.cos(a) * lean, 0.14, Math.sin(a) * lean);
     parts.push(geo);
   }
   const merged = mergeGeometries(parts, false);

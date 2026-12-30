@@ -104,14 +104,23 @@ void main() {
   col = mix(col, mix(col, vec3(0.88, 0.84, 0.96), 0.55), cloudMask * (1.0 - uNight) * 0.42);
   col = mix(col, col * 0.92, cloudMask * uNight * 0.18);
 
-  if (uHasTex > 0.5) {
-    float skyHigh = smoothstep(0.5, 0.78, dir.y);
-    float vPlanet = clamp(0.68 + dir.y * 0.26, 0.58, 0.9);
-    vec3 planetSample = mix(sampleSkyStrip(uDayStrip, u, vPlanet), sampleSkyStrip(uNightStrip, u, vPlanet), uNight);
-    float planetLuma = max(planetSample.r, max(planetSample.g, planetSample.b));
-    float planetDisc = smoothstep(0.14, 0.36, planetLuma) * skyHigh;
-    col = mix(col, planetSample, planetDisc * mix(0.52, 0.44, uNight));
-    col += planetSample * planetDisc * mix(0.09, 0.065, uNight);
+  {
+    vec3 planetDir = normalize(vec3(-0.24, 0.9, 0.36));
+    float planetAng = acos(clamp(dot(dir, planetDir), -1.0, 1.0));
+    float skyHigh = smoothstep(0.48, 0.74, dir.y);
+    float planetDisc = smoothstep(0.017, 0.0095, planetAng) * skyHigh;
+    float planetHalo = smoothstep(0.034, 0.014, planetAng) * (1.0 - planetDisc) * 0.12;
+    vec3 planetCol = vec3(0.46, 0.4, 0.58);
+    vec3 planetHaloCol = vec3(0.38, 0.34, 0.5);
+    col = mix(col, planetCol, planetDisc * mix(0.28, 0.22, uNight));
+    col += planetHaloCol * planetHalo * mix(0.05, 0.038, uNight);
+    if (uHasTex > 0.5) {
+      float vPlanet = clamp(0.66 + dir.y * 0.24, 0.56, 0.88);
+      vec3 planetSample = mix(sampleSkyStrip(uDayStrip, u, vPlanet), sampleSkyStrip(uNightStrip, u, vPlanet), uNight);
+      float planetLuma = max(planetSample.r, max(planetSample.g, planetSample.b));
+      float stripPlanet = smoothstep(0.12, 0.34, planetLuma) * skyHigh * 0.35;
+      col = mix(col, planetSample, stripPlanet * mix(0.22, 0.18, uNight));
+    }
   }
 
   if (uShowMoon > 0.5) {

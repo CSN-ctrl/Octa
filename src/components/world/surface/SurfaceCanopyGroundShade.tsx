@@ -9,9 +9,9 @@ function canopyShadeTexture(): CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(0, 0, 0, 0.97)");
-  g.addColorStop(0.32, "rgba(0, 0, 0, 0.72)");
-  g.addColorStop(0.58, "rgba(0, 0, 0, 0.22)");
+  g.addColorStop(0, "rgba(0, 0, 0, 1.0)");
+  g.addColorStop(0.28, "rgba(0, 0, 0, 0.82)");
+  g.addColorStop(0.52, "rgba(0, 0, 0, 0.38)");
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -31,7 +31,7 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       map: canopyShadeTexture(),
       transparent: true,
       depthWrite: false,
-      opacity: 0.94,
+      opacity: 1,
       color: "#000000",
       side: DoubleSide,
       blending: CustomBlending,
@@ -50,13 +50,13 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       const variant = t.sizeVariant ?? "forest";
       const scale = t.scale ?? 1;
       const radius =
-        (variant === "framing" ? 2.05 : variant === "hero" ? 1.72 : 1.28) * scale * 0.98;
+        (variant === "framing" ? 2.42 : variant === "hero" ? 2.05 : 1.52) * scale * 1.02;
       return { x: t.x, z: t.z, radius };
     });
   }, [trees]);
 
   return (
-    <group renderOrder={0}>
+    <group renderOrder={2}>
       {anchors.map((a, i) => {
         const y = surfaceTerrainHeight(a.x, a.z) + 0.025;
         const rx = a.radius * 1.08;

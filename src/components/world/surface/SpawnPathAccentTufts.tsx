@@ -62,7 +62,7 @@ export function SpawnPathAccentTufts() {
 
   const grassMat = useMemo(() => {
     const mat = new MeshStandardMaterial({
-      color: "#c8b0f0",
+      color: "#9a8ac8",
       roughness: 1,
       metalness: 0,
       transparent: true,
@@ -70,7 +70,7 @@ export function SpawnPathAccentTufts() {
       side: DoubleSide,
       depthWrite: false,
     });
-    const albedo = textures?.v3?.foliageCanopyAtlas ?? textures?.fernGrass.albedo;
+    const albedo = textures?.fernGrass.albedo ?? textures?.v3?.foliageCanopyAtlas;
     if (albedo) applyAlbedoMap(mat, albedo);
     return mat;
   }, [textures]);

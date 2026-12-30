@@ -17,7 +17,7 @@ export function TreeBaseGrassTufts({ trees }: TreeBaseGrassTuftsProps) {
 
   const grassMat = useMemo(() => {
     const mat = new MeshStandardMaterial({
-      color: "#b8a0e8",
+      color: "#9488b8",
       roughness: 1,
       metalness: 0,
       transparent: true,
@@ -25,7 +25,7 @@ export function TreeBaseGrassTufts({ trees }: TreeBaseGrassTuftsProps) {
       side: DoubleSide,
       depthWrite: false,
     });
-    const albedo = textures?.v3?.foliageCanopyAtlas ?? textures?.fernGrass.albedo;
+    const albedo = textures?.fernGrass.albedo ?? textures?.v3?.foliageCanopyAtlas;
     if (albedo) applyAlbedoMap(mat, albedo);
     return mat;
   }, [textures]);

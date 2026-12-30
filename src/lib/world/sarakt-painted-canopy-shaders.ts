@@ -6,8 +6,8 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
-const MAX_CANOPY_EMISSIVE = 1.38;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v38";
+const MAX_CANOPY_EMISSIVE = 1.58;
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v39";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -34,9 +34,11 @@ vClumpLocalUv = clumpLocalUv;
 const CANOPY_MAP_FRAGMENT = /* glsl */ `
 vec4 saraktCanopyTex = texture2D(uPaintedAlbedo, vPaintedCanopyUv);
 vec2 clumpCentered = vClumpLocalUv - vec2(0.5, 0.42);
-float clumpRound = 1.0 - smoothstep(0.16, 0.34, length(clumpCentered * vec2(1.12, 0.96)));
+float cardDist = length(clumpCentered * vec2(1.14, 0.94));
+float clumpRound = 1.0 - smoothstep(0.14, 0.36, cardDist);
 float texSoftA = saraktCanopyTex.a * smoothstep(0.05, 0.32, saraktCanopyTex.a);
 texSoftA *= clumpRound;
+if (cardDist > 0.43) texSoftA = 0.0;
 saraktCanopyTex.a = texSoftA;
 diffuseColor *= saraktCanopyTex;
 diffuseColor.a = texSoftA;
@@ -71,7 +73,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, nightCrownViolet, saraktSolidCrown * uN
 const DITHER_ALPHATEST = /* glsl */ `
 #ifdef ALPHATEST
 float saraktDither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-float saraktCut = 0.2 + saraktDither * 0.05;
+float saraktCut = 0.22 + saraktDither * 0.06;
 if ( diffuseColor.a < saraktCut ) discard;
 #endif
 `;
@@ -84,8 +86,8 @@ float saraktViewRim = smoothstep(0.18, 0.82, 1.0 - saraktNdV);
 float saraktAlphaEdgeE = smoothstep(0.52, 0.06, diffuseColor.a);
 float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.82, diffuseColor.a));
 float saraktRimBand = mix(saraktAlphaEdgeE, saraktViewRim, 0.35);
-float saraktCrownRim = saraktClusterFringe * mix(saraktAlphaEdgeE, saraktRimBand, 0.55);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * uNightCanopy * uTipGlow * 16.0;
+float saraktCrownRim = max(saraktViewRim * 0.88, saraktClusterFringe * saraktRimBand);
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * uNightCanopy * uTipGlow * 22.0;
 `;
 
 /** Silhouette crimson on cluster fringe only (no interior diffuse). */
