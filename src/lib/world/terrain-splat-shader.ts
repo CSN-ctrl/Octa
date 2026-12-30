@@ -5,7 +5,7 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v9";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v10";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -89,7 +89,9 @@ float rockMask = smoothstep(0.6, 0.86, rockMacro) * (1.0 - pathMask * 0.85);
 
 float wSoil = 1.0 - clamp(pathMask * 0.97 + mossMask * 0.8 + rockMask * 0.86, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + pathC.rgb * pathMask + rockC.rgb * rockMask;
-col = mix(col, pathC.rgb * vec3(1.22, 1.16, 1.1), pathMask * 0.94);
+vec3 trailPaint = pathC.rgb * vec3(1.28, 1.2, 1.12);
+trailPaint = mix(trailPaint, vec3(0.74, 0.68, 0.86), 0.42);
+col = mix(col, trailPaint, clamp(pathMask * 0.98, 0.0, 1.0));
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
