@@ -3,12 +3,10 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import {
   BranchingSilverForest,
   buildFarForestImpostorLines,
-  buildForestTreePlacements,
-  buildHeroTreePlacements,
 } from "@/components/world/surface/BranchingSilverTrees";
+import { buildSurfaceTreePlacements } from "@/lib/world/sarakt-surface-tree-placements";
 import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
 import { SurfaceAmbientParticles } from "@/components/world/surface/SurfaceAmbientParticles";
-import { SurfaceCanopyGroundShade } from "@/components/world/surface/SurfaceCanopyGroundShade";
 import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
 import { SurfaceGroundDressing } from "@/components/world/surface/SurfaceGroundDressing";
 import { SurfaceForestImpostors } from "@/components/world/surface/SurfaceForestImpostors";
@@ -53,25 +51,26 @@ export function SurfaceFloraAndRocks({
     };
   }, [surfaceEntered]);
 
+  const fullTrees = useMemo(
+    () => buildSurfaceTreePlacements(graphicsTierId),
+    [graphicsTierId],
+  );
   const heroes = useMemo(
-    () => filterTreesForDefaultSpawnView(buildHeroTreePlacements(surfaceTerrainHeight)),
-    [],
+    () =>
+      filterTreesForDefaultSpawnView(
+        fullTrees.filter((t) => t.sizeVariant === "framing" || t.sizeVariant === "hero"),
+      ),
+    [fullTrees],
   );
   const nearForest = useMemo(
-    () => buildForestTreePlacements(counts.nearForestTrees, 88, surfaceTerrainHeight, 22, 48),
-    [counts.nearForestTrees],
+    () => fullTrees.filter((t) => t.sizeVariant === "forest" && distXZFromSpawn(t.x, t.z) < 50),
+    [fullTrees],
   );
   const midForest = useMemo(
-    () =>
-      buildForestTreePlacements(counts.midForestTrees, 99, surfaceTerrainHeight, 48, 78).map((t) => ({
-        ...t,
-        scale: (t.scale ?? 1) * 0.82,
-      })),
-    [counts.midForestTrees],
+    () => fullTrees.filter((t) => t.sizeVariant === "forest" && distXZFromSpawn(t.x, t.z) >= 50),
+    [fullTrees],
   );
   const farImpostors = useMemo(() => buildFarForestImpostorLines(surfaceTerrainHeight), []);
-
-  const fullTrees = useMemo(() => [...heroes, ...nearForest, ...midForest], [heroes, nearForest, midForest]);
 
   return (
     <group>
@@ -99,7 +98,6 @@ export function SurfaceFloraAndRocks({
       <SurfaceMetallicRocks count={counts.rocks} />
       <SurfaceGroundDressing graphicsTierId={graphicsTierId} />
       <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
-      <SurfaceCanopyGroundShade trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82 && distXZFromSpawn(t.x, t.z) > 8)} />
       <SurfaceContactShadows
         trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)}
         graphicsTierId={graphicsTierId}

@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { Color, FogExp2, Object3D, Vector3, type DirectionalLight, type PointLight } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { SurfaceSkyAtmosphere } from "@/components/world/surface/SurfaceSkyAtmosphere";
+import { SurfaceSkyPlanetSprite } from "@/components/world/surface/SurfaceSkyPlanetSprite";
+import { SurfaceHorizonRidgelines } from "@/components/world/surface/SurfaceHorizonRidgelines";
 import { DayNightDriver } from "@/components/world/DayNightDriver";
 import { WorldRendererTone } from "@/components/world/WorldRendererTone";
 import { WorldScenePostProcessing } from "@/components/world/WorldScenePostProcessing";
@@ -127,6 +129,8 @@ export function SaraktSurfaceScene({
             onCyclePhaseChange={onCyclePhaseChange}
           />
           <SurfaceSkyAtmosphere cyclePhase={cyclePhase} />
+          <SurfaceSkyPlanetSprite cyclePhase={cyclePhase} />
+          <SurfaceHorizonRidgelines cyclePhase={cyclePhase} />
           <ambientLight intensity={ambientLightIntensity(cyclePhase)} />
           <hemisphereLight
             args={[hemi.skyColor, hemi.groundColor, hemi.intensity]}

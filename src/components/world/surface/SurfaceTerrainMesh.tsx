@@ -11,6 +11,8 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { applyPaintedTerrainSplatShader } from "@/lib/world/terrain-splat-shader";
+import { buildCanopyShadeMaskTexture } from "@/lib/world/sarakt-canopy-shade-mask";
+import { buildSurfaceTreePlacements } from "@/lib/world/sarakt-surface-tree-placements";
 import { surfaceTerrainSegmentsForTier } from "@/lib/world/surface-visual-quality";
 import {
   SURFACE_HALF_EXTENT,
@@ -28,6 +30,13 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
   const matRef = useRef<MeshLambertMaterial | null>(null);
   const night = nightBlend(cyclePhase);
   const segments = surfaceTerrainSegmentsForTier(graphicsTierId);
+
+  const trees = useMemo(
+    () => buildSurfaceTreePlacements(graphicsTierId),
+    [graphicsTierId],
+  );
+
+  const canopyShadeMap = useMemo(() => buildCanopyShadeMaskTexture(trees), [trees]);
 
   const geometry = useMemo(() => {
     const gridSegments = Math.max(segments, Math.floor((SURFACE_HALF_EXTENT * 2) / SURFACE_TILE_SIZE));
@@ -60,10 +69,11 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     mat.userData.pathMap = v3.path;
     mat.userData.rockMap = v3.rock;
     mat.userData.veinsMap = v3.soilVeinsEmissive;
+    mat.userData.canopyShadeMap = canopyShadeMap;
     applyPaintedTerrainSplatShader(mat);
     matRef.current = mat;
     return mat;
-  }, [textures]);
+  }, [textures, canopyShadeMap]);
 
   useFrame(() => {
     const mat = matRef.current;
@@ -72,9 +82,13 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
       uniforms: { uNight: { value: number } };
     };
     shader.uniforms.uNight.value = night;
+    mat.userData.canopyShadeMap = canopyShadeMap;
+    if (shader.uniforms.uCanopyShade) {
+      (shader.uniforms.uCanopyShade as { value: unknown }).value = canopyShadeMap;
+    }
   });
 
-  return <mesh geometry={geometry} receiveShadow castShadow material={material} />;
+  return <mesh geometry={geometry} receiveShadow castShadow material={material} renderOrder={0} />;
 }
 
 export { surfaceTerrainHeight as sampleSurfaceYAt } from "@/lib/world/surface-terrain";

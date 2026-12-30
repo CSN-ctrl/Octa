@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Quaternion, Vector3 } from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 
 function hash3(x: number, y: number, z: number, seed: number): number {
@@ -27,9 +28,11 @@ export function buildCanopyBlobGeometry(blobSeed: number, detail: CanopyBlobDeta
     p.copy(normal).multiplyScalar(disp);
     pos.setXYZ(i, p.x, p.y, p.z);
   }
-  geo.computeVertexNormals();
-  geo.normalizeNormals();
-  return geo;
+  const merged = mergeVertices(geo, 1e-4);
+  geo.dispose();
+  merged.computeVertexNormals();
+  merged.normalizeNormals();
+  return merged;
 }
 
 export type FringeCardPlacement = {

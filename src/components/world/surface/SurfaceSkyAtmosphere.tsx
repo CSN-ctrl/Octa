@@ -20,7 +20,6 @@ import {
   starfieldIntensity,
 } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { SKY_STRIP_U_OFFSET } from "@/lib/world/surface-sky-strip";
 import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
 
@@ -46,7 +45,6 @@ uniform float uHasTex;
 uniform float uStripOffset;
 uniform float uShowMoon;
 uniform float uCloudDrift;
-uniform vec3 uPlanetDir;
 varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
@@ -107,25 +105,6 @@ void main() {
   col = mix(col, mix(col, vec3(0.88, 0.84, 0.96), 0.55), cloudMask * (1.0 - uNight) * 0.42);
   col = mix(col, col * 0.92, cloudMask * uNight * 0.18);
 
-  {
-    vec3 planetDir = normalize(uPlanetDir);
-    float planetAng = acos(clamp(dot(dir, planetDir), -1.0, 1.0));
-    float skyHigh = smoothstep(0.36, 0.68, dir.y);
-    float planetDisc = smoothstep(0.042, 0.012, planetAng) * skyHigh;
-    float planetHalo = smoothstep(0.065, 0.02, planetAng) * (1.0 - planetDisc) * 0.26;
-    vec3 planetCol = vec3(0.56, 0.48, 0.66);
-    vec3 planetHaloCol = vec3(0.48, 0.4, 0.58);
-    col = mix(col, planetCol, planetDisc * mix(0.78, 0.62, uNight));
-    col += planetHaloCol * planetHalo * mix(0.16, 0.11, uNight);
-    if (uHasTex > 0.5) {
-      float vPlanet = clamp(0.66 + dir.y * 0.24, 0.56, 0.88);
-      vec3 planetSample = mix(sampleSkyStrip(uDayStrip, u, vPlanet), sampleSkyStrip(uNightStrip, u, vPlanet), uNight);
-      float planetLuma = max(planetSample.r, max(planetSample.g, planetSample.b));
-      float stripPlanet = smoothstep(0.12, 0.34, planetLuma) * skyHigh * 0.35;
-      col = mix(col, planetSample, stripPlanet * mix(0.22, 0.18, uNight));
-    }
-  }
-
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
     float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
@@ -144,26 +123,6 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }
 `;
-
-/** Dim planet in upper third, off-centre — aligned to default spawn camera. */
-function defaultSkyPlanetDirection(): [number, number, number] {
-  const { yaw, pitch } = DEFAULT_GROUNDED_POSE;
-  const forward = new Vector3(
-    Math.sin(yaw) * Math.cos(pitch),
-    Math.sin(pitch),
-    Math.cos(yaw) * Math.cos(pitch),
-  ).normalize();
-  const worldUp = new Vector3(0, 1, 0);
-  const right = new Vector3().crossVectors(forward, worldUp).normalize();
-  const up = new Vector3().crossVectors(right, forward).normalize();
-  const v = forward
-    .clone()
-    .multiplyScalar(0.38)
-    .add(up.clone().multiplyScalar(0.5))
-    .add(right.clone().multiplyScalar(-0.4))
-    .normalize();
-  return [v.x, v.y, v.z];
-}
 
 function buildTwinkleStars(count: number): BufferGeometry {
   const positions = new Float32Array(count * 3);
@@ -208,7 +167,6 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
         uStripOffset: new Uniform(SKY_STRIP_U_OFFSET),
         uShowMoon: new Uniform(1),
         uCloudDrift: new Uniform(0),
-        uPlanetDir: new Uniform(new Vector3(...defaultSkyPlanetDirection())),
       },
       vertexShader: skyVertex,
       fragmentShader: skyFragment,

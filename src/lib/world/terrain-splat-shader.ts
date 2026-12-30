@@ -6,8 +6,12 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
+import {
+  CANOPY_SHADE_TERRAIN_EXTENT,
+  canopyShadeFallbackTexture,
+} from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v39";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v40-canopy-shade";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -29,6 +33,8 @@ uniform float uTile;
 uniform float uPathTile;
 uniform vec2 uSpawnXZ;
 uniform float uNight;
+uniform sampler2D uCanopyShade;
+uniform float uShadeExtent;
 
 float saraktHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -146,6 +152,9 @@ col += veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42)) * (1.0 - nearSpawn 
 
 col = mix(col, col * vec3(0.82, 0.78, 0.92), uNight * 0.14);
 
+vec2 shadeUv = (xz + vec2(uShadeExtent)) / (2.0 * uShadeExtent);
+col *= texture2D(uCanopyShade, shadeUv).r;
+
 diffuseColor.rgb = col;
 `;
 
@@ -175,6 +184,12 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
     shader.uniforms.pathMap = samplerUniform(material.userData.pathMap as Texture);
     shader.uniforms.rockMap = samplerUniform(material.userData.rockMap as Texture);
     shader.uniforms.veinsMap = samplerUniform(material.userData.veinsMap as Texture);
+    shader.uniforms.uCanopyShade = {
+      value:
+        (material.userData.canopyShadeMap as Texture | undefined) ??
+        canopyShadeFallbackTexture(),
+    };
+    shader.uniforms.uShadeExtent = { value: CANOPY_SHADE_TERRAIN_EXTENT };
     if (!shader.vertexShader.includes("vSaraktWorldPos")) {
       shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERT_DECL}`);
       shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", VERT_ASSIGN);
