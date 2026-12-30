@@ -41,8 +41,10 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   useFrame(() => {
     const mat = rockMatRef.current;
     if (!mat) return;
-    mat.color.set("#e0dce8");
-    mat.envMapIntensity = 1.0;
+    mat.color.set("#f4f6fa");
+    mat.metalness = 0.9;
+    mat.roughness = 0.28;
+    mat.envMapIntensity = 1.15;
     mat.emissive.set("#000000");
     mat.emissiveIntensity = 0;
   });
