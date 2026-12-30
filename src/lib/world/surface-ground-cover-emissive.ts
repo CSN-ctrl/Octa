@@ -12,7 +12,7 @@ export type GroundCoverEmissiveState = {
 const TIER_INTENSITY_CAP: Record<GraphicsTierId, number> = {
   low: 0.52,
   medium: 0.42,
-  high: 0.22,
+  high: 0.16,
 };
 
 /** Caps night sheet bloom from instanced grass / ferns. */

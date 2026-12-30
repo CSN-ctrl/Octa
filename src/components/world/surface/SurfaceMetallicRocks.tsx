@@ -10,8 +10,6 @@ import {
   Vector3,
   Color,
 } from "three";
-import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
   SURFACE_SPAWN_X,
@@ -47,7 +45,6 @@ export function SurfaceMetallicRocks({
   heroPositions = DEFAULT_HERO_ROCK_POSITIONS,
 }: SurfaceMetallicRocksProps) {
   const ref = useRef<InstancedMesh>(null);
-  const textures = useSaraktWorldTextures();
   const matRef = useRef<MeshStandardMaterial | null>(null);
   const geo = useMemo(() => new DodecahedronGeometry(1, 0), []);
 
@@ -56,11 +53,6 @@ export function SurfaceMetallicRocks({
     matRef.current = mat;
     return mat;
   }, []);
-
-  useEffect(() => {
-    const rockTex = textures?.rock.albedo ?? textures?.v3?.rock ?? null;
-    applyAlbedoMap(material, rockTex);
-  }, [material, textures]);
 
   useFrame(() => {
     const mat = matRef.current;

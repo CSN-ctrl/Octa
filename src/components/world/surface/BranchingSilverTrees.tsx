@@ -39,6 +39,7 @@ type BranchingSilverTreeProps = {
   yaw?: number;
   cyclePhase: number;
   sizeVariant: TreeSizeVariant;
+  nightColorMix?: number;
 };
 
 function buildTrunkGeometry(height: number, radius: number, segments: number): BufferGeometry {
@@ -90,6 +91,7 @@ export function BranchingSilverTree({
   yaw = 0,
   cyclePhase,
   sizeVariant,
+  nightColorMix = 1,
 }: BranchingSilverTreeProps) {
   const barkMat = useBarkMaterial(cyclePhase);
   const branchDefs = useMemo(
@@ -138,7 +140,11 @@ export function BranchingSilverTree({
       {limbGeos.map((geo, i) => (
         <mesh key={`limb-${i}`} geometry={geo} material={barkMat} castShadow />
       ))}
-      <PaintedCanopyCluster cyclePhase={cyclePhase} anchors={canopyAnchors} />
+      <PaintedCanopyCluster
+        cyclePhase={cyclePhase}
+        anchors={canopyAnchors}
+        nightColorMix={nightColorMix}
+      />
     </group>
   );
 }
@@ -147,9 +153,15 @@ type BranchingSilverForestProps = {
   cyclePhase: number;
   heroes: TreePlacement[];
   forest: TreePlacement[];
+  nightColorMix?: number;
 };
 
-export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingSilverForestProps) {
+export function BranchingSilverForest({
+  cyclePhase,
+  heroes,
+  forest,
+  nightColorMix = 1,
+}: BranchingSilverForestProps) {
   return (
     <group>
       {heroes.map((t, i) => (
@@ -159,6 +171,7 @@ export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingS
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
             sizeVariant={t.sizeVariant ?? "hero"}
+            nightColorMix={nightColorMix}
           />
         </group>
       ))}
@@ -169,6 +182,7 @@ export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingS
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
             sizeVariant={t.sizeVariant ?? "forest"}
+            nightColorMix={nightColorMix}
           />
         </group>
       ))}
@@ -183,7 +197,7 @@ export function buildHeroTreePlacements(
   const rnd = seededRandom(17);
   const framingSeeds: Omit<TreePlacement, "y">[] = [
     { x: SURFACE_SPAWN_X - 11, z: SURFACE_SPAWN_Z - 6, scale: 1.08, yaw: 0.35, sizeVariant: "framing" },
-    { x: SURFACE_SPAWN_X + 13, z: SURFACE_SPAWN_Z - 5, scale: 1.12, yaw: 2.65, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 11.5, z: SURFACE_SPAWN_Z - 6.5, scale: 1.06, yaw: 2.65, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14, scale: 1.05, yaw: 0.85, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16, scale: 1.1, yaw: 2.35, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 0.5, z: SURFACE_SPAWN_Z - 18, scale: 1.02, yaw: Math.PI, sizeVariant: "framing" },

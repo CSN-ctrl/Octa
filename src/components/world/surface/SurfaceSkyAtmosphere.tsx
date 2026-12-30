@@ -43,6 +43,7 @@ varying vec3 vWorld;
 
 void main() {
   vec3 dir = normalize(vWorld);
+  if (dir.y < 0.03) discard;
   float u = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
   float v = clamp(dir.y * 0.52 + 0.46, 0.04, 0.96);
   vec3 zenith = mix(vec3(0.09, 0.08, 0.17), vec3(0.03, 0.02, 0.06), uNight);

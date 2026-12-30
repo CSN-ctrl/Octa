@@ -33,6 +33,8 @@ export function createPaintedFoliageMaterial(map: Texture | null, cyclePhase: nu
 export function usePaintedFoliageMaterial(
   map: Texture | null | undefined,
   cyclePhase: number,
+  /** Scales night crimson/violet tint (High tier uses lower values for readable silhouettes). */
+  nightColorMix = 1,
 ): MeshBasicMaterial {
   const matRef = useRef<MeshBasicMaterial | null>(null);
   const mat = useMemo(() => {
@@ -48,7 +50,7 @@ export function usePaintedFoliageMaterial(
   useFrame(() => {
     const m = matRef.current;
     if (!m) return;
-    const n = nightBlend(cyclePhase);
+    const n = nightBlend(cyclePhase) * Math.min(1, Math.max(0, nightColorMix));
     m.color
       .copy(DAY_VIOLET)
       .lerp(NIGHT_CANOPY, n * 0.55)

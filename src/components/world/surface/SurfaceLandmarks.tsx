@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import {
   Color,
   ConeGeometry,
@@ -9,8 +9,6 @@ import {
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
-import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 
@@ -32,7 +30,6 @@ function createSilverOutcropMaterial(): MeshStandardMaterial {
 }
 
 export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
-  const textures = useSaraktWorldTextures();
   const rockMatRef = useRef<MeshStandardMaterial | null>(null);
 
   const rockMat = useMemo(() => {
@@ -40,11 +37,6 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
     rockMatRef.current = mat;
     return mat;
   }, []);
-
-  useEffect(() => {
-    const rockTex = textures?.rock.albedo ?? textures?.v3?.rock ?? null;
-    applyAlbedoMap(rockMat, rockTex);
-  }, [rockMat, textures]);
 
   useFrame(() => {
     const mat = rockMatRef.current;

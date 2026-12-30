@@ -106,7 +106,7 @@ export function skyNightBlend(cyclePhase: number): number {
   if (hour >= 17 && hour <= 21) {
     const duskCore = hour < 19 ? (hour - 17) / 2 : (21 - hour) / 2;
     const damp = Math.min(1, Math.max(0, duskCore));
-    return n * (1 - damp * 0.58);
+    return n * (1 - damp * 0.72);
   }
   return n;
 }
@@ -151,6 +151,7 @@ export function hemisphereIntensities(cyclePhase: number): {
   groundColor: string;
   intensity: number;
 } {
+  const hour = cyclePhaseToHour(cyclePhase);
   const n = nightBlend(cyclePhase);
   const skyDay = [0.18, 0.16, 0.38];
   const skyNight = [0.04, 0.05, 0.14];
@@ -158,7 +159,11 @@ export function hemisphereIntensities(cyclePhase: number): {
   const groundDay = [0.035, 0.03, 0.05];
   const sky = lerpRgb(skyDay, skyNight, n);
   const ground = lerpRgb(groundDay, groundNight, n);
-  const intensity = 0.12 + (1 - n) * 0.22 + n * 0.38;
+  let intensity = 0.12 + (1 - n) * 0.22 + n * 0.38;
+  if (hour >= 17.5 && hour <= 20.5) {
+    const duskCore = hour < 19 ? (hour - 17.5) / 1.5 : (20.5 - hour) / 1.5;
+    intensity += Math.min(1, Math.max(0, duskCore)) * 0.14;
+  }
   return {
     skyColor: rgbToHex(sky),
     groundColor: rgbToHex(ground),

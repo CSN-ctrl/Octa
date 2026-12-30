@@ -10,11 +10,16 @@ import { usePaintedFoliageMaterial } from "@/lib/world/sarakt-painted-foliage-ma
 type PaintedCanopyClusterProps = {
   cyclePhase: number;
   anchors: CanopyClumpAnchor[];
+  nightColorMix?: number;
 };
 
-export function PaintedCanopyCluster({ cyclePhase, anchors }: PaintedCanopyClusterProps) {
+export function PaintedCanopyCluster({
+  cyclePhase,
+  anchors,
+  nightColorMix = 1,
+}: PaintedCanopyClusterProps) {
   const textures = useSaraktWorldTextures();
-  const foliageMat = usePaintedFoliageMaterial(textures?.leaf.albedo, cyclePhase);
+  const foliageMat = usePaintedFoliageMaterial(textures?.leaf.albedo, cyclePhase, nightColorMix);
 
   const clumpGeos = useMemo(() => {
     return FOLIAGE_CANOPY_CLUMP_UVS.map((region) => buildCanopyClumpCrossGeometry(region));
