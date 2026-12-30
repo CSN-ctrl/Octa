@@ -6,33 +6,51 @@ export type CanopyVolumeCard = {
   rotation: [number, number, number];
   scale: number;
   tint: number;
+  shapeIndex: number;
 };
 
-/** 4–6 overlapping v3b cards per clump (≈12–24 per crown across 3–6 clumps). */
-export function canopyVolumeCardsForClump(
-  clumpSeed: number,
+const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
+  framing: [34, 42],
+  hero: [28, 36],
+  forest: [24, 32],
+};
+
+/** Distribute ~22–40 small crossed-clump cards across branch-tip volumes. */
+export function canopyVolumeCardsForTree(
+  treeSeed: number,
+  clumpCount: number,
   variant: "framing" | "hero" | "forest",
 ): CanopyVolumeCard[] {
-  const rnd = seededRandom(4400 + Math.floor(clumpSeed * 977) % 100000);
-  const baseCount =
-    variant === "framing" ? 5 + Math.floor(rnd() * 2) : variant === "hero" ? 4 + Math.floor(rnd() * 3) : 4 + Math.floor(rnd() * 2);
+  const rnd = seededRandom(4400 + Math.floor(treeSeed * 977) % 100000);
+  const range = CARDS_PER_TREE[variant];
+  const total = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
   const cards: CanopyVolumeCard[] = [];
+  const clumps = Math.max(1, clumpCount);
 
-  for (let i = 0; i < baseCount; i++) {
-    const az = rnd() * Math.PI * 2;
-    const tilt = 0.42 + rnd() * 0.38;
-    const outward = new Vector3(Math.sin(az) * Math.sin(tilt), Math.cos(tilt), Math.cos(az) * Math.sin(tilt));
-    const pos = outward.clone().multiplyScalar(0.08 + rnd() * 0.22);
-    const yaw = Math.atan2(outward.x, outward.z) + (rnd() - 0.5) * 0.35;
-    const pitch = Math.asin(Math.max(-1, Math.min(1, outward.y))) - Math.PI * 0.5 + (rnd() - 0.5) * 0.22;
-    const roll = (rnd() - 0.5) * 0.28;
-    const scale = (variant === "framing" ? 0.92 : 0.82) * (0.8 + rnd() * 0.4);
+  for (let i = 0; i < total; i++) {
+    const clumpIdx = i % clumps;
+    const clumpPhase = (clumpIdx / clumps) * Math.PI * 2;
+    const az = clumpPhase + rnd() * 1.4;
+    const tilt = 0.35 + rnd() * 0.45;
+    const shell = 0.35 + rnd() * 0.55;
+    const outward = new Vector3(
+      Math.sin(az) * Math.sin(tilt) * shell,
+      (0.25 + Math.cos(tilt) * 0.75) * shell,
+      Math.cos(az) * Math.sin(tilt) * shell,
+    );
+    const pos = outward.clone().multiplyScalar(0.55 + rnd() * 0.42);
+    const yaw = Math.atan2(outward.x, outward.z) + (rnd() - 0.5) * 0.55;
+    const pitch = Math.asin(Math.max(-1, Math.min(1, outward.y))) - Math.PI * 0.5 + (rnd() - 0.5) * 0.35;
+    const roll = (rnd() - 0.5) * 0.32;
+    const scale = (variant === "framing" ? 0.46 : 0.4) * (0.82 + rnd() * 0.36);
     const tint = 0.92 + rnd() * 0.16;
+    const shapeIndex = Math.floor(rnd() * 4) % 4;
     cards.push({
       position: pos,
       rotation: [pitch, yaw, roll],
       scale,
       tint,
+      shapeIndex,
     });
   }
   return cards;

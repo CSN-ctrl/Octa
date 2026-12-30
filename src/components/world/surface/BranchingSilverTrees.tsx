@@ -19,6 +19,7 @@ import {
   SURFACE_SPAWN_Z,
   distXZFromSpawn,
 } from "@/lib/world/surface-spawn-anchor";
+import { filterTreesForDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
 import { PaintedCanopyCluster } from "@/components/world/surface/PaintedCanopyCluster";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
@@ -228,7 +229,7 @@ export function buildHeroTreePlacements(
   const rnd = seededRandom(17);
   const framingSeeds: Omit<TreePlacement, "y">[] = [
     { x: SURFACE_SPAWN_X + 11.5, z: SURFACE_SPAWN_Z - 6.5, scale: 1.06, yaw: 2.65, sizeVariant: "framing" },
-    { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14, scale: 1.05, yaw: 0.85, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X - 5.5, z: SURFACE_SPAWN_Z - 15.5, scale: 0.98, yaw: 1.15, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16, scale: 1.1, yaw: 2.35, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 0.5, z: SURFACE_SPAWN_Z - 18, scale: 1.02, yaw: Math.PI, sizeVariant: "framing" },
   ];
@@ -257,7 +258,7 @@ export function buildHeroTreePlacements(
       sizeVariant: "hero",
     });
   }
-  return [...framing, ...mid];
+  return filterTreesForDefaultSpawnView([...framing, ...mid]);
 }
 
 export function buildForestTreePlacements(

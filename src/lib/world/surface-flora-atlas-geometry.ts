@@ -62,32 +62,25 @@ export function buildCanopyStyleGrassCardGeometry(): BufferGeometry {
   return geo;
 }
 
-/** 5–7 crossed grass cards + optional fern accent — rounded, drooping silhouettes. */
-export function buildAtlasGrassTuftGeometry(cardCount = 6): BufferGeometry {
+/** Soft rounded grass clump — 4 crossed pairs, drooping atlas cards. */
+export function buildAtlasGrassTuftGeometry(_cardCount = 6): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const h = 0.68;
-  const w = 0.72;
-  const count = Math.max(5, Math.min(7, cardCount));
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2 + 0.31 + (i % 2) * 0.12;
-    const geo = new PlaneGeometry(w, h, 3, 6);
-    applyAtlasRegion(geo, GRASS_ATLAS_UV);
-    bendAtlasBlade(geo, h, 0.2, 0.55 + (i % 3) * 0.08);
-    geo.rotateX(-0.08);
-    geo.rotateY(a);
-    geo.rotateZ((i % 2 === 0 ? 1 : -1) * 0.06);
-    geo.translate(0, h * 0.32, 0);
-    parts.push(geo);
-  }
-  if (count >= 6) {
-    const fernA = 0.85 + (count % 3) * 0.4;
-    const fernGeo = new PlaneGeometry(w * 0.82, h * 0.92, 2, 5);
-    applyAtlasRegion(fernGeo, FERN_ATLAS_UV);
-    bendAtlasBlade(fernGeo, h * 0.92, 0.16, 0.48);
-    fernGeo.rotateX(-0.22);
-    fernGeo.rotateY(fernA);
-    fernGeo.translate(Math.cos(fernA) * 0.05, h * 0.34, Math.sin(fernA) * 0.05);
-    parts.push(fernGeo);
+  const h = 0.52;
+  const w = 0.88;
+  const pairs = 4;
+  for (let i = 0; i < pairs; i++) {
+    const a = (i / pairs) * Math.PI * 2 + 0.18;
+    const clusterY = 0.12 + (i % 2) * 0.04;
+    for (const rotY of [a, a + Math.PI * 0.5]) {
+      const geo = new PlaneGeometry(w, h, 4, 7);
+      applyAtlasRegion(geo, GRASS_ATLAS_UV);
+      bendAtlasBlade(geo, h, 0.26, 0.68);
+      geo.rotateX(-0.28);
+      geo.rotateY(rotY);
+      geo.rotateZ((i % 2 === 0 ? 1 : -1) * 0.04);
+      geo.translate(Math.cos(a) * 0.06, h * 0.28 + clusterY, Math.sin(a) * 0.06);
+      parts.push(geo);
+    }
   }
 
   const merged = mergeGeometries(parts, false);
@@ -131,8 +124,8 @@ export function buildCanopyClumpCrossGeometry(
   region: { u0: number; u1: number; v0: number; v1: number },
 ): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 1.15;
-  const h = 1.05;
+  const w = 0.95;
+  const h = 0.88;
   for (const rotY of [0, Math.PI * 0.5]) {
     const geo = new PlaneGeometry(w, h, 1, 2);
     applyAtlasRegion(geo, region);

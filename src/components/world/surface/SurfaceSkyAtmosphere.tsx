@@ -52,6 +52,11 @@ void main() {
   if (uHasTex > 0.5) {
     dayCol = texture2D(uDayStrip, vec2(u, v)).rgb;
     nightCol = texture2D(uNightStrip, vec2(u, v)).rgb;
+    float skyPlanet = smoothstep(0.42, 0.92, u) * smoothstep(0.32, 0.88, v);
+    float skyLuma = max(dayCol.r, max(dayCol.g, dayCol.b));
+    skyPlanet *= smoothstep(0.45, 0.98, skyLuma);
+    dayCol = mix(dayCol, dayCol * vec3(0.32, 0.3, 0.38), skyPlanet);
+    nightCol = mix(nightCol, nightCol * 0.48, skyPlanet * 0.82);
   }
   vec3 col = mix(dayCol, nightCol, uNight);
   vec3 horizonMagenta = vec3(0.753, 0.282, 0.565);
@@ -63,18 +68,21 @@ void main() {
   float h = dir.y * 0.5 + 0.5;
   col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2);
 
-  vec3 moonDir = normalize(vec3(0.48, 0.58, 0.67));
+  float stripPlanet = smoothstep(0.44, 0.9, u) * smoothstep(0.28, 0.86, v);
+  col = mix(col, zenith * 0.55, stripPlanet * 0.92);
+
+  vec3 moonDir = normalize(vec3(0.42, 0.72, 0.58));
   float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
-  float moonDisc = smoothstep(0.038, 0.026, moonAng);
-  float moonHalo = smoothstep(0.1, 0.045, moonAng) * (1.0 - moonDisc) * 0.32;
+  float moonDisc = smoothstep(0.016, 0.011, moonAng);
+  float moonHalo = smoothstep(0.048, 0.022, moonAng) * (1.0 - moonDisc) * 0.18;
   vec3 sunLite = normalize(vec3(0.35, 0.55, 0.76));
   float term = dot(dir, sunLite) * 0.5 + 0.5;
-  vec3 moonBase = vec3(0.92, 0.9, 0.98);
-  vec3 moonShade = vec3(0.55, 0.52, 0.68);
+  vec3 moonBase = vec3(0.72, 0.68, 0.82);
+  vec3 moonShade = vec3(0.42, 0.4, 0.55);
   vec3 moonCol = mix(moonShade, moonBase, term);
-  vec3 moonGlow = vec3(0.78, 0.7, 0.98) * moonHalo;
-  col = mix(col, moonCol, moonDisc * mix(0.55, 0.42, uNight));
-  col += moonGlow * mix(0.28, 0.18, uNight);
+  vec3 moonGlow = vec3(0.58, 0.5, 0.75) * moonHalo;
+  col = mix(col, moonCol, moonDisc * mix(0.38, 0.3, uNight));
+  col += moonGlow * mix(0.14, 0.09, uNight);
 
   gl_FragColor = vec4(col, 1.0);
 }

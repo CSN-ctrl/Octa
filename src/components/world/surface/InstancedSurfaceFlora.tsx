@@ -6,10 +6,7 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyInstancedGroundCoverShaders } from "@/lib/planet-hud/vegetation-grass-shader";
 import { groundCoverEmissiveForTier } from "@/lib/world/surface-ground-cover-emissive";
-import {
-  applyPaintedCanopyNightShaders,
-  updatePaintedCanopyMaterialFrame,
-} from "@/lib/world/sarakt-painted-canopy-shaders";
+import { applyPaintedCanopyNightShaders } from "@/lib/world/sarakt-painted-canopy-shaders";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import {
   buildAtlasFernRosetteGeometry,
@@ -76,8 +73,6 @@ export function InstancedSurfaceFlora({
     return fernFrondTexture();
   }, []);
 
-  const paintedFernNight = graphicsTierId === "high";
-
   const grassMat = useMemo(() => {
     if (textures) {
       return createAtlasFloraMaterial("#b8a0e8", textures.fernGrass.albedo, false);
@@ -87,7 +82,7 @@ export function InstancedSurfaceFlora({
 
   const fernMat = useMemo(() => {
     if (textures) {
-      return createAtlasFloraMaterial("#a888e8", textures.fernGrass.albedo, paintedFernNight);
+      return createAtlasFloraMaterial("#a888e8", textures.fernGrass.albedo, false);
     }
     if (!proceduralFernMap) return null;
     const mat = createSolidGrassMaterial();
@@ -97,7 +92,7 @@ export function InstancedSurfaceFlora({
     mat.alphaTest = 0.18;
     mat.depthWrite = false;
     return mat;
-  }, [textures, proceduralFernMap, paintedFernNight]);
+  }, [textures, proceduralFernMap]);
 
   const grassGeo = useMemo(
     () => (atlasReady ? buildAtlasGrassTuftGeometry() : buildGrassTuftGeometry(6)),
@@ -153,15 +148,20 @@ export function InstancedSurfaceFlora({
     const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, graphicsTierId);
     const t = state.clock.elapsedTime;
 
-    const tickGrassLike = (mat: MeshStandardMaterial) => {
+    const tickGrassLike = (mat: MeshStandardMaterial, isFern = false) => {
       mat.color
         .set("#b8a0e8")
         .lerp(new Color("#8a5888"), n * 0.35)
-        .lerp(new Color("#9a5060"), n * 0.22);
-      mat.emissive.set(emissiveHex);
-      const hiScale = graphicsTierId === "high" ? 0.34 : 1;
-      mat.emissiveIntensity =
-        emissiveIntensity * hiScale * (0.28 + n * (graphicsTierId === "high" ? 0.1 : 0.32));
+        .lerp(new Color("#9a5060"), n * (isFern && graphicsTierId === "high" ? 0.08 : 0.22));
+      if (isFern && graphicsTierId === "high") {
+        mat.emissive.set("#000000");
+        mat.emissiveIntensity = 0;
+      } else {
+        mat.emissive.set(emissiveHex);
+        const hiScale = graphicsTierId === "high" ? 0.34 : 1;
+        mat.emissiveIntensity =
+          emissiveIntensity * hiScale * (0.28 + n * (graphicsTierId === "high" ? 0.1 : 0.32));
+      }
       const shader = mat.userData.shader as
         | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
         | undefined;
@@ -171,13 +171,14 @@ export function InstancedSurfaceFlora({
       else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = tipGlow;
     };
 
-    tickGrassLike(grassMat);
+    tickGrassLike(grassMat, false);
     if (fernMat) {
-      if (paintedFernNight) {
-        updatePaintedCanopyMaterialFrame(fernMat, cyclePhase, 0.6, t);
-      } else {
-        tickGrassLike(fernMat);
-      }
+      tickGrassLike(fernMat, true);
+      const tip = fernMat.userData.tipGlowUniform as { value: number } | undefined;
+      const shader = fernMat.userData.shader as { uniforms: { uTipGlow?: { value: number } } } | undefined;
+      const fernTip = tipGlow * (graphicsTierId === "high" ? 0.22 : 0.55);
+      if (tip) tip.value = fernTip;
+      else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = fernTip;
     }
   });
 

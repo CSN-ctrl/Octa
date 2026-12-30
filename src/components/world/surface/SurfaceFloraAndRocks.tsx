@@ -96,7 +96,7 @@ export function SurfaceFloraAndRocks({
         cyclePhase={cyclePhase}
         heroes={heroes}
         forest={filterTreesForDefaultSpawnView([...nearForest, ...midForest])}
-        nightEmissiveScale={graphicsTierId === "high" ? 0.35 : 1}
+        nightEmissiveScale={graphicsTierId === "high" ? 0.58 : 1}
       />
       <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
       <SurfaceMetallicRocks count={counts.rocks} />

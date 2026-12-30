@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.6;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v8";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v9";
 
 const VERT_DECL = /* glsl */ `varying vec2 vPaintedCanopyUv;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -31,14 +31,14 @@ vec3 saraktPlum = vec3(0.165, 0.078, 0.251);
 vec3 duskViolet = vec3(0.32, 0.16, 0.48);
 float litShape = saraktAlphaEdge * saraktCanopyTip;
 diffuseColor.rgb = mix(saraktPlum, diffuseColor.rgb, litShape);
-diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, uNightCanopy * (1.0 - litShape) * 0.92);
+diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, uNightCanopy * (1.0 - litShape) * 0.82);
 diffuseColor.rgb = mix(diffuseColor.rgb, duskViolet, uDuskCanopy * (1.0 - litShape * 0.65) * 0.88);
 `;
 
 const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
-float saraktTipMask = smoothstep(0.76, 0.95, vPaintedCanopyUv.y);
-float saraktFringeMask = 1.0 - smoothstep(0.22, 0.48, diffuseColor.a);
+float saraktTipMask = smoothstep(0.68, 0.94, vPaintedCanopyUv.y);
+float saraktFringeMask = 1.0 - smoothstep(0.28, 0.58, diffuseColor.a);
 vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
 totalEmissiveRadiance = saraktCrimsonGlow * saraktTipMask * saraktFringeMask * uTipGlow;
 `;

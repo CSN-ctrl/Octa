@@ -1,8 +1,8 @@
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 
-const LEFT_SCREEN_FRAC = 0.08;
-const CROWN_RADIUS_M = 2.8;
+const LEFT_SCREEN_FRAC = 0.14;
+const CROWN_RADIUS_M = 3.4;
 
 /** Drop trees whose crown centre would sit in the left ~8% of the default spawn frustum. */
 export function treeVisibleFromDefaultSpawnView(t: TreePlacement): boolean {
@@ -17,7 +17,11 @@ export function treeVisibleFromDefaultSpawnView(t: TreePlacement): boolean {
   const halfFovTan = Math.tan((68 * Math.PI) / 180 / 2);
   const ndcX = left / (forward * halfFovTan);
   const crownEdge = (CROWN_RADIUS_M * (t.scale ?? 1)) / (forward * halfFovTan);
-  return ndcX + crownEdge > -1 + LEFT_SCREEN_FRAC * 2;
+  const margin = -1 + LEFT_SCREEN_FRAC * 2;
+  if (t.sizeVariant === "framing") {
+    return ndcX + crownEdge * 1.15 > margin + 0.06;
+  }
+  return ndcX + crownEdge > margin;
 }
 
 export function filterTreesForDefaultSpawnView(trees: TreePlacement[]): TreePlacement[] {

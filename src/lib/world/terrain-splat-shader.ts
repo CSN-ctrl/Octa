@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v14";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v17";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -99,15 +99,18 @@ vec4 pathTile = texture2D(pathMap, fract(xz * uPathTile));
 float mossEdgeNoise = saraktNoise(xz * 0.48 + vec2(12.0, 3.0));
 float mossFeather = smoothstep(0.1, 0.55, pathMask * (0.65 + mossEdgeNoise * 0.5));
 
-float mossMacro = saraktNoise(xz * 0.038 + vec2(11.0, 3.0));
-float mossMask = smoothstep(0.26, 0.58, mossMacro) * (1.0 - mossFeather * 0.82);
-mossMask = clamp(mossMask * 1.18, 0.0, 0.38);
+float mossMacro = saraktNoise(xz * 0.028 + vec2(11.0, 3.0));
+float mossMacro2 = saraktNoise(xz * 0.055 + vec2(5.0, 17.0));
+float mossMask = smoothstep(0.18, 0.52, mossMacro * 0.72 + mossMacro2 * 0.42);
+mossMask *= 1.0 - mossFeather * 0.78;
+mossMask = clamp(mossMask * 1.35, 0.0, 0.48);
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
 float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 
-float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84, 0.0, 1.0);
-vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + rockC.rgb * rockMask;
+vec3 mossTinted = mix(vec3(0.32, 0.58, 0.38), mossC.rgb * vec3(0.55, 1.15, 0.72), 0.55);
+float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.92 + rockMask * 0.84, 0.0, 1.0);
+vec3 col = soilC.rgb * wSoil + mossTinted * mossMask + rockC.rgb * rockMask;
 
 vec3 dryPath = mix(pathTile.rgb, vec3(0.74, 0.7, 0.8), 0.52);
 vec3 pathCol = dryPath * 1.22 + vec3(0.04, 0.03, 0.05);
@@ -123,6 +126,7 @@ vec3 veinCrimson = vec3(0.902, 0.173, 0.102);
 vec3 veinLine = mix(veinViolet * veinLuma * 0.35, veinCrimson * veinLuma, uNight);
 col += veinLine * (0.36 + veinLuma * (0.32 + uNight * 0.48));
 
+col = mix(col, mossTinted, mossMask * 0.88);
 col = mix(col, col * vec3(0.82, 0.78, 0.92), uNight * 0.14);
 
 diffuseColor.rgb = col;

@@ -23,7 +23,7 @@ async function waitMs(ms) {
 async function enterSurface(page) {
   await page.waitForSelector('[data-testid="planet-enter-sarakt-prime"]', { timeout: 30_000 });
   await page.click('[data-testid="planet-enter-sarakt-prime"]');
-  await waitMs(5000);
+  await waitMs(8500);
 }
 
 async function expandHudIfNeeded(page) {
