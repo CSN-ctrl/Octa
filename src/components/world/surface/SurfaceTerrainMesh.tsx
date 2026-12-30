@@ -3,8 +3,7 @@ import { useMemo, useRef } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   PlaneGeometry,
   type ShaderMaterial,
 } from "three";
@@ -26,7 +25,7 @@ type SurfaceTerrainMeshProps = {
 
 export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrainMeshProps) {
   const textures = useSaraktWorldTextures();
-  const matRef = useRef<MeshStandardMaterial | null>(null);
+  const matRef = useRef<MeshLambertMaterial | null>(null);
   const night = nightBlend(cyclePhase);
   const segments = surfaceTerrainSegmentsForTier(graphicsTierId);
 
@@ -51,27 +50,19 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
 
   const material = useMemo(() => {
     if (!textures?.v3) {
-      return new MeshStandardMaterial({
-        color: "#140d1e",
-        roughness: 0.96,
-        metalness: 0.02,
-      });
+      return new MeshLambertMaterial({ color: "#140d1e" });
     }
-    const mat = new MeshStandardMaterial({
+    const mat = new MeshLambertMaterial({
       map: textures.v3.soilAlbedo,
-      emissiveMap: textures.v3.soilVeinsEmissive,
-      emissive: new Color("#2a1050").lerp(new Color("#6a1838"), night),
-      emissiveIntensity: 0.06 + night * 0.42,
-      roughness: 0.94,
-      metalness: 0.02,
     });
     mat.userData.mossMap = textures.v3.moss;
     mat.userData.pathMap = textures.v3.path;
     mat.userData.rockMap = textures.v3.rock;
+    mat.userData.veinsMap = textures.v3.soilVeinsEmissive;
     applyPaintedTerrainSplatShader(mat);
     matRef.current = mat;
     return mat;
-  }, [textures, night]);
+  }, [textures]);
 
   useFrame(() => {
     const mat = matRef.current;
@@ -80,8 +71,6 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
       uniforms: { uNight: { value: number } };
     };
     shader.uniforms.uNight.value = night;
-    mat.emissive.set(new Color("#2a1050").lerp(new Color("#8a2040"), night));
-    mat.emissiveIntensity = 0.05 + night * 0.48;
   });
 
   return <mesh geometry={geometry} receiveShadow castShadow material={material} />;

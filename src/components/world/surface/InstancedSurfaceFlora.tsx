@@ -1,7 +1,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { DoubleSide, InstancedMesh, MeshStandardMaterial, Texture } from "three";
+import { Color, DoubleSide, InstancedMesh, MeshStandardMaterial, Texture } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyInstancedGroundCoverShaders } from "@/lib/planet-hud/vegetation-grass-shader";
 import { groundCoverEmissiveForTier } from "@/lib/world/surface-ground-cover-emissive";
@@ -27,10 +28,15 @@ type InstancedSurfaceFloraProps = {
 };
 
 function createAtlasFloraMaterial(color: string, albedo: Texture): MeshStandardMaterial {
-  const mat = new MeshStandardMaterial({ color, roughness: 0.9, flatShading: true });
+  const mat = new MeshStandardMaterial({
+    color,
+    roughness: 1,
+    metalness: 0,
+    flatShading: false,
+  });
   mat.map = albedo;
   mat.transparent = true;
-  mat.alphaTest = 0.18;
+  mat.alphaTest = 0.2;
   mat.side = DoubleSide;
   mat.depthWrite = false;
   applyInstancedGroundCoverShaders(mat);
@@ -63,14 +69,14 @@ export function InstancedSurfaceFlora({
 
   const grassMat = useMemo(() => {
     if (textures) {
-      return createAtlasFloraMaterial("#6d2cdd", textures.fernGrass.albedo);
+      return createAtlasFloraMaterial("#b8a0e8", textures.fernGrass.albedo);
     }
     return createSolidGrassMaterial();
   }, [textures]);
 
   const fernMat = useMemo(() => {
     if (textures) {
-      return createAtlasFloraMaterial("#7f47e1", textures.fernGrass.albedo);
+      return createAtlasFloraMaterial("#a888e8", textures.fernGrass.albedo);
     }
     if (!proceduralFernMap) return null;
     const mat = createSolidGrassMaterial();
@@ -131,12 +137,14 @@ export function InstancedSurfaceFlora({
   }, [fernMatrices]);
 
   useFrame((state) => {
+    const n = nightBlend(cyclePhase);
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
     const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, graphicsTierId);
     const t = state.clock.elapsedTime;
     for (const mat of [grassMat, fernMat].filter((m): m is MeshStandardMaterial => m != null)) {
+      mat.color.set("#b8a0e8").lerp(new Color("#8a4868"), n * 0.55).lerp(new Color("#c84858"), n * 0.35);
       mat.emissive.set(emissiveHex);
-      mat.emissiveIntensity = emissiveIntensity;
+      mat.emissiveIntensity = emissiveIntensity * (0.35 + n * 0.4);
       const shader = mat.userData.shader as
         | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
         | undefined;

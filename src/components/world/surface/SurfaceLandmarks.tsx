@@ -22,15 +22,15 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const n = nightBlend(cyclePhase);
 
   const rockMat = useMemo(() => {
-    const baseColor = new Color("#b8becb").lerp(new Color("#d4dae6"), n * 0.08);
+    const baseColor = new Color("#c4cad6").lerp(new Color("#e2e6ee"), n * 0.06);
     const mat = new MeshStandardMaterial({
       color: baseColor,
-      roughness: 0.24,
-      metalness: 0.86,
-      envMapIntensity: 1.62,
+      roughness: 0.22,
+      metalness: 0.88,
+      envMapIntensity: 1.78,
       flatShading: true,
-      emissive: n > 0.45 ? new Color("#4a1820") : new Color("#1a2030"),
-      emissiveIntensity: n > 0.45 ? n * 0.1 : 0.04,
+      emissive: new Color("#1a2030"),
+      emissiveIntensity: n > 0.5 ? n * 0.06 : 0.02,
     });
     if (textures?.rock.albedo) mat.map = textures.rock.albedo;
     return mat;

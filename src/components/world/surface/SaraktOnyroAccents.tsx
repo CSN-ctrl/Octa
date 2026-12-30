@@ -55,7 +55,7 @@ function PetalFungusAccent({
   useFrame(() => {
     const n = nightBlend(cyclePhase);
     mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = Math.min(0.65, surfaceFloraEmissiveIntensity(cyclePhase) * (0.4 + n * 0.45));
+    mat.emissiveIntensity = Math.min(0.48, surfaceFloraEmissiveIntensity(cyclePhase) * (0.28 + n * 0.38));
     mat.color.copy(new Color("#d0a2ea").lerp(new Color("#c04890"), n * 0.25));
   });
 

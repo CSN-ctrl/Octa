@@ -47,10 +47,8 @@ export function SurfaceMetallicRocks({
       emissive: n > 0.45 ? new Color("#4a1820") : new Color("#1a2030"),
       emissiveIntensity: n > 0.45 ? n * 0.12 : 0.04,
     });
-    if (textures) {
+    if (textures?.rock.albedo) {
       mat.map = textures.rock.albedo;
-      mat.normalMap = textures.rock.normal;
-      mat.roughnessMap = textures.rock.roughness;
     }
     return mat;
   }, [n, textures]);

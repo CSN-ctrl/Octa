@@ -1,5 +1,6 @@
 import { Matrix4, Euler, Quaternion, Vector3 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
+import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
   SURFACE_GROUND_COVER_MIN_RADIUS,
@@ -17,6 +18,9 @@ export type SparseFloraOpts = {
   trees: TreePlacement[];
 };
 
+const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + 9;
+const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z + 6;
+
 const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern" }[] = [
   { x: SURFACE_SPAWN_X + 2.2, z: SURFACE_SPAWN_Z + 1.4, species: "grass" },
   { x: SURFACE_SPAWN_X - 2.5, z: SURFACE_SPAWN_Z + 2.1, species: "grass" },
@@ -30,10 +34,33 @@ const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern"
   { x: SURFACE_SPAWN_X + 1.2, z: SURFACE_SPAWN_Z - 4.5, species: "grass" },
 ];
 
+function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
+  const spots: { x: number; z: number; species: "grass" | "fern" }[] = [];
+  for (let i = 0; i < 8; i++) {
+    const along = 1.5 + i * 2.4;
+    const side = i % 2 === 0 ? 1.1 : -1.15;
+    spots.push({
+      x: SURFACE_SPAWN_X + side + (i % 3) * 0.15,
+      z: SURFACE_SPAWN_Z - along,
+      species: i % 3 === 0 ? "fern" : "grass",
+    });
+  }
+  return spots;
+}
+
+function rockEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
+  const angles = [0.3, 1.2, 2.4, 3.5, 4.8, 5.6];
+  return angles.map((a, i) => ({
+    x: OUTCROP_X + Math.cos(a) * 2.6,
+    z: OUTCROP_Z + Math.sin(a) * 2.5,
+    species: (i % 2 === 0 ? "fern" : "grass") as "grass" | "fern",
+  }));
+}
+
 function tierScale(tier: GraphicsTierId): number {
-  if (tier === "high") return 1.22;
-  if (tier === "medium") return 1.14;
-  return 1.05;
+  if (tier === "high") return 1.24;
+  if (tier === "medium") return 1.16;
+  return 1.08;
 }
 
 function composeMatrix(x: number, z: number, scale: number, yaw: number): Matrix4 {
@@ -47,7 +74,7 @@ function composeMatrix(x: number, z: number, scale: number, yaw: number): Matrix
   return tmp.clone();
 }
 
-/** Sparse tufts at path edges, under canopies — not a uniform carpet. */
+/** Sparse tufts at path edges, tree bases, rock edges — readable near spawn. */
 export function placeSparseAccentFloraMatrices(
   count: number,
   opts: SparseFloraOpts,
@@ -56,17 +83,18 @@ export function placeSparseAccentFloraMatrices(
   const scaleMul = tierScale(opts.tier);
   const matrices: Matrix4[] = [];
 
-  for (const spot of SPAWN_READABILITY_SPOTS) {
+  const fixed = [...SPAWN_READABILITY_SPOTS, ...pathEdgeSpots(), ...rockEdgeSpots()];
+  for (const spot of fixed) {
     if (spot.species !== opts.species) continue;
     matrices.push(
-      composeMatrix(spot.x, spot.z, (1.05 + rnd() * 0.2) * scaleMul * 1.15, rnd() * Math.PI * 2),
+      composeMatrix(spot.x, spot.z, (1.08 + rnd() * 0.22) * scaleMul * 1.18, rnd() * Math.PI * 2),
     );
   }
 
   const tryPlace = (x: number, z: number, bias: number) => {
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
-    const s = (1.0 + rnd() * 0.5) * scaleMul * bias;
-    matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.92 : s, rnd() * Math.PI * 2));
+    const s = (1.05 + rnd() * 0.55) * scaleMul * bias;
+    matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.94 : s, rnd() * Math.PI * 2));
     return true;
   };
 
@@ -75,19 +103,31 @@ export function placeSparseAccentFloraMatrices(
   while (placed < count && guard < count * 80) {
     guard += 1;
     const mode = rnd();
-    if (mode < 0.42) {
+    if (mode < 0.38) {
+      const along = 2 + rnd() * 22;
+      const across = (rnd() > 0.5 ? 1 : -1) * (1.0 + rnd() * 1.8);
+      const x = SURFACE_SPAWN_X + across;
+      const z = SURFACE_SPAWN_Z - along;
+      if (tryPlace(x, z, 1.14)) placed += 1;
+    } else if (mode < 0.58) {
       const ang = rnd() * Math.PI * 2;
-      const r = 2.5 + rnd() * 16;
+      const r = 2.8 + rnd() * 14;
       const x = SURFACE_SPAWN_X + Math.cos(ang) * r;
       const z = SURFACE_SPAWN_Z + Math.sin(ang) * r;
-      if (tryPlace(x, z, 1.12)) placed += 1;
+      if (tryPlace(x, z, 1.1)) placed += 1;
     } else if (opts.trees.length > 0) {
       const tree = opts.trees[Math.floor(rnd() * opts.trees.length)]!;
       const ang = rnd() * Math.PI * 2;
-      const r = 1.4 + rnd() * 4.2;
+      const r = 1.5 + rnd() * 4.5;
       const x = tree.x + Math.cos(ang) * r;
       const z = tree.z + Math.sin(ang) * r;
-      if (tryPlace(x, z, 1.05)) placed += 1;
+      if (tryPlace(x, z, 1.06)) placed += 1;
+    } else if (mode < 0.72) {
+      const ang = rnd() * Math.PI * 2;
+      const r = 2.2 + rnd() * 2.5;
+      const x = OUTCROP_X + Math.cos(ang) * r;
+      const z = OUTCROP_Z + Math.sin(ang) * r;
+      if (tryPlace(x, z, 1.08)) placed += 1;
     } else if (
       tryPlace(SURFACE_SPAWN_X + (rnd() * 2 - 1) * 40, SURFACE_SPAWN_Z + (rnd() * 2 - 1) * 40, 1)
     ) {

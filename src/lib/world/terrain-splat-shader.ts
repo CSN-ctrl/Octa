@@ -1,11 +1,11 @@
-import type { MeshStandardMaterial } from "three";
+import type { MeshLambertMaterial } from "three";
 import { V3_TERRAIN_TILE_REPEAT } from "@/lib/world/sarakt-world-v3-texture-loader";
 import {
   SURFACE_SPAWN_X,
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v2";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v3";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -18,6 +18,7 @@ varying vec3 vSaraktWorldPos;
 uniform sampler2D mossMap;
 uniform sampler2D pathMap;
 uniform sampler2D rockMap;
+uniform sampler2D veinsMap;
 uniform float uTile;
 uniform vec2 uSpawnXZ;
 uniform float uNight;
@@ -42,12 +43,15 @@ vec2 saraktRot(vec2 p, float a) {
 }
 vec4 saraktMacroSample(sampler2D tex, vec2 worldXZ) {
   float rep = uTile;
-  vec2 macroUV = worldXZ * rep * 0.045;
-  vec2 microUV = saraktRot(worldXZ, 0.63) * rep * 0.19 + vec2(9.1, 4.7);
-  float blend = saraktNoise(worldXZ * 0.07);
+  vec2 macroUV = worldXZ * rep * 0.038;
+  vec2 microUV = saraktRot(worldXZ, 0.71) * rep * 0.17 + vec2(9.1, 4.7);
+  vec2 mesoUV = saraktRot(worldXZ, -1.12) * rep * 0.092 + vec2(3.3, 8.8);
+  float blendA = saraktNoise(worldXZ * 0.06);
+  float blendB = saraktNoise(worldXZ * 0.11 + vec2(4.0, 1.0));
   vec4 macro = texture2D(tex, fract(macroUV));
   vec4 micro = texture2D(tex, fract(microUV));
-  return mix(macro, micro, smoothstep(0.18, 0.82, blend));
+  vec4 meso = texture2D(tex, fract(mesoUV));
+  return mix(mix(macro, meso, smoothstep(0.2, 0.8, blendB)), micro, smoothstep(0.15, 0.85, blendA));
 }
 `;
 
@@ -57,28 +61,40 @@ vec4 soilC = saraktMacroSample(map, xz);
 vec4 mossC = saraktMacroSample(mossMap, xz);
 vec4 pathC = saraktMacroSample(pathMap, xz);
 vec4 rockC = saraktMacroSample(rockMap, xz);
+vec4 veinC = saraktMacroSample(veinsMap, xz);
 
-float distSpawn = length(xz - uSpawnXZ);
-float pathMask = smoothstep(6.0, 1.2, distSpawn) * smoothstep(0.5, 20.0, distSpawn);
-pathMask *= 0.55 + 0.45 * saraktNoise(xz * 0.08 + vec2(2.0, 5.0));
+vec2 fromSpawn = xz - uSpawnXZ;
+float distSpawn = length(fromSpawn);
 
-float mossMacro = saraktNoise(xz * 0.035 + vec2(11.0, 3.0));
-float mossMask = smoothstep(0.42, 0.78, mossMacro) * (1.0 - pathMask * 0.9);
+float pathAlong = -fromSpawn.z;
+float pathAcross = abs(fromSpawn.x);
+float pathCorridor = smoothstep(2.4, 0.25, pathAcross);
+pathCorridor *= smoothstep(-3.0, 6.0, pathAlong);
+pathCorridor *= 1.0 - smoothstep(18.0, 28.0, pathAlong);
+float pathRing = smoothstep(5.5, 2.8, distSpawn) * smoothstep(0.6, 2.2, distSpawn);
+float pathMask = clamp(pathCorridor * 0.92 + pathRing * 0.35, 0.0, 1.0);
+pathMask *= 0.78 + 0.22 * saraktNoise(xz * 0.14 + vec2(2.0, 5.0));
 
-float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
-float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.75);
+float mossMacro = saraktNoise(xz * 0.032 + vec2(11.0, 3.0));
+float mossMask = smoothstep(0.4, 0.76, mossMacro) * (1.0 - pathMask * 0.92);
 
-float wSoil = 1.0 - clamp(pathMask * 0.95 + mossMask * 0.85 + rockMask * 0.9, 0.0, 1.0);
+float rockMacro = saraktNoise(xz * 0.026 + vec2(1.5, 7.0));
+float rockMask = smoothstep(0.6, 0.86, rockMacro) * (1.0 - pathMask * 0.8);
+
+float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.82 + rockMask * 0.88, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + pathC.rgb * pathMask + rockC.rgb * rockMask;
 
-float ao = 0.86 + 0.14 * saraktNoise(xz * 0.04);
+float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
-col = mix(col, col * vec3(0.74, 0.8, 1.06), uNight * 0.28);
+
+float veinGlow = (veinC.r * 0.35 + veinC.g * 0.2) * (0.06 + uNight * 0.62);
+col += veinC.rgb * veinGlow;
+col = mix(col, col * vec3(0.78, 0.72, 0.95), uNight * 0.22);
 
 diffuseColor.rgb = col;
 `;
 
-export function applyPaintedTerrainSplatShader(material: MeshStandardMaterial): void {
+export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): void {
   material.customProgramCacheKey = () => CACHE_KEY;
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -89,6 +105,7 @@ export function applyPaintedTerrainSplatShader(material: MeshStandardMaterial): 
     shader.uniforms.mossMap = { value: material.userData.mossMap };
     shader.uniforms.pathMap = { value: material.userData.pathMap };
     shader.uniforms.rockMap = { value: material.userData.rockMap };
+    shader.uniforms.veinsMap = { value: material.userData.veinsMap };
     if (!shader.vertexShader.includes("vSaraktWorldPos")) {
       shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERT_DECL}`);
       shader.vertexShader = shader.vertexShader.replace("#include <worldpos_vertex>", VERT_ASSIGN);

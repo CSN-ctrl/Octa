@@ -38,7 +38,7 @@ varying vec3 vWorld;
 
 void main() {
   vec3 dir = normalize(vWorld);
-  float u = atan(dir.z, dir.x) / 6.28318530718 + 0.5;
+  float u = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
   float v = clamp(dir.y * 0.52 + 0.46, 0.04, 0.96);
   vec3 zenith = mix(vec3(0.09, 0.08, 0.17), vec3(0.03, 0.02, 0.06), uNight);
   vec3 fallback = zenith;
@@ -48,9 +48,11 @@ void main() {
     dayCol = texture2D(uDayStrip, vec2(u, v)).rgb;
     nightCol = texture2D(uNightStrip, vec2(u, v)).rgb;
   }
+  float dusk = smoothstep(0.28, 0.52, uNight) * (1.0 - smoothstep(0.52, 0.78, uNight));
   vec3 col = mix(dayCol, nightCol, uNight);
+  col = mix(col, mix(dayCol, nightCol, 0.5) * vec3(1.08, 0.92, 1.12), dusk * 0.35);
   float h = dir.y * 0.5 + 0.5;
-  col = mix(col, zenith, smoothstep(0.0, 0.18, 1.0 - h) * 0.35);
+  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.28);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
