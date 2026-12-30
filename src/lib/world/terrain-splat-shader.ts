@@ -5,7 +5,7 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v4";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v5";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -66,7 +66,7 @@ vec4 veinC = saraktMacroSample(veinsMap, xz);
 vec2 fromSpawn = xz - uSpawnXZ;
 float distSpawn = length(fromSpawn);
 
-float pathAlong = -fromSpawn.z;
+float pathAlong = -fromSpawn.y;
 float pathAcross = abs(fromSpawn.x);
 float pathCorridor = smoothstep(2.4, 0.25, pathAcross);
 pathCorridor *= smoothstep(-3.0, 6.0, pathAlong);

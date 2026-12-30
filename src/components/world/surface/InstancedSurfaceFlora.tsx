@@ -155,6 +155,8 @@ export function InstancedSurfaceFlora({
     }
   });
 
+  if (!textures) return null;
+
   return (
     <group>
       <instancedMesh

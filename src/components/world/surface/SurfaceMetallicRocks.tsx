@@ -10,7 +10,6 @@ import {
   Color,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
-import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
@@ -32,26 +31,22 @@ export function SurfaceMetallicRocks({
   heroPositions = DEFAULT_HERO_ROCK_POSITIONS,
 }: SurfaceMetallicRocksProps) {
   const ref = useRef<InstancedMesh>(null);
-  const textures = useSaraktWorldTextures();
   const n = nightBlend(cyclePhase);
   const geo = useMemo(() => new DodecahedronGeometry(1, 0), []);
 
   const material = useMemo(() => {
-    const baseColor = new Color("#b8becb").lerp(new Color("#d4dae6"), n * 0.08);
-  const mat = new MeshStandardMaterial({
+    const baseColor = new Color("#c8ced8").lerp(new Color("#e2e8f0"), n * 0.06);
+    const mat = new MeshStandardMaterial({
       color: baseColor,
-      metalness: 0.86,
-      roughness: 0.24,
-      envMapIntensity: 1.62,
+      metalness: 0.92,
+      roughness: 0.18,
+      envMapIntensity: 1.85,
       flatShading: true,
-      emissive: n > 0.45 ? new Color("#4a1820") : new Color("#1a2030"),
-      emissiveIntensity: n > 0.45 ? n * 0.12 : 0.04,
+      emissive: n > 0.45 ? new Color("#5a2030") : new Color("#252a38"),
+      emissiveIntensity: n > 0.45 ? n * 0.1 : 0.03,
     });
-    if (textures?.rock.albedo) {
-      mat.map = textures.rock.albedo;
-    }
     return mat;
-  }, [n, textures]);
+  }, [n]);
 
   const matrices = useMemo(() => {
     const rnd = seededRandom(7);
