@@ -1,7 +1,14 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { Color, DoubleSide, MeshBasicMaterial, type Texture } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  Color,
+  DoubleSide,
+  MeshBasicMaterial,
+  type MeshBasicMaterialParameters,
+  type Texture,
+} from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 
 const DAY_VIOLET = new Color("#7f47e1");
 const NIGHT_CRIMSON = new Color("#d04858");
@@ -11,15 +18,16 @@ const NIGHT_CANOPY = new Color("#8a3858");
 /** Painted RGBA atlas — lavender-white base; tint violet (day) / crimson (night). */
 export function createPaintedFoliageMaterial(map: Texture | null, cyclePhase: number): MeshBasicMaterial {
   const n = nightBlend(cyclePhase);
-  return new MeshBasicMaterial({
-    map: map ?? undefined,
+  const params: MeshBasicMaterialParameters = {
     color: DAY_VIOLET.clone().lerp(NIGHT_CANOPY, n * 0.7).lerp(NIGHT_CRIMSON, n * 0.35),
     transparent: true,
     alphaTest: 0.22,
     side: DoubleSide,
     depthWrite: false,
     fog: true,
-  });
+  };
+  if (map) params.map = map;
+  return new MeshBasicMaterial(params);
 }
 
 export function usePaintedFoliageMaterial(
@@ -31,6 +39,10 @@ export function usePaintedFoliageMaterial(
     const m = createPaintedFoliageMaterial(map ?? null, cyclePhase);
     matRef.current = m;
     return m;
+  }, [map]);
+
+  useEffect(() => {
+    if (map && matRef.current) applyAlbedoMap(matRef.current, map);
   }, [map]);
 
   useFrame(() => {

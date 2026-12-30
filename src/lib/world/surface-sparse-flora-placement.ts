@@ -21,7 +21,28 @@ export type SparseFloraOpts = {
 const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + 9;
 const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z + 6;
 
+function spawnTuftPatches(): { x: number; z: number; species: "grass" | "fern" }[] {
+  const patches: { cx: number; cz: number; species: "grass" | "fern" }[] = [
+    { cx: SURFACE_SPAWN_X + 3.5, cz: SURFACE_SPAWN_Z - 2.2, species: "grass" },
+    { cx: SURFACE_SPAWN_X - 4, cz: SURFACE_SPAWN_Z - 3.5, species: "fern" },
+    { cx: SURFACE_SPAWN_X + 1.5, cz: SURFACE_SPAWN_Z - 8.5, species: "grass" },
+  ];
+  const out: { x: number; z: number; species: "grass" | "fern" }[] = [];
+  const rnd = seededRandom(52);
+  for (const p of patches) {
+    for (let i = 0; i < 6; i++) {
+      out.push({
+        x: p.cx + (rnd() - 0.5) * 2.4,
+        z: p.cz + (rnd() - 0.5) * 2.4,
+        species: p.species,
+      });
+    }
+  }
+  return out;
+}
+
 const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern" }[] = [
+  ...spawnTuftPatches(),
   { x: SURFACE_SPAWN_X + 2.2, z: SURFACE_SPAWN_Z + 1.4, species: "grass" },
   { x: SURFACE_SPAWN_X - 2.5, z: SURFACE_SPAWN_Z + 2.1, species: "grass" },
   { x: SURFACE_SPAWN_X + 3.1, z: SURFACE_SPAWN_Z - 1.8, species: "fern" },
@@ -32,13 +53,15 @@ const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern"
   { x: SURFACE_SPAWN_X + 6.2, z: SURFACE_SPAWN_Z - 0.5, species: "grass" },
   { x: SURFACE_SPAWN_X - 5.5, z: SURFACE_SPAWN_Z - 1.2, species: "fern" },
   { x: SURFACE_SPAWN_X + 1.2, z: SURFACE_SPAWN_Z - 4.5, species: "grass" },
+  { x: SURFACE_SPAWN_X - 3.2, z: SURFACE_SPAWN_Z - 6.8, species: "grass" },
+  { x: SURFACE_SPAWN_X + 5.5, z: SURFACE_SPAWN_Z - 5.2, species: "fern" },
 ];
 
 function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
   const spots: { x: number; z: number; species: "grass" | "fern" }[] = [];
-  for (let i = 0; i < 8; i++) {
-    const along = 1.5 + i * 2.4;
-    const side = i % 2 === 0 ? 1.1 : -1.15;
+  for (let i = 0; i < 14; i++) {
+    const along = 1.2 + i * 1.85;
+    const side = i % 2 === 0 ? 1.25 : -1.28;
     spots.push({
       x: SURFACE_SPAWN_X + side + (i % 3) * 0.15,
       z: SURFACE_SPAWN_Z - along,
@@ -87,12 +110,13 @@ export function placeSparseAccentFloraMatrices(
   for (const spot of fixed) {
     if (spot.species !== opts.species) continue;
     matrices.push(
-      composeMatrix(spot.x, spot.z, (1.08 + rnd() * 0.22) * scaleMul * 1.18, rnd() * Math.PI * 2),
+      composeMatrix(spot.x, spot.z, (1.14 + rnd() * 0.26) * scaleMul * 1.28, rnd() * Math.PI * 2),
     );
   }
 
   const tryPlace = (x: number, z: number, bias: number) => {
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
+    if (matrices.length >= 34 && distXZFromSpawn(x, z) > 22) return false;
     const s = (1.05 + rnd() * 0.55) * scaleMul * bias;
     matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.94 : s, rnd() * Math.PI * 2));
     return true;

@@ -1,3 +1,4 @@
+import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useEffect } from "react";
 import {
   DodecahedronGeometry,
@@ -10,13 +11,19 @@ import {
   Color,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
+import {
+  SURFACE_SPAWN_X,
+  SURFACE_SPAWN_Z,
+} from "@/lib/world/surface-spawn-anchor";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 export const DEFAULT_HERO_ROCK_POSITIONS: [number, number, number][] = [
-  [-2.2, -1.2, 0.92],
-  [2.6, -0.8, 0.88],
-  [-1.1, 1.4, 0.72],
+  [SURFACE_SPAWN_X - 5.2, SURFACE_SPAWN_Z - 4.2, 1.15],
+  [SURFACE_SPAWN_X + 4.8, SURFACE_SPAWN_Z - 3.6, 1.05],
+  [SURFACE_SPAWN_X - 2.4, SURFACE_SPAWN_Z - 7.5, 0.88],
 ];
 
 type SurfaceMetallicRocksProps = {
@@ -25,28 +32,55 @@ type SurfaceMetallicRocksProps = {
   heroPositions?: [number, number, number][];
 };
 
+function createSilverRockMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: "#d8d4de",
+    metalness: 0.8,
+    roughness: 0.35,
+    envMapIntensity: 1.65,
+    flatShading: true,
+    emissive: new Color("#000000"),
+    emissiveIntensity: 0,
+  });
+}
+
 export function SurfaceMetallicRocks({
   cyclePhase,
   count,
   heroPositions = DEFAULT_HERO_ROCK_POSITIONS,
 }: SurfaceMetallicRocksProps) {
   const ref = useRef<InstancedMesh>(null);
-  const n = nightBlend(cyclePhase);
+  const textures = useSaraktWorldTextures();
+  const matRef = useRef<MeshStandardMaterial | null>(null);
   const geo = useMemo(() => new DodecahedronGeometry(1, 0), []);
 
   const material = useMemo(() => {
-    const baseColor = new Color("#c8ced8").lerp(new Color("#e2e8f0"), n * 0.06);
-    const mat = new MeshStandardMaterial({
-      color: baseColor,
-      metalness: 0.92,
-      roughness: 0.18,
-      envMapIntensity: 1.85,
-      flatShading: true,
-      emissive: n > 0.45 ? new Color("#5a2030") : new Color("#252a38"),
-      emissiveIntensity: n > 0.45 ? n * 0.1 : 0.03,
-    });
+    const mat = createSilverRockMaterial();
+    matRef.current = mat;
     return mat;
-  }, [n]);
+  }, []);
+
+  useEffect(() => {
+    const rockTex = textures?.rock.albedo ?? textures?.v3?.rock ?? null;
+    applyAlbedoMap(material, rockTex);
+  }, [material, textures]);
+
+  useFrame(() => {
+    const mat = matRef.current;
+    if (!mat) return;
+    const n = nightBlend(cyclePhase);
+    mat.color.copy(new Color("#c9c6d4").lerp(new Color("#e8e3ee"), n * 0.12));
+    mat.metalness = 0.8;
+    mat.roughness = 0.35;
+    mat.envMapIntensity = 1.65;
+    if (n < 0.35) {
+      mat.emissive.set("#000000");
+      mat.emissiveIntensity = 0;
+    } else {
+      mat.emissive.set("#4a1828");
+      mat.emissiveIntensity = (n - 0.35) * 0.14;
+    }
+  });
 
   const matrices = useMemo(() => {
     const rnd = seededRandom(7);
@@ -59,7 +93,7 @@ export function SurfaceMetallicRocks({
 
     for (const [hx, hz, hs] of heroPositions) {
       const y = surfaceTerrainHeight(hx, hz);
-      const s = hs * 0.95;
+      const s = hs * 0.98;
       rot.set(0.2, 0.45, -0.15);
       quat.setFromEuler(rot);
       scale.set(s, s * 0.82, s * 1.05);

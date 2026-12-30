@@ -5,7 +5,7 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v5";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v6";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -68,12 +68,14 @@ float distSpawn = length(fromSpawn);
 
 float pathAlong = -fromSpawn.y;
 float pathAcross = abs(fromSpawn.x);
-float pathCorridor = smoothstep(2.4, 0.25, pathAcross);
-pathCorridor *= smoothstep(-3.0, 6.0, pathAlong);
-pathCorridor *= 1.0 - smoothstep(18.0, 28.0, pathAlong);
+float pathCorridor = smoothstep(3.1, 0.32, pathAcross);
+pathCorridor *= smoothstep(-2.0, 8.0, pathAlong);
+pathCorridor *= 1.0 - smoothstep(22.0, 34.0, pathAlong);
 float pathRing = smoothstep(5.5, 2.8, distSpawn) * smoothstep(0.6, 2.2, distSpawn);
-float pathMask = clamp(pathCorridor * 0.92 + pathRing * 0.35, 0.0, 1.0);
-pathMask *= 0.78 + 0.22 * saraktNoise(xz * 0.14 + vec2(2.0, 5.0));
+float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3)) * (0.55 + pathC.a * 0.45);
+float pathMask = clamp(pathCorridor * 0.96 + pathRing * 0.18, 0.0, 1.0);
+pathMask *= smoothstep(0.2, 0.82, pathPaint + 0.18);
+pathMask *= 0.86 + 0.14 * saraktNoise(xz * 0.11 + vec2(2.0, 5.0));
 
 float mossMacro = saraktNoise(xz * 0.032 + vec2(11.0, 3.0));
 float mossMask = smoothstep(0.4, 0.76, mossMacro) * (1.0 - pathMask * 0.92);
@@ -87,8 +89,11 @@ vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + pathC.rgb * pathMask + roc
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
 
-float veinGlow = (veinC.r * 0.35 + veinC.g * 0.2) * (0.06 + uNight * 0.62);
-col += veinC.rgb * veinGlow;
+float veinLuma = veinC.r * 0.42 + veinC.g * 0.28 + veinC.b * 0.18;
+float veinDay = veinLuma * 0.38;
+float veinNight = veinLuma * (0.22 + uNight * 0.78);
+vec3 veinTint = mix(vec3(0.58, 0.42, 0.92), vec3(0.92, 0.28, 0.42), uNight);
+col += veinTint * mix(veinDay, veinNight, uNight) * (0.35 + veinC.a * 0.65);
 col = mix(col, col * vec3(0.78, 0.72, 0.95), uNight * 0.22);
 
 diffuseColor.rgb = col;

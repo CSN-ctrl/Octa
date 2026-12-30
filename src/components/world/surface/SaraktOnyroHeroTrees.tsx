@@ -7,6 +7,7 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyFoliageWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { heroGlbForTier, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
@@ -52,13 +53,15 @@ function OnyroHeroInstance({
       side: DoubleSide,
       depthWrite: false,
     });
-    if (textures) {
-      bark.map = textures.bark.albedo;
-      leaf.map = textures.leaf.albedo;
-    }
     applyFoliageWindShader(leaf);
     return { barkMat: bark, leafMat: leaf };
-  }, [textures]);
+  }, []);
+
+  useEffect(() => {
+    if (!textures) return;
+    applyAlbedoMap(barkMat, textures.bark.albedo);
+    applyAlbedoMap(leafMat, textures.leaf.albedo);
+  }, [barkMat, leafMat, textures]);
 
   useEffect(() => {
     cloned.traverse((obj) => {

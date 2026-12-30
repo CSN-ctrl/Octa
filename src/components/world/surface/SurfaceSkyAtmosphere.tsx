@@ -48,11 +48,15 @@ void main() {
     dayCol = texture2D(uDayStrip, vec2(u, v)).rgb;
     nightCol = texture2D(uNightStrip, vec2(u, v)).rgb;
   }
-  float dusk = smoothstep(0.28, 0.52, uNight) * (1.0 - smoothstep(0.52, 0.78, uNight));
+  float duskBand = smoothstep(0.3, 0.46, uNight) * (1.0 - smoothstep(0.46, 0.7, uNight));
   vec3 col = mix(dayCol, nightCol, uNight);
-  col = mix(col, mix(dayCol, nightCol, 0.5) * vec3(1.08, 0.92, 1.12), dusk * 0.35);
+  vec3 duskBlend = mix(dayCol, nightCol, 0.48);
+  vec3 warmVioletHorizon = duskBlend * vec3(0.94, 0.84, 1.14) + vec3(0.04, 0.02, 0.06);
+  float horizon = smoothstep(0.12, 0.58, 1.0 - abs(dir.y));
+  col = mix(col, warmVioletHorizon, duskBand * horizon * 0.72);
+  col = mix(col, mix(dayCol, nightCol, 0.5), duskBand * 0.28);
   float h = dir.y * 0.5 + 0.5;
-  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.28);
+  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.24);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

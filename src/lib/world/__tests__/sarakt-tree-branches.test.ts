@@ -15,6 +15,13 @@ describe("sarakt-tree-branches", () => {
     expect(new Set(positions).size).toBe(anchors.length);
   });
 
+  it("places 5–6 clumps for framing heroes", () => {
+    const branches = branchDefinitionsForVariant("framing");
+    const anchors = canopyClumpAnchorsForTree(branches, "framing", 2.1);
+    expect(anchors.length).toBeGreaterThanOrEqual(5);
+    expect(anchors.length).toBeLessThanOrEqual(6);
+  });
+
   it("varies atlas shape index per clump", () => {
     const branches = branchDefinitionsForVariant("hero");
     const a = canopyClumpAnchorsForTree(branches, "hero", 0.2);

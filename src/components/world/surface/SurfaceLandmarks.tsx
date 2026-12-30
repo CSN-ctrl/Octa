@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Color,
   ConeGeometry,
@@ -9,6 +10,7 @@ import {
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 
@@ -17,26 +19,47 @@ type SurfaceLandmarksProps = {
   graphicsTierId: GraphicsTierId;
 };
 
+function createSilverOutcropMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({
+    color: "#d4d0dc",
+    roughness: 0.35,
+    metalness: 0.8,
+    envMapIntensity: 1.7,
+    flatShading: true,
+    emissive: new Color("#000000"),
+    emissiveIntensity: 0,
+  });
+}
+
 export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const textures = useSaraktWorldTextures();
-  const n = nightBlend(cyclePhase);
+  const rockMatRef = useRef<MeshStandardMaterial | null>(null);
 
   const rockMat = useMemo(() => {
-    const baseColor = new Color("#dce0e8").lerp(new Color("#eef1f6"), n * 0.05);
-    const mat = new MeshStandardMaterial({
-      color: baseColor,
-      roughness: 0.2,
-      metalness: 0.9,
-      envMapIntensity: 1.85,
-      flatShading: true,
-      emissive: new Color("#101418"),
-      emissiveIntensity: n > 0.55 ? n * 0.04 : 0.01,
-    });
-    if (textures?.rock.albedo) {
-      mat.map = textures.rock.albedo;
-    }
+    const mat = createSilverOutcropMaterial();
+    rockMatRef.current = mat;
     return mat;
-  }, [n, textures]);
+  }, []);
+
+  useEffect(() => {
+    const rockTex = textures?.rock.albedo ?? textures?.v3?.rock ?? null;
+    applyAlbedoMap(rockMat, rockTex);
+  }, [rockMat, textures]);
+
+  const n = nightBlend(cyclePhase);
+  useFrame(() => {
+    const mat = rockMatRef.current;
+    if (!mat) return;
+    const night = nightBlend(cyclePhase);
+    mat.color.copy(new Color("#c9c6d4").lerp(new Color("#e8e3ee"), night * 0.1));
+    if (night < 0.38) {
+      mat.emissive.set("#000000");
+      mat.emissiveIntensity = 0;
+    } else {
+      mat.emissive.set("#5a2038");
+      mat.emissiveIntensity = (night - 0.38) * 0.11;
+    }
+  });
 
   const crystalMat = useMemo(
     () =>
@@ -65,9 +88,12 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
       metalness: 0.02,
       flatShading: true,
     });
-    if (textures?.v3?.rock) mat.map = textures.v3.rock;
     return mat;
-  }, [textures]);
+  }, []);
+
+  useEffect(() => {
+    applyAlbedoMap(skirtMat, textures?.v3?.rock);
+  }, [skirtMat, textures]);
 
   const outcropX = DEFAULT_GROUNDED_POSE.x + 9;
   const outcropZ = DEFAULT_GROUNDED_POSE.z + 6;

@@ -14,6 +14,7 @@ import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyInstancedGroundCoverShaders } from "@/lib/planet-hud/vegetation-grass-shader";
 import { groundCoverEmissiveForTier } from "@/lib/world/surface-ground-cover-emissive";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import type { SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { placeSurfaceFloraMatrices } from "@/lib/world/surface-flora-placement";
 
@@ -65,9 +66,8 @@ function createGroundMat(
     side: DoubleSide,
     depthWrite: false,
   });
-  if (textures) {
-    mat.map = textures.fernGrass.albedo;
-    mat.normalMap = textures.fernGrass.normal;
+  if (textures?.fernGrass.albedo) {
+    applyAlbedoMap(mat, textures.fernGrass.albedo);
     mat.color.set(kind === "grass" ? "#6d2cdd" : "#7f47e1");
   }
   applyInstancedGroundCoverShaders(mat);

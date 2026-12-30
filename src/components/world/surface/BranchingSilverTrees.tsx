@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   BufferGeometry,
   CatmullRomCurve3,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { PaintedCanopyCluster } from "@/components/world/surface/PaintedCanopyCluster";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
   branchDefinitionsForVariant,
@@ -24,19 +25,22 @@ import {
   type TreeBranchDef,
 } from "@/lib/world/sarakt-tree-branches";
 
+export type TreeSizeVariant = "framing" | "hero" | "forest";
+
 export type TreePlacement = {
   x: number;
   y: number;
   z: number;
   scale?: number;
   yaw?: number;
+  sizeVariant?: TreeSizeVariant;
 };
 
 type BranchingSilverTreeProps = {
   scale?: number;
   yaw?: number;
   cyclePhase: number;
-  variant: "hero" | "forest";
+  sizeVariant: TreeSizeVariant;
 };
 
 function buildTrunkGeometry(height: number, radius: number, segments: number): BufferGeometry {
@@ -49,14 +53,20 @@ function buildTrunkGeometry(height: number, radius: number, segments: number): B
     new Vector3(0, height, 0),
   ];
   const curve = new CatmullRomCurve3(pts);
-  return new TubeGeometry(curve, segments, radius, 5, false);
+  return new TubeGeometry(curve, segments, radius, 6, false);
 }
 
 function buildBranchGeometry(def: TreeBranchDef): BufferGeometry {
   const end = def.start.clone().add(def.dir.clone().normalize().multiplyScalar(def.len));
   const mid = def.start.clone().lerp(end, 0.5).add(new Vector3(0.04, 0.08, -0.03));
   const curve = new CatmullRomCurve3([def.start, mid, end]);
-  return new TubeGeometry(curve, 10, def.radius, 5, false);
+  return new TubeGeometry(curve, 10, def.radius, 6, false);
+}
+
+function trunkSpec(sizeVariant: TreeSizeVariant): { height: number; radius: number } {
+  if (sizeVariant === "framing") return { height: 6.2, radius: 0.32 };
+  if (sizeVariant === "hero") return { height: 3.8, radius: 0.22 };
+  return { height: 2.75, radius: 0.15 };
 }
 
 function useBarkMaterial(cyclePhase: number): MeshBasicMaterial {
@@ -64,10 +74,13 @@ function useBarkMaterial(cyclePhase: number): MeshBasicMaterial {
   const matRef = useRef<MeshBasicMaterial | null>(null);
   const mat = useMemo(() => {
     const m = new MeshBasicMaterial({ color: "#f4f0fa" });
-    if (textures?.bark.albedo) m.map = textures.bark.albedo;
     matRef.current = m;
     return m;
-  }, [textures]);
+  }, []);
+
+  useEffect(() => {
+    applyAlbedoMap(mat, textures?.bark.albedo);
+  }, [mat, textures]);
 
   useFrame(() => {
     const m = matRef.current;
@@ -83,41 +96,47 @@ export function BranchingSilverTree({
   scale = 1,
   yaw = 0,
   cyclePhase,
-  variant,
+  sizeVariant,
 }: BranchingSilverTreeProps) {
   const barkMat = useBarkMaterial(cyclePhase);
-  const branchDefs = useMemo(() => branchDefinitionsForVariant(variant), [variant]);
+  const branchDefs = useMemo(
+    () => branchDefinitionsForVariant(sizeVariant),
+    [sizeVariant],
+  );
   const canopyAnchors = useMemo(
-    () => canopyClumpAnchorsForTree(branchDefs, variant, yaw + scale * 0.17),
-    [branchDefs, variant, yaw, scale],
+    () => canopyClumpAnchorsForTree(branchDefs, sizeVariant, yaw + scale * 0.17),
+    [branchDefs, sizeVariant, yaw, scale],
   );
 
+  const { height, radius } = trunkSpec(sizeVariant);
   const trunkGeo = useMemo(
-    () =>
-      buildTrunkGeometry(
-        variant === "hero" ? 3.6 : 2.8,
-        variant === "hero" ? 0.19 : 0.14,
-        18,
-      ),
-    [variant],
+    () => buildTrunkGeometry(height, radius, sizeVariant === "framing" ? 22 : 18),
+    [height, radius, sizeVariant],
   );
   const roots = useMemo(() => {
-    return [0, 1, 2, 3].map((i) => {
-      const a = (i / 4) * Math.PI * 2 + 0.2;
+    const flare = sizeVariant === "framing" ? 1.35 : sizeVariant === "hero" ? 1.12 : 1;
+    return [0, 1, 2, 3, 4].map((i) => {
+      const a = (i / 5) * Math.PI * 2 + 0.2;
       const start = new Vector3(0, 0.05, 0);
-      const dir = new Vector3(Math.cos(a) * 0.5, -0.12, Math.sin(a) * 0.5);
-      return buildBranchGeometry({ start, dir, len: 0.72, radius: 0.09 });
+      const dir = new Vector3(Math.cos(a) * 0.55 * flare, -0.14, Math.sin(a) * 0.55 * flare);
+      return buildBranchGeometry({
+        start,
+        dir,
+        len: 0.82 * flare,
+        radius: sizeVariant === "framing" ? 0.12 : 0.09,
+      });
     });
-  }, []);
+  }, [sizeVariant]);
 
   const limbGeos = useMemo(() => branchDefs.map((def) => buildBranchGeometry(def)), [branchDefs]);
 
-  const flareRadius = variant === "hero" ? 0.26 : 0.19;
+  const flareRadius =
+    sizeVariant === "framing" ? 0.42 : sizeVariant === "hero" ? 0.28 : 0.19;
 
   return (
     <group scale={scale} rotation={[0, yaw, 0]}>
       <mesh position={[0, 0.14, 0]} material={barkMat} castShadow>
-        <cylinderGeometry args={[flareRadius, flareRadius * 0.55, 0.38, 10]} />
+        <cylinderGeometry args={[flareRadius, flareRadius * 0.48, 0.48, 12]} />
       </mesh>
       <mesh geometry={trunkGeo} material={barkMat} castShadow />
       {roots.map((geo, i) => (
@@ -143,20 +162,20 @@ export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingS
       {heroes.map((t, i) => (
         <group key={`hero-${i}`} position={[t.x, t.y, t.z]}>
           <BranchingSilverTree
-            scale={(t.scale ?? 1.28) * 1.22}
+            scale={t.scale ?? 1.28}
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
-            variant="hero"
+            sizeVariant={t.sizeVariant ?? "hero"}
           />
         </group>
       ))}
       {forest.map((t, i) => (
         <group key={`forest-${i}`} position={[t.x, t.y, t.z]}>
           <BranchingSilverTree
-            scale={(t.scale ?? 1.05) * 1.08}
+            scale={(t.scale ?? 1.05) * 1.06}
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
-            variant="forest"
+            sizeVariant={t.sizeVariant ?? "forest"}
           />
         </group>
       ))}
@@ -164,32 +183,44 @@ export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingS
   );
 }
 
-/** 8–10 characterful heroes within ~40 m of spawn. */
+/** 3–5 framing giants + a few mid-ring heroes within ~40 m. */
 export function buildHeroTreePlacements(
   terrainY: (x: number, z: number) => number,
 ): TreePlacement[] {
   const rnd = seededRandom(17);
-  const target = 9;
-  const trees: TreePlacement[] = [];
+  const framingSeeds: Omit<TreePlacement, "y">[] = [
+    { x: SURFACE_SPAWN_X - 13, z: SURFACE_SPAWN_Z - 8, scale: 2.85, yaw: 0.35, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 15, z: SURFACE_SPAWN_Z - 7, scale: 2.95, yaw: 2.65, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X - 10, z: SURFACE_SPAWN_Z - 18, scale: 2.72, yaw: 0.85, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 12, z: SURFACE_SPAWN_Z - 20, scale: 2.88, yaw: 2.35, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X + 1.5, z: SURFACE_SPAWN_Z - 22, scale: 2.55, yaw: Math.PI, sizeVariant: "framing" },
+  ];
+  const framing: TreePlacement[] = framingSeeds.map((t) => {
+    const x = t.x + (rnd() - 0.5) * 1.2;
+    const z = t.z + (rnd() - 0.5) * 1.2;
+    return { ...t, x, z, y: terrainY(x, z) };
+  });
+
+  const mid: TreePlacement[] = [];
   let guard = 0;
-  while (trees.length < target && guard < 120) {
+  while (mid.length < 4 && guard < 80) {
     guard += 1;
     const ang = rnd() * Math.PI * 2;
-    const r = 12 + rnd() * 26;
+    const r = 26 + rnd() * 12;
     const x = SURFACE_SPAWN_X + Math.cos(ang) * r;
     const z = SURFACE_SPAWN_Z + Math.sin(ang) * r;
     if (distXZFromSpawn(x, z) < SURFACE_CAMERA_CLEAR_RADIUS) continue;
     if (distXZFromSpawn(x, z) > 40) continue;
-    const size = 1.08 + rnd() * 0.38;
-    trees.push({
+    mid.push({
       x,
       z,
       y: terrainY(x, z),
-      scale: size,
+      scale: 1.05 + rnd() * 0.28,
       yaw: rnd() * Math.PI * 2,
+      sizeVariant: "hero",
     });
   }
-  return trees;
+  return [...framing, ...mid];
 }
 
 export function buildForestTreePlacements(
@@ -217,6 +248,7 @@ export function buildForestTreePlacements(
       y: terrainY(x, z),
       scale: 0.78 + rnd() * 0.42,
       yaw: rnd() * Math.PI * 2,
+      sizeVariant: "forest",
     });
   }
   return trees;
@@ -240,6 +272,7 @@ export function buildFarForestImpostorLines(
         y: terrainY(x, z),
         scale: 0.92 + (i % 3) * 0.08,
         yaw: ang + Math.PI * 0.5,
+        sizeVariant: "forest",
       });
     }
   }
