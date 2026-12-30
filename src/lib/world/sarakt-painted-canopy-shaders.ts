@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.72;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v24";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v28";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -65,34 +65,22 @@ const CANOPY_TIP_EMISSIVE = /* glsl */ `
 float saraktAlphaEdgeE = smoothstep(0.48, 0.02, diffuseColor.a);
 float litShapeE = saraktAlphaEdgeE;
 totalEmissiveRadiance += vec3(0.541, 0.275, 0.847) * uDuskCanopy * (0.38 + litShapeE * 0.45);
-float saraktOuterFringe = 1.0 - smoothstep(0.08, 0.45, diffuseColor.a);
-float saraktSilhouetteFringe = smoothstep(0.42, 0.9, saraktAlphaEdgeE);
-float saraktTopFringe = smoothstep(0.58, 0.94, vPaintedCanopyUv.y);
 float saraktSolidCrownE = step(0.88, diffuseColor.a);
-float saraktCrimsonMask = clamp(
-  max(saraktOuterFringe * 1.05, saraktSilhouetteFringe * 0.92) * (0.62 + saraktTopFringe * 0.38)
-    + saraktTopFringe * saraktSolidCrownE * uNightCanopy * 0.78,
-  0.0,
-  1.0
-);
 vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
-float saraktCrimsonDrive = max(
-  saraktCrimsonMask,
-  saraktTopFringe * saraktSolidCrownE * uNightCanopy * 0.72
-);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrimsonDrive * uTipGlow * 1.85;
-float saraktFresnel = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.35);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktFresnel * saraktSolidCrownE * uNightCanopy * uTipGlow * 1.28;
-totalEmissiveRadiance += saraktCrimsonGlow * saraktTopFringe * saraktSolidCrownE * uTipGlow * 0.4;
+float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+float saraktFresnelRim = smoothstep(0.66, 0.88, 1.0 - saraktNdV);
+float saraktAlphaRim = smoothstep(0.58, 0.9, saraktAlphaEdgeE) * (1.0 - smoothstep(0.9, 0.99, saraktAlphaEdgeE));
+float saraktSilhouetteRim = max(saraktSolidCrownE * saraktFresnelRim, saraktAlphaRim * (1.0 - saraktSolidCrownE));
+totalEmissiveRadiance += saraktCrimsonGlow * saraktSilhouetteRim * max(uNightCanopy, 0.62) * uTipGlow * 1.92;
 `;
 
 const CANOPY_CRIMSON_DIFFUSE = /* glsl */ `
-vec3 saraktViewDirC = normalize(vViewPosition);
-vec3 saraktNrmC = normalize(normal);
-float saraktRimLitC = pow(1.0 - clamp(dot(saraktNrmC, saraktViewDirC), 0.0, 1.0), 2.05);
 vec3 saraktCrimsonTint = vec3(0.902, 0.173, 0.102);
-float saraktCrownRimMask = max(step(0.88, diffuseColor.a), saraktAlphaEdge);
-diffuseColor.rgb += saraktCrimsonTint * saraktRimLitC * max(uNightCanopy, 0.55) * uTipGlow * 0.52 * saraktCrownRimMask;
+float saraktNdVR = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+float saraktRimBand = smoothstep(0.74, 0.92, 1.0 - saraktNdVR);
+float saraktAlphaBand = smoothstep(0.58, 0.9, saraktAlphaEdge) * (1.0 - smoothstep(0.9, 0.99, saraktAlphaEdge));
+float saraktRimOnly = max(step(0.88, diffuseColor.a) * saraktRimBand, saraktAlphaBand * (1.0 - step(0.88, diffuseColor.a)));
+diffuseColor.rgb += saraktCrimsonTint * saraktRimOnly * max(uNightCanopy, 0.62) * uTipGlow * 0.42;
 `;
 
 /** Plum interior + tip/fringe crimson emissive (no flat material.emissive sheets). */
@@ -129,7 +117,7 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
     if (!shader.fragmentShader.includes("saraktCanopyTex")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", CANOPY_MAP_FRAGMENT);
     }
-    if (!shader.fragmentShader.includes("saraktCrimsonMask")) {
+    if (!shader.fragmentShader.includes("saraktSilhouetteRim")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <emissive_fragment>", CANOPY_TIP_EMISSIVE);
     }
     if (!shader.fragmentShader.includes("saraktRimLitC")) {

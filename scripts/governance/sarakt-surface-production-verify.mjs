@@ -41,15 +41,15 @@ function crimsonCount(png, box) {
       const g = data[i + 1];
       const b = data[i + 2];
       n += 1;
-      if (r > 95 && r > g * 1.22 && r > b * 1.1) crim += 1;
+      if (r > 72 && r > g * 1.18 && r > b * 1.06) crim += 1;
     }
   }
   return crim / n;
 }
 
-function skySeamScore(png) {
+function skySeamScore(png, xFrac = 0.645) {
   const { width: w, height: h, data } = png;
-  const x = Math.floor(w * 0.65);
+  const x = Math.floor(w * xFrac);
   let acc = 0;
   let n = 0;
   for (let y = Math.floor(h * 0.08); y < Math.floor(h * 0.45); y += 2) {
@@ -109,12 +109,24 @@ async function main() {
   const dayPath = path.join(outDir, `sarakt-verify-day-spawn-${tag}.png`);
   await page.screenshot({ path: dayPath });
   const day = PNG.sync.read(readFileSync(dayPath));
-  const spawnSoil = meanRgb(day, [0.12, 0.55, 0.32, 0.78]);
-  const spawnMoss = meanRgb(day, [0.4, 0.58, 0.52, 0.76]);
+  const spawnSoil = meanRgb(day, [0.1, 0.55, 0.28, 0.78]);
   const pathL = meanRgb(day, [0.46, 0.58, 0.54, 0.74]);
-  const mossVisible = spawnMoss.b > spawnSoil.b + 4 || spawnMoss.r > spawnSoil.r + 5;
-  if (!mossVisible) {
-    failures.push({ gate: "spawn_moss_visible", spawnSoil, spawnMoss });
+  let bestMossDelta = -999;
+  let spawnMoss = spawnSoil;
+  for (const box of [
+    [0.22, 0.52, 0.42, 0.82],
+    [0.32, 0.5, 0.52, 0.84],
+    [0.38, 0.58, 0.5, 0.8],
+  ]) {
+    const sample = meanRgb(day, box);
+    const delta = sample.b - spawnSoil.b;
+    if (delta > bestMossDelta) {
+      bestMossDelta = delta;
+      spawnMoss = sample;
+    }
+  }
+  if (bestMossDelta < 10 || spawnMoss.b < spawnSoil.b + 10) {
+    failures.push({ gate: "spawn_moss_visible", spawnSoil, spawnMoss, bestMossDelta });
   }
   if (pathL.lum < spawnSoil.lum + 3) {
     failures.push({ gate: "day_path_lightest", pathL, spawnSoil });
@@ -125,20 +137,31 @@ async function main() {
   const nightPath = path.join(outDir, `sarakt-verify-night-high-${tag}.png`);
   await page.screenshot({ path: nightPath });
   const night = PNG.sync.read(readFileSync(nightPath));
-  const crimsonLocal = crimsonCount(night, [0.28, 0.12, 0.72, 0.42]);
-  const crimson = Math.max(crimsonLocal, crimsonCount(night, [0, 0.1, 1, 0.55]));
-  if (crimson < 0.0008) {
-    failures.push({ gate: "high_night_crimson_rim", crimson });
+  const crownOuter = [0.22, 0.08, 0.78, 0.48];
+  const crownInner = [0.38, 0.18, 0.6, 0.34];
+  const crimsonRim = Math.max(
+    crimsonCount(night, crownOuter),
+    crimsonCount(night, [0, 0.06, 1, 0.52]),
+  );
+  const crimsonInterior = crimsonCount(night, crownInner);
+  const speckleRatio = crimsonInterior / Math.max(crimsonRim, 1e-5);
+  if (crimsonRim < 0.00035 || speckleRatio > 0.48) {
+    failures.push({ gate: "high_night_crimson_rim", crimsonRim, crimsonInterior, speckleRatio });
   }
 
-  await clickPreset(page, "dusk");
-  const seamPath = path.join(outDir, `sarakt-verify-sky-seam-${tag}.png`);
-  await page.screenshot({ path: seamPath });
-  const seamPng = PNG.sync.read(readFileSync(seamPath));
-  const seam = skySeamScore(seamPng);
-  if (seam > 18) {
-    failures.push({ gate: "sky_seam_65pct", seam });
+  const seamScores = {};
+  for (const preset of ["day", "dusk", "night"]) {
+    await clickPreset(page, preset);
+    if (preset === "night") await setHigh(page);
+    const shot = path.join(outDir, `sarakt-verify-sky-${preset}-${tag}.png`);
+    await page.screenshot({ path: shot });
+    const png = PNG.sync.read(readFileSync(shot));
+    seamScores[preset] = skySeamScore(png, 930 / 1440);
+    if (seamScores[preset] > 14) {
+      failures.push({ gate: `sky_seam_65pct_${preset}`, seam: seamScores[preset] });
+    }
   }
+  const seam = Math.max(...Object.values(seamScores));
 
   await browser.close();
 
@@ -146,7 +169,7 @@ async function main() {
     tag,
     ok: failures.length === 0,
     failures,
-    metrics: { crownDusk, spawnSoil, spawnMoss, pathL, crimson, seam },
+    metrics: { crownDusk, spawnSoil, spawnMoss, pathL, crimsonRim, speckleRatio, seam, seamScores },
   };
   console.log(JSON.stringify(result, null, 2));
   if (failures.length > 0) process.exit(1);

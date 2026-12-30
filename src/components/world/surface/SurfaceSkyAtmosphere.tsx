@@ -19,6 +19,7 @@ import {
   starfieldIntensity,
 } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { SKY_STRIP_U_OFFSET } from "@/lib/world/surface-sky-strip";
 
 type SurfaceSkyAtmosphereProps = {
   cyclePhase: number;
@@ -39,20 +40,20 @@ uniform sampler2D uNightStrip;
 uniform float uNight;
 uniform float uDusk;
 uniform float uHasTex;
+uniform float uStripOffset;
+uniform float uShowMoon;
 varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
-  float u0 = fract(u);
-  float du = 0.016;
-  vec3 cm = texture2D(tex, vec2(u0, v)).rgb;
+  float u0 = fract(u + uStripOffset);
+  float du = 0.022;
+  vec3 c0 = texture2D(tex, vec2(u0, v)).rgb;
   vec3 cl = texture2D(tex, vec2(fract(u0 - du), v)).rgb;
   vec3 cr = texture2D(tex, vec2(fract(u0 + du), v)).rgb;
-  vec3 c = (cl + cm * 2.0 + cr) * 0.25;
-  float seamDist = min(u0, 1.0 - u0);
-  vec3 opp = texture2D(tex, vec2(fract(u0 + 0.5), v)).rgb;
-  float seamFix = smoothstep(0.11, 0.0, seamDist);
-  c = mix(c, mix(opp, c, 0.72), seamFix * 0.95);
-  return c;
+  vec3 cm = (cl + c0 * 2.0 + cr) * 0.25;
+  vec3 wrapBlend = texture2D(tex, vec2(fract(u0 + 0.5), v)).rgb;
+  float seamW = smoothstep(0.14, 0.0, min(u0, 1.0 - u0));
+  return mix(cm, mix(wrapBlend, cm, 0.68), seamW * 0.92);
 }
 
 void main() {
@@ -82,22 +83,20 @@ void main() {
   float h = dir.y * 0.5 + 0.5;
   col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2);
 
-  vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
-  float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
-  float moonDisc = smoothstep(0.0062, 0.0042, moonAng);
-  float moonHalo = smoothstep(0.016, 0.008, moonAng) * (1.0 - moonDisc) * 0.08;
-  vec3 sunLite = normalize(vec3(0.35, 0.55, 0.76));
-  float term = dot(dir, sunLite) * 0.5 + 0.5;
-  vec3 moonBase = vec3(0.58, 0.54, 0.68);
-  vec3 moonShade = vec3(0.34, 0.32, 0.44);
-  vec3 moonCol = mix(moonShade, moonBase, term);
-  vec3 moonGlow = vec3(0.48, 0.42, 0.62) * moonHalo;
-  col = mix(col, moonCol, moonDisc * mix(0.14, 0.11, uNight));
-  col += moonGlow * mix(0.035, 0.022, uNight);
-
-  float seamAngle = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
-  float seamLine = smoothstep(0.035, 0.0, min(seamAngle, 1.0 - seamAngle));
-  col = mix(col, mix(dayCol, nightCol, uNight * 0.5), seamLine * 0.28);
+  if (uShowMoon > 0.5) {
+    vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
+    float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
+    float moonDisc = smoothstep(0.0062, 0.0042, moonAng);
+    float moonHalo = smoothstep(0.016, 0.008, moonAng) * (1.0 - moonDisc) * 0.08;
+    vec3 sunLite = normalize(vec3(0.35, 0.55, 0.76));
+    float term = dot(dir, sunLite) * 0.5 + 0.5;
+    vec3 moonBase = vec3(0.58, 0.54, 0.68);
+    vec3 moonShade = vec3(0.34, 0.32, 0.44);
+    vec3 moonCol = mix(moonShade, moonBase, term);
+    vec3 moonGlow = vec3(0.48, 0.42, 0.62) * moonHalo;
+    col = mix(col, moonCol, moonDisc * mix(0.14, 0.11, uNight));
+    col += moonGlow * mix(0.035, 0.022, uNight);
+  }
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -143,6 +142,8 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
         uNight: new Uniform(0),
         uDusk: new Uniform(0),
         uHasTex: new Uniform(textures?.v3?.skyDayStrip ? 1 : 0),
+        uStripOffset: new Uniform(SKY_STRIP_U_OFFSET),
+        uShowMoon: new Uniform(1),
       },
       vertexShader: skyVertex,
       fragmentShader: skyFragment,

@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v26";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v30";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -72,6 +72,27 @@ vec4 mossMacroSample(vec2 worldXZ) {
 vec4 soilAlignedSample(sampler2D tex, vec2 worldXZ) {
   return texture2D(tex, fract(worldXZ * uTile));
 }
+float spawnMossBlob(vec2 xz) {
+  float cellW = 0.17;
+  vec2 p = xz * cellW;
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  float minSq = 1e4;
+  for (float oy = -1.0; oy <= 1.0; oy += 1.0) {
+    for (float ox = -1.0; ox <= 1.0; ox += 1.0) {
+      vec2 g = vec2(ox, oy);
+      vec2 cell = i + g;
+      float pick = saraktHash(cell + 41.7);
+      if (pick < 0.58) continue;
+      vec2 o = vec2(saraktHash(cell), saraktHash(cell + 19.3));
+      vec2 diff = g + o - f;
+      minSq = min(minSq, dot(diff, diff));
+    }
+  }
+  float r = 0.38 + saraktHash(i + 77.1) * 0.52;
+  float blob = 1.0 - smoothstep(r * 0.38, r * 0.98, sqrt(minSq));
+  return blob * blob;
+}
 `;
 
 const FRAG_SPLAT = /* glsl */ `
@@ -100,34 +121,38 @@ float mossEdgeNoise = saraktNoise(xz * 0.48 + vec2(12.0, 3.0));
 float mossFeather = smoothstep(0.1, 0.55, pathMask * (0.65 + mossEdgeNoise * 0.5));
 
 float mossMacro = saraktNoise(xz * 0.038 + vec2(11.0, 3.0));
-float mossBlob = smoothstep(0.26, 0.64, saraktNoise(xz * 0.09 + vec2(4.0, 17.0)));
-float spawnDist = length(xz - uSpawnXZ);
-float spawnMossZone = smoothstep(18.0, 2.8, spawnDist);
-float mossPresence = mix(mossBlob, max(mossBlob, 0.58), spawnMossZone * 0.78);
+float mossBlobFar = smoothstep(0.38, 0.72, saraktNoise(xz * 0.09 + vec2(4.0, 17.0)));
 float mossMask = smoothstep(0.22, 0.54, mossMacro) * (1.0 - mossFeather * 0.8);
-mossMask *= mossPresence;
-mossMask = clamp(mossMask * (1.0 + spawnMossZone * 0.72) + spawnMossZone * mossBlob * 0.2, 0.0, 0.42);
+mossMask *= mossBlobFar;
+mossMask = clamp(mossMask * 1.22, 0.0, 0.38);
+
+float spawnDist = length(xz - uSpawnXZ);
+float spawnZone = 1.0 - smoothstep(22.0, 25.0, spawnDist);
+float spawnBlob = spawnMossBlob(xz) * spawnZone * (1.0 - pathMask * 0.96);
+vec3 spawnMossRgb = vec3(0.612, 0.408, 0.871);
+mossMask *= 1.0 - spawnZone * 0.92;
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
 float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 
 vec3 violetMossPatch = vec3(0.498, 0.278, 0.882);
-float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84, 0.0, 1.0);
+float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84 + spawnBlob * 0.88, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mix(mossC.rgb, violetMossPatch, 0.78) * mossMask + rockC.rgb * rockMask;
 
 vec3 dryPath = mix(pathTile.rgb, vec3(0.74, 0.7, 0.8), 0.52);
 vec3 pathCol = dryPath * 1.22 + vec3(0.04, 0.03, 0.05);
 col = mix(col, pathCol, clamp(pathMask, 0.0, 1.0));
-col = mix(col, violetMossPatch * 0.82, (1.0 - pathMask) * mossFeather * 0.38);
+col = mix(col, violetMossPatch * 0.82, (1.0 - pathMask) * mossFeather * 0.28 * (1.0 - spawnZone));
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
+col = mix(col, spawnMossRgb, clamp(spawnBlob * 1.05, 0.0, 1.0) * 0.99);
 
 float veinLuma = max(veinC.r, max(veinC.g, veinC.b)) * (0.55 + veinC.a * 0.45);
 vec3 veinViolet = vec3(0.541, 0.275, 0.847);
 vec3 veinCrimson = vec3(0.902, 0.173, 0.102);
 vec3 veinLine = mix(veinViolet * veinLuma * 0.35, veinCrimson * veinLuma, uNight);
-col += veinLine * (0.36 + veinLuma * (0.32 + uNight * 0.48));
+col += veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42));
 
 col = mix(col, col * vec3(0.82, 0.78, 0.92), uNight * 0.14);
 
