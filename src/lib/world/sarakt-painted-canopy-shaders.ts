@@ -7,7 +7,14 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.72;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v20";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v24";
+
+/** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
+export function canopyNightShaderBlend(cyclePhase: number): number {
+  const n = nightBlend(cyclePhase);
+  const dusk = duskHorizonStrength(cyclePhase);
+  return n * (1 - dusk * 0.94);
+}
 
 const VERT_DECL = /* glsl */ `varying vec2 vPaintedCanopyUv;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -76,6 +83,16 @@ float saraktCrimsonDrive = max(
 totalEmissiveRadiance += saraktCrimsonGlow * saraktCrimsonDrive * uTipGlow * 1.85;
 float saraktFresnel = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.35);
 totalEmissiveRadiance += saraktCrimsonGlow * saraktFresnel * saraktSolidCrownE * uNightCanopy * uTipGlow * 1.28;
+totalEmissiveRadiance += saraktCrimsonGlow * saraktTopFringe * saraktSolidCrownE * uTipGlow * 0.4;
+`;
+
+const CANOPY_CRIMSON_DIFFUSE = /* glsl */ `
+vec3 saraktViewDirC = normalize(vViewPosition);
+vec3 saraktNrmC = normalize(normal);
+float saraktRimLitC = pow(1.0 - clamp(dot(saraktNrmC, saraktViewDirC), 0.0, 1.0), 2.05);
+vec3 saraktCrimsonTint = vec3(0.902, 0.173, 0.102);
+float saraktCrownRimMask = max(step(0.88, diffuseColor.a), saraktAlphaEdge);
+diffuseColor.rgb += saraktCrimsonTint * saraktRimLitC * max(uNightCanopy, 0.55) * uTipGlow * 0.52 * saraktCrownRimMask;
 `;
 
 /** Plum interior + tip/fringe crimson emissive (no flat material.emissive sheets). */
@@ -115,6 +132,12 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
     if (!shader.fragmentShader.includes("saraktCrimsonMask")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <emissive_fragment>", CANOPY_TIP_EMISSIVE);
     }
+    if (!shader.fragmentShader.includes("saraktRimLitC")) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <normal_fragment_begin>",
+        `#include <normal_fragment_begin>\n${CANOPY_CRIMSON_DIFFUSE}`,
+      );
+    }
     if (!shader.fragmentShader.includes("saraktDither")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", DITHER_ALPHATEST);
     }
@@ -139,9 +162,10 @@ export function updatePaintedCanopyMaterialFrame(
 ): void {
   const n = nightBlend(cyclePhase);
   const dusk = duskHorizonStrength(cyclePhase);
+  const nightForShader = canopyNightShaderBlend(cyclePhase);
   const scale = Math.max(0.2, Math.min(1, nightEmissiveScale));
 
-  if (dusk > 0.12 && n < 0.45) {
+  if (dusk > 0.12) {
     material.color.copy(DAY_VIOLET).lerp(new Color("#8a46d8"), Math.min(1, dusk * 1.1));
     material.emissive.set("#8a46d8").multiplyScalar(dusk * 0.14);
     material.emissiveIntensity = dusk * 0.42;
@@ -168,14 +192,14 @@ export function updatePaintedCanopyMaterialFrame(
   if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = elapsedTime;
   const tipVal = Math.min(
     MAX_CANOPY_EMISSIVE,
-    n < 0.12 ? 0 : 0.55 + n * (0.58 + 0.5 * scale),
+    dusk > 0.12 ? dusk * 0.38 : n < 0.12 ? 0 : 0.55 + nightForShader * (0.62 + 0.5 * scale),
   );
   const tip = material.userData.tipGlowUniform as { value: number } | undefined;
   if (tip) tip.value = tipVal;
   else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = tipVal;
   const nightU = material.userData.nightCanopyUniform as { value: number } | undefined;
-  if (nightU) nightU.value = n;
-  else if (shader?.uniforms?.uNightCanopy) shader.uniforms.uNightCanopy.value = n;
+  if (nightU) nightU.value = nightForShader;
+  else if (shader?.uniforms?.uNightCanopy) shader.uniforms.uNightCanopy.value = nightForShader;
   const duskU = material.userData.duskCanopyUniform as { value: number } | undefined;
   if (duskU) duskU.value = dusk;
   else if (shader?.uniforms?.uDuskCanopy) shader.uniforms.uDuskCanopy.value = dusk;

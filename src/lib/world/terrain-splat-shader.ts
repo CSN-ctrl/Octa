@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v24";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v26";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -100,10 +100,13 @@ float mossEdgeNoise = saraktNoise(xz * 0.48 + vec2(12.0, 3.0));
 float mossFeather = smoothstep(0.1, 0.55, pathMask * (0.65 + mossEdgeNoise * 0.5));
 
 float mossMacro = saraktNoise(xz * 0.038 + vec2(11.0, 3.0));
-float mossBlob = smoothstep(0.38, 0.72, saraktNoise(xz * 0.09 + vec2(4.0, 17.0)));
+float mossBlob = smoothstep(0.26, 0.64, saraktNoise(xz * 0.09 + vec2(4.0, 17.0)));
+float spawnDist = length(xz - uSpawnXZ);
+float spawnMossZone = smoothstep(18.0, 2.8, spawnDist);
+float mossPresence = mix(mossBlob, max(mossBlob, 0.58), spawnMossZone * 0.78);
 float mossMask = smoothstep(0.22, 0.54, mossMacro) * (1.0 - mossFeather * 0.8);
-mossMask *= mossBlob;
-mossMask = clamp(mossMask * 1.22, 0.0, 0.38);
+mossMask *= mossPresence;
+mossMask = clamp(mossMask * (1.0 + spawnMossZone * 0.72) + spawnMossZone * mossBlob * 0.2, 0.0, 0.42);
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
 float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);

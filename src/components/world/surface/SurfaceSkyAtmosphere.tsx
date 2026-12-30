@@ -43,15 +43,15 @@ varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
   float u0 = fract(u);
-  float du = 0.0045;
+  float du = 0.016;
   vec3 cm = texture2D(tex, vec2(u0, v)).rgb;
   vec3 cl = texture2D(tex, vec2(fract(u0 - du), v)).rgb;
   vec3 cr = texture2D(tex, vec2(fract(u0 + du), v)).rgb;
   vec3 c = (cl + cm * 2.0 + cr) * 0.25;
   float seamDist = min(u0, 1.0 - u0);
   vec3 opp = texture2D(tex, vec2(fract(u0 + 0.5), v)).rgb;
-  float seamFix = smoothstep(0.06, 0.0, seamDist);
-  c = mix(c, mix(opp, c, 0.62), seamFix * 0.88);
+  float seamFix = smoothstep(0.11, 0.0, seamDist);
+  c = mix(c, mix(opp, c, 0.72), seamFix * 0.95);
   return c;
 }
 
@@ -96,8 +96,8 @@ void main() {
   col += moonGlow * mix(0.035, 0.022, uNight);
 
   float seamAngle = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
-  float seamLine = smoothstep(0.05, 0.0, min(seamAngle, 1.0 - seamAngle));
-  col = mix(col, zenith, seamLine * mix(0.42, 0.55, uDusk));
+  float seamLine = smoothstep(0.035, 0.0, min(seamAngle, 1.0 - seamAngle));
+  col = mix(col, mix(dayCol, nightCol, uNight * 0.5), seamLine * 0.28);
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -151,7 +151,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
     });
   }, [textures]);
 
-  const domeGeo = useMemo(() => new SphereGeometry(76, 64, 24), []);
+  const domeGeo = useMemo(() => new SphereGeometry(76, 96, 32), []);
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
 
   useFrame((state) => {
