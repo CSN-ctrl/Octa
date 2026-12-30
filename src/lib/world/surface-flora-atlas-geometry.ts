@@ -7,7 +7,11 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   FERN_ATLAS_UV,
   GRASS_ATLAS_UV,
-} from "@/lib/world/sarakt-world-texture-paths";
+  FOLIAGE_CANOPY_ATLAS_UV,
+  FOLIAGE_CANOPY_CLUMP_UVS,
+} from "@/lib/world/sarakt-v3-atlas-regions";
+
+export { FOLIAGE_CANOPY_ATLAS_UV, FOLIAGE_CANOPY_CLUMP_UVS };
 
 /** Map plane UV into an atlas sub-rectangle (texture uses `flipY: true`, matching leaf canopy cards). */
 export function applyAtlasRegion(
@@ -60,6 +64,25 @@ export function buildAtlasFernRosetteGeometry(): BufferGeometry {
     geo.rotateX(-0.38);
     geo.rotateY(a);
     geo.translate(Math.cos(a) * 0.06, h * 0.38, Math.sin(a) * 0.06);
+    parts.push(geo);
+  }
+  const merged = mergeGeometries(parts, false);
+  for (const g of parts) g.dispose();
+  return merged ?? parts[0]!;
+}
+
+/** Two crossed painted cards for one canopy-atlas clump shape. */
+export function buildCanopyClumpCrossGeometry(
+  region: { u0: number; u1: number; v0: number; v1: number },
+): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const w = 1.15;
+  const h = 1.05;
+  for (const rotY of [0, Math.PI * 0.5]) {
+    const geo = new PlaneGeometry(w, h, 1, 2);
+    applyAtlasRegion(geo, region);
+    geo.translate(0, h * 0.38, 0);
+    geo.rotateY(rotY);
     parts.push(geo);
   }
   const merged = mergeGeometries(parts, false);

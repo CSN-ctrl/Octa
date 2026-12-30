@@ -55,16 +55,15 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
         color: "#140d1e",
         roughness: 0.96,
         metalness: 0.02,
-        emissive: new Color("#2a1840").lerp(new Color("#4a1838"), night * 0.5),
-        emissiveIntensity: 0.1 + night * 0.15,
       });
     }
     const mat = new MeshStandardMaterial({
-      map: textures.v3.soil,
+      map: textures.v3.soilAlbedo,
+      emissiveMap: textures.v3.soilVeinsEmissive,
+      emissive: new Color("#2a1050").lerp(new Color("#6a1838"), night),
+      emissiveIntensity: 0.06 + night * 0.42,
       roughness: 0.94,
       metalness: 0.02,
-      emissive: new Color("#1a1028"),
-      emissiveIntensity: 0.08 + night * 0.14,
     });
     mat.userData.mossMap = textures.v3.moss;
     mat.userData.pathMap = textures.v3.path;
@@ -81,7 +80,8 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
       uniforms: { uNight: { value: number } };
     };
     shader.uniforms.uNight.value = night;
-    mat.emissiveIntensity = 0.08 + night * 0.14;
+    mat.emissive.set(new Color("#2a1050").lerp(new Color("#8a2040"), night));
+    mat.emissiveIntensity = 0.05 + night * 0.48;
   });
 
   return <mesh geometry={geometry} receiveShadow castShadow material={material} />;

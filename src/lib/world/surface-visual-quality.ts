@@ -4,14 +4,15 @@ export type SurfaceFloraCounts = {
   grass: number;
   fern: number;
   heroTrees: number;
-  forestTrees: number;
+  nearForestTrees: number;
+  midForestTrees: number;
   rocks: number;
 };
 
 const FLORA_BY_TIER: Record<GraphicsTierId, SurfaceFloraCounts> = {
-  low: { grass: 72, fern: 36, heroTrees: 4, forestTrees: 14, rocks: 38 },
-  medium: { grass: 110, fern: 48, heroTrees: 4, forestTrees: 20, rocks: 48 },
-  high: { grass: 160, fern: 68, heroTrees: 4, forestTrees: 28, rocks: 58 },
+  low: { grass: 95, fern: 42, heroTrees: 9, nearForestTrees: 16, midForestTrees: 22, rocks: 38 },
+  medium: { grass: 130, fern: 55, heroTrees: 9, nearForestTrees: 22, midForestTrees: 30, rocks: 48 },
+  high: { grass: 175, fern: 72, heroTrees: 9, nearForestTrees: 28, midForestTrees: 38, rocks: 58 },
 };
 
 export function surfaceFloraCountsForTier(tier: GraphicsTierId): SurfaceFloraCounts {

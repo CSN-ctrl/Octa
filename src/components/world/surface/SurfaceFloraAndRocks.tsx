@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import {
   BranchingSilverForest,
+  buildFarForestImpostorLines,
   buildForestTreePlacements,
   buildHeroTreePlacements,
 } from "@/components/world/surface/BranchingSilverTrees";
@@ -48,17 +49,21 @@ export function SurfaceFloraAndRocks({
   }, [surfaceEntered]);
 
   const heroes = useMemo(() => buildHeroTreePlacements(surfaceTerrainHeight), []);
-  const forest = useMemo(
-    () => buildForestTreePlacements(counts.forestTrees, 99, surfaceTerrainHeight),
-    [counts.forestTrees],
-  );
-
   const nearForest = useMemo(
-    () => forest.filter((t) => distXZFromSpawn(t.x, t.z) < 38),
-    [forest],
+    () => buildForestTreePlacements(counts.nearForestTrees, 88, surfaceTerrainHeight, 22, 48),
+    [counts.nearForestTrees],
   );
+  const midForest = useMemo(
+    () =>
+      buildForestTreePlacements(counts.midForestTrees, 99, surfaceTerrainHeight, 48, 78).map((t) => ({
+        ...t,
+        scale: (t.scale ?? 1) * 0.82,
+      })),
+    [counts.midForestTrees],
+  );
+  const farImpostors = useMemo(() => buildFarForestImpostorLines(surfaceTerrainHeight), []);
 
-  const allTrees = useMemo(() => [...heroes, ...nearForest], [heroes, nearForest]);
+  const fullTrees = useMemo(() => [...heroes, ...nearForest, ...midForest], [heroes, nearForest, midForest]);
 
   return (
     <group>
@@ -68,7 +73,7 @@ export function SurfaceFloraAndRocks({
         grassCount={counts.grass}
         fernCount={counts.fern}
         graphicsTierId={graphicsTierId}
-        trees={allTrees}
+        trees={fullTrees}
       />
       {surfaceEntered && graphicsTierId === "high" ? (
         <SaraktOnyroHeroTrees
@@ -81,10 +86,10 @@ export function SurfaceFloraAndRocks({
       {surfaceEntered ? (
         <SaraktOnyroAccents cyclePhase={cyclePhase} manifest={onyroManifest} />
       ) : null}
-      <BranchingSilverForest cyclePhase={cyclePhase} heroes={heroes} forest={nearForest} />
-      <SurfaceForestImpostors forest={forest} />
+      <BranchingSilverForest cyclePhase={cyclePhase} heroes={heroes} forest={[...nearForest, ...midForest]} />
+      <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
       <SurfaceMetallicRocks cyclePhase={cyclePhase} count={counts.rocks} />
-      <SurfaceContactShadows trees={allTrees} />
+      <SurfaceContactShadows trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)} />
     </group>
   );
 }

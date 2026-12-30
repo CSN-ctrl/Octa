@@ -4,20 +4,25 @@ import {
   BufferGeometry,
   CatmullRomCurve3,
   Color,
-  DoubleSide,
-  MeshStandardMaterial,
+  MeshBasicMaterial,
   TubeGeometry,
   Vector3,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import {
   SURFACE_CAMERA_CLEAR_RADIUS,
+  SURFACE_SPAWN_X,
+  SURFACE_SPAWN_Z,
   distXZFromSpawn,
 } from "@/lib/world/surface-spawn-anchor";
-import { applyFoliageWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
-import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
+import { PaintedCanopyCluster } from "@/components/world/surface/PaintedCanopyCluster";
+import { seededRandom } from "@/lib/world/surface-seeded-random";
+import {
+  branchDefinitionsForVariant,
+  canopyClumpAnchorsForTree,
+  type TreeBranchDef,
+} from "@/lib/world/sarakt-tree-branches";
 
 export type TreePlacement = {
   x: number;
@@ -47,146 +52,31 @@ function buildTrunkGeometry(height: number, radius: number, segments: number): B
   return new TubeGeometry(curve, segments, radius, 5, false);
 }
 
-function buildBranchGeometry(
-  start: Vector3,
-  dir: Vector3,
-  length: number,
-  radius: number,
-): BufferGeometry {
-  const end = start.clone().add(dir.clone().normalize().multiplyScalar(length));
-  const mid = start.clone().lerp(end, 0.5).add(new Vector3(0.04, 0.08, -0.03));
-  const curve = new CatmullRomCurve3([start, mid, end]);
-  return new TubeGeometry(curve, 10, radius, 5, false);
+function buildBranchGeometry(def: TreeBranchDef): BufferGeometry {
+  const end = def.start.clone().add(def.dir.clone().normalize().multiplyScalar(def.len));
+  const mid = def.start.clone().lerp(end, 0.5).add(new Vector3(0.04, 0.08, -0.03));
+  const curve = new CatmullRomCurve3([def.start, mid, end]);
+  return new TubeGeometry(curve, 10, def.radius, 5, false);
 }
 
-function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
+function useBarkMaterial(cyclePhase: number): MeshBasicMaterial {
   const textures = useSaraktWorldTextures();
-  const matRef = useRef<MeshStandardMaterial | null>(null);
+  const matRef = useRef<MeshBasicMaterial | null>(null);
   const mat = useMemo(() => {
-    const m = new MeshStandardMaterial({
-      color: "#f4f0fa",
-      roughness: 0.9,
-      metalness: 0.04,
-      flatShading: true,
-    });
+    const m = new MeshBasicMaterial({ color: "#f4f0fa" });
     if (textures?.bark.albedo) m.map = textures.bark.albedo;
     matRef.current = m;
     return m;
   }, [textures]);
 
   useFrame(() => {
-    const mat = matRef.current;
-    if (!mat) return;
+    const m = matRef.current;
+    if (!m) return;
     const n = nightBlend(cyclePhase);
-    mat.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.32));
-    mat.emissive.set("#d0a2ea");
-    mat.emissiveIntensity = n * 0.05;
+    m.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.28));
   });
 
   return mat;
-}
-
-function CanopyCluster({
-  cyclePhase,
-  variant,
-}: {
-  cyclePhase: number;
-  variant: "hero" | "forest";
-}) {
-  const matRef = useRef<MeshStandardMaterial>(null);
-  const textures = useSaraktWorldTextures();
-  const n = nightBlend(cyclePhase);
-
-  const foliageColor = useMemo(() => {
-    const day = new Color("#6d2cdd");
-    const nightCrimson = new Color("#e62c1a");
-    return day.clone().lerp(nightCrimson, n * 0.82);
-  }, [n]);
-
-  const clumps = useMemo(
-    () =>
-      variant === "hero"
-        ? [
-            { pos: [0, 0.15, 0] as const, s: 2.35 },
-            { pos: [0.55, 0.05, -0.35] as const, s: 1.65 },
-            { pos: [-0.45, -0.05, 0.42] as const, s: 1.45 },
-          ]
-        : [
-            { pos: [0, 0.1, 0] as const, s: 1.55 },
-            { pos: [0.35, 0, -0.22] as const, s: 1.05 },
-          ],
-    [variant],
-  );
-
-  const fringeCards = useMemo(() => {
-    const count = variant === "hero" ? 10 : 6;
-    const out: { pos: Vector3; rot: [number, number, number]; scale: number }[] = [];
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const r = variant === "hero" ? 1.55 + (i % 2) * 0.25 : 1.05;
-      out.push({
-        pos: new Vector3(Math.cos(a) * r, 0.35 + (i % 3) * 0.12, Math.sin(a) * r),
-        rot: [0.25, a + 0.4, 0.1],
-        scale: 0.55 + (i % 2) * 0.12,
-      });
-    }
-    return out;
-  }, [variant]);
-
-  const foliageMat = useMemo(() => {
-    const mat = new MeshStandardMaterial({
-      color: foliageColor,
-      transparent: true,
-      alphaTest: 0.35,
-      side: DoubleSide,
-      depthWrite: false,
-      roughness: 0.88,
-      metalness: 0,
-      flatShading: true,
-    });
-    if (textures?.leaf.albedo) mat.map = textures.leaf.albedo;
-    applyFoliageWindShader(mat);
-    matRef.current = mat;
-    return mat;
-  }, [foliageColor, textures]);
-
-  const clumpMat = useMemo(() => {
-    const mat = new MeshStandardMaterial({
-      color: foliageColor,
-      roughness: 0.92,
-      metalness: 0,
-      flatShading: true,
-    });
-    if (textures?.leaf.albedo) mat.map = textures.leaf.albedo;
-    return mat;
-  }, [foliageColor, textures]);
-
-  useFrame((state) => {
-    const mat = matRef.current;
-    if (!mat) return;
-    const nb = nightBlend(cyclePhase);
-    mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = Math.min(0.38, surfaceFloraEmissiveIntensity(cyclePhase) * (0.25 + nb * 0.22));
-    const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
-    if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
-  });
-
-  if (!textures) return null;
-
-  return (
-    <group position={[0, 2.55, 0]}>
-      {clumps.map((c, i) => (
-        <mesh key={`clump-${i}`} position={c.pos} scale={c.s} material={clumpMat}>
-          <icosahedronGeometry args={[0.72, 0]} />
-        </mesh>
-      ))}
-      {fringeCards.map((c, i) => (
-        <mesh key={`fringe-${i}`} position={c.pos} rotation={c.rot} scale={c.scale} material={foliageMat}>
-          <planeGeometry args={[1.1, 0.85]} />
-        </mesh>
-      ))}
-    </group>
-  );
 }
 
 export function BranchingSilverTree({
@@ -196,8 +86,19 @@ export function BranchingSilverTree({
   variant,
 }: BranchingSilverTreeProps) {
   const barkMat = useBarkMaterial(cyclePhase);
+  const branchDefs = useMemo(() => branchDefinitionsForVariant(variant), [variant]);
+  const canopyAnchors = useMemo(
+    () => canopyClumpAnchorsForTree(branchDefs, variant, yaw + scale * 0.17),
+    [branchDefs, variant, yaw, scale],
+  );
+
   const trunkGeo = useMemo(
-    () => buildTrunkGeometry(variant === "hero" ? 3.4 : 2.6, variant === "hero" ? 0.16 : 0.12, 16),
+    () =>
+      buildTrunkGeometry(
+        variant === "hero" ? 3.6 : 2.8,
+        variant === "hero" ? 0.19 : 0.14,
+        18,
+      ),
     [variant],
   );
   const roots = useMemo(() => {
@@ -205,30 +106,27 @@ export function BranchingSilverTree({
       const a = (i / 4) * Math.PI * 2 + 0.2;
       const start = new Vector3(0, 0.05, 0);
       const dir = new Vector3(Math.cos(a) * 0.5, -0.12, Math.sin(a) * 0.5);
-      return buildBranchGeometry(start, dir, 0.55, 0.07);
+      return buildBranchGeometry({ start, dir, len: 0.72, radius: 0.09 });
     });
   }, []);
 
-  const limbs = useMemo(() => {
-    const h = 1.45;
-    return [
-      { start: new Vector3(0, h, 0), dir: new Vector3(0.55, 0.38, 0.12), len: 0.72 },
-      { start: new Vector3(0, h + 0.15, 0), dir: new Vector3(-0.48, 0.42, -0.18), len: 0.68 },
-      { start: new Vector3(0, h + 0.35, 0), dir: new Vector3(0.12, 0.5, 0.45), len: 0.62 },
-      { start: new Vector3(0, h + 0.52, 0), dir: new Vector3(-0.22, 0.46, -0.4), len: 0.58 },
-    ].map((b) => buildBranchGeometry(b.start, b.dir, b.len, 0.055));
-  }, []);
+  const limbGeos = useMemo(() => branchDefs.map((def) => buildBranchGeometry(def)), [branchDefs]);
+
+  const flareRadius = variant === "hero" ? 0.26 : 0.19;
 
   return (
     <group scale={scale} rotation={[0, yaw, 0]}>
-      <mesh geometry={trunkGeo} material={barkMat} />
+      <mesh position={[0, 0.14, 0]} material={barkMat} castShadow>
+        <cylinderGeometry args={[flareRadius, flareRadius * 0.55, 0.38, 10]} />
+      </mesh>
+      <mesh geometry={trunkGeo} material={barkMat} castShadow />
       {roots.map((geo, i) => (
         <mesh key={`root-${i}`} geometry={geo} material={barkMat} />
       ))}
-      {limbs.map((geo, i) => (
-        <mesh key={`limb-${i}`} geometry={geo} material={barkMat} />
+      {limbGeos.map((geo, i) => (
+        <mesh key={`limb-${i}`} geometry={geo} material={barkMat} castShadow />
       ))}
-      <CanopyCluster cyclePhase={cyclePhase} variant={variant} />
+      <PaintedCanopyCluster cyclePhase={cyclePhase} anchors={canopyAnchors} />
     </group>
   );
 }
@@ -266,42 +164,84 @@ export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingS
   );
 }
 
+/** 8–10 characterful heroes within ~40 m of spawn. */
 export function buildHeroTreePlacements(
   terrainY: (x: number, z: number) => number,
 ): TreePlacement[] {
-  return [
-    { x: -14, y: terrainY(-14, 10), z: 10, scale: 1.35, yaw: 0.35 },
-    { x: 16, y: terrainY(16, 6), z: 6, scale: 1.28, yaw: -0.42 },
-    { x: -8, y: terrainY(-8, -16), z: -16, scale: 1.22, yaw: 1.05 },
-    { x: 22, y: terrainY(22, -12), z: -12, scale: 1.18, yaw: -0.9 },
-  ];
+  const rnd = seededRandom(17);
+  const target = 9;
+  const trees: TreePlacement[] = [];
+  let guard = 0;
+  while (trees.length < target && guard < 120) {
+    guard += 1;
+    const ang = rnd() * Math.PI * 2;
+    const r = 12 + rnd() * 26;
+    const x = SURFACE_SPAWN_X + Math.cos(ang) * r;
+    const z = SURFACE_SPAWN_Z + Math.sin(ang) * r;
+    if (distXZFromSpawn(x, z) < SURFACE_CAMERA_CLEAR_RADIUS) continue;
+    if (distXZFromSpawn(x, z) > 40) continue;
+    const size = 1.08 + rnd() * 0.38;
+    trees.push({
+      x,
+      z,
+      y: terrainY(x, z),
+      scale: size,
+      yaw: rnd() * Math.PI * 2,
+    });
+  }
+  return trees;
 }
 
 export function buildForestTreePlacements(
   count: number,
   seed: number,
   terrainY: (x: number, z: number) => number,
+  minRadius: number,
+  maxRadius: number,
 ): TreePlacement[] {
-  const rnd = (() => {
-    let s = seed;
-    return () => {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
-  })();
+  const rnd = seededRandom(seed);
   const trees: TreePlacement[] = [];
-  for (let i = 0; i < count; i++) {
-    const x = (rnd() * 2 - 1) * 75;
-    const z = (rnd() * 2 - 1) * 75;
-    if (Math.hypot(x, z) < 11) continue;
+  let guard = 0;
+  while (trees.length < count && guard < count * 40) {
+    guard += 1;
+    const ang = rnd() * Math.PI * 2;
+    const r = minRadius + rnd() * (maxRadius - minRadius);
+    const x = SURFACE_SPAWN_X + Math.cos(ang) * r;
+    const z = SURFACE_SPAWN_Z + Math.sin(ang) * r;
     if (distXZFromSpawn(x, z) < SURFACE_CAMERA_CLEAR_RADIUS) continue;
+    const dist = distXZFromSpawn(x, z);
+    if (dist < minRadius - 0.5 || dist > maxRadius + 2) continue;
     trees.push({
       x,
-      y: terrainY(x, z),
       z,
-      scale: 0.82 + rnd() * 0.48,
+      y: terrainY(x, z),
+      scale: 0.78 + rnd() * 0.42,
       yaw: rnd() * Math.PI * 2,
     });
   }
   return trees;
+}
+
+/** Impostor lines along arcs at far range. */
+export function buildFarForestImpostorLines(
+  terrainY: (x: number, z: number) => number,
+): TreePlacement[] {
+  const lines: TreePlacement[] = [];
+  const radii = [72, 88, 104, 118];
+  for (const r of radii) {
+    const count = Math.floor(r * 0.22);
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + r * 0.01;
+      const x = SURFACE_SPAWN_X + Math.cos(ang) * r;
+      const z = SURFACE_SPAWN_Z + Math.sin(ang) * r;
+      lines.push({
+        x,
+        z,
+        y: terrainY(x, z),
+        scale: 0.92 + (i % 3) * 0.08,
+        yaw: ang + Math.PI * 0.5,
+      });
+    }
+  }
+  return lines;
 }
