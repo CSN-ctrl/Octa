@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, FogExp2, Vector3, type DirectionalLight, type PointLight } from "three";
+import { Color, FogExp2, Object3D, Vector3, type DirectionalLight, type PointLight } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { SurfaceSkyAtmosphere } from "@/components/world/surface/SurfaceSkyAtmosphere";
 import { DayNightDriver } from "@/components/world/DayNightDriver";
@@ -46,6 +46,7 @@ export function SaraktSurfaceScene({
   const sunDir = useMemo(() => sunDirectionFromPhase(cyclePhase), [cyclePhase]);
   const n = nightBlend(cyclePhase);
   const sunLightRef = useRef<DirectionalLight>(null);
+  const sunTargetRef = useRef<Object3D>(null);
   const moonLightRef = useRef<PointLight>(null);
   const moonFill = surfaceMoonFillLightIntensity(cyclePhase);
 
@@ -69,8 +70,22 @@ export function SaraktSurfaceScene({
       scene.fog.density = (0.011 + n * 0.005) * (1.0 - n * 0.32);
     }
     const sun = sunLightRef.current;
-    if (sun) {
-      sun.color.set("#fff5ee").lerp(new Color("#b8c8ff"), n * 0.72);
+    const sunTarget = sunTargetRef.current;
+    if (sun && sunTarget) {
+      sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), n * 0.72);
+      const ty = surfaceTerrainHeight(pose.x, pose.z) + 0.2;
+      sunTarget.position.set(
+        pose.x + Math.sin(pose.yaw) * 22,
+        ty,
+        pose.z + Math.cos(pose.yaw) * 22,
+      );
+      sun.position.set(
+        sunTarget.position.x + sunDir[0] * 38,
+        sunTarget.position.y + Math.max(12, sunDir[1] * 38),
+        sunTarget.position.z + sunDir[2] * 38,
+      );
+      sun.target.updateMatrixWorld();
+      sun.shadow.camera.updateProjectionMatrix();
     }
     const moon = moonLightRef.current;
     if (moon) {
@@ -120,7 +135,7 @@ export function SaraktSurfaceScene({
           <directionalLight
             ref={sunLightRef}
             position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
-            intensity={directionalLightIntensity(cyclePhase)}
+            intensity={directionalLightIntensity(cyclePhase) * (n < 0.2 ? 1.12 : 1)}
             castShadow={graphicsTierId !== "low"}
             shadow-mapSize-width={graphicsTierId === "high" ? 1024 : 512}
             shadow-mapSize-height={graphicsTierId === "high" ? 1024 : 512}
@@ -131,7 +146,9 @@ export function SaraktSurfaceScene({
             shadow-camera-near={0.5}
             shadow-camera-far={120}
             shadow-bias={-0.00025}
-          />
+          >
+            <object3D ref={sunTargetRef} position={[0, 0, -12]} />
+          </directionalLight>
           <pointLight
             ref={moonLightRef}
             position={[6, 24, -16]}

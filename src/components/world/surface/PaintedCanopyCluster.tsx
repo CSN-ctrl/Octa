@@ -13,9 +13,9 @@ import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilver
 
 /** World scale for each crossed clump card — tuned for ~1.5–2× trunk width crowns. */
 const CROWN_CARD_SCALE: Record<TreeSizeVariant, number> = {
-  framing: 2.05,
-  hero: 1.72,
-  forest: 1.38,
+  framing: 2.18,
+  hero: 1.82,
+  forest: 1.46,
 };
 
 type PaintedCanopyClusterProps = {

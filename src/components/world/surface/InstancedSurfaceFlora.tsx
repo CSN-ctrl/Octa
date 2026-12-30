@@ -152,10 +152,14 @@ export function InstancedSurfaceFlora({
     const t = state.clock.elapsedTime;
 
     const tickGrassLike = (mat: MeshStandardMaterial, isFern = false) => {
-      if (graphicsTierId === "high") {
+      if (graphicsTierId === "high" && n > 0.35) {
         mat.color
           .set("#7a62a8")
           .lerp(new Color("#554080"), n * 0.38);
+        mat.emissive.set("#000000");
+        mat.emissiveIntensity = 0;
+      } else if (graphicsTierId === "high") {
+        mat.color.set("#b8a0e8");
         mat.emissive.set("#000000");
         mat.emissiveIntensity = 0;
       } else {

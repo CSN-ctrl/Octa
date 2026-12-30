@@ -9,6 +9,7 @@ import {
 import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
 import { SaraktOnyroHeroTrees } from "@/components/world/surface/SaraktOnyroHeroTrees";
 import { SurfaceAmbientParticles } from "@/components/world/surface/SurfaceAmbientParticles";
+import { SurfaceCanopyGroundShade } from "@/components/world/surface/SurfaceCanopyGroundShade";
 import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
 import { SurfaceGroundDressing } from "@/components/world/surface/SurfaceGroundDressing";
 import { SurfaceForestImpostors } from "@/components/world/surface/SurfaceForestImpostors";
@@ -106,6 +107,7 @@ export function SurfaceFloraAndRocks({
       <SurfaceMetallicRocks count={counts.rocks} />
       <SurfaceGroundDressing graphicsTierId={graphicsTierId} />
       <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+      <SurfaceCanopyGroundShade trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)} />
       <SurfaceContactShadows
         trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)}
         graphicsTierId={graphicsTierId}

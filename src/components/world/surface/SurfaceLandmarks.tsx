@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
+  BoxGeometry,
   Color,
   ConeGeometry,
   DodecahedronGeometry,
@@ -81,15 +82,47 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const crystalGeo = useMemo(() => new OctahedronGeometry(0.55, 0), []);
   const ridgeGeo = useMemo(() => new ConeGeometry(1, 1, 4), []);
 
-  const outcropX = DEFAULT_GROUNDED_POSE.x + 9;
-  const outcropZ = DEFAULT_GROUNDED_POSE.z + 6;
-  const crystalX = DEFAULT_GROUNDED_POSE.x - 7;
-  const crystalZ = DEFAULT_GROUNDED_POSE.z + 5;
+  /** Silver outcrop ahead of default spawn look (-Z path) — primary focal landmark. */
+  const outcropX = DEFAULT_GROUNDED_POSE.x + 6.5;
+  const outcropZ = DEFAULT_GROUNDED_POSE.z - 13.5;
+  const crystalX = DEFAULT_GROUNDED_POSE.x - 8;
+  const crystalZ = DEFAULT_GROUNDED_POSE.z - 6;
+  const shrineX = DEFAULT_GROUNDED_POSE.x + 2.2;
+  const shrineZ = DEFAULT_GROUNDED_POSE.z - 9.5;
+
+  const shrineMat = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: "#4a3270",
+        roughness: 0.88,
+        metalness: 0.08,
+        flatShading: true,
+      }),
+    [],
+  );
+  const shrineTrim = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: "#a8a4b8",
+        roughness: 0.42,
+        metalness: 0.72,
+        flatShading: true,
+      }),
+    [],
+  );
+  const pillarGeo = useMemo(() => new BoxGeometry(0.35, 2.2, 0.35), []);
+  const lintelGeo = useMemo(() => new BoxGeometry(1.65, 0.22, 0.32), []);
 
   return (
     <group>
       <group position={[outcropX, surfaceTerrainHeight(outcropX, outcropZ), outcropZ]}>
-        <mesh geometry={rockGeo} material={rockMat} castShadow layers={SURFACE_ROCK_RENDER_LAYER} />
+        <mesh
+          geometry={rockGeo}
+          material={rockMat}
+          castShadow
+          layers={SURFACE_ROCK_RENDER_LAYER}
+          scale={1.12}
+        />
         <mesh
           geometry={rockGeoSm}
           material={rockMat}
@@ -120,6 +153,13 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
             castShadow
           />
         ))}
+      </group>
+
+      <group position={[shrineX, surfaceTerrainHeight(shrineX, shrineZ), shrineZ]} rotation={[0, 0.55, 0]}>
+        <mesh geometry={pillarGeo} material={shrineMat} position={[-0.55, 1.1, 0]} castShadow />
+        <mesh geometry={pillarGeo} material={shrineMat} position={[0.55, 1.1, 0]} castShadow />
+        <mesh geometry={lintelGeo} material={shrineTrim} position={[0, 2.28, 0]} castShadow />
+        <mesh geometry={lintelGeo} material={shrineTrim} position={[0, 0.18, 0.28]} scale={[0.7, 0.55, 0.6]} />
       </group>
 
       {[

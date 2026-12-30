@@ -63,8 +63,18 @@ for (const tier of tiers) {
   out[tier] = sharedTextures + heroBytes(tier);
 }
 
-const baselineSha = process.argv[2]?.trim();
+const baselinePath = process.argv[2]?.trim();
 console.log(JSON.stringify(out, null, 2));
-if (baselineSha) {
-  console.error(`(compare baseline ${baselineSha} manually with saved JSON if needed)`);
+if (baselinePath) {
+  try {
+    const base = JSON.parse(readFileSync(baselinePath, "utf8"));
+    const delta = {};
+    for (const tier of tiers) {
+      delta[tier] = out[tier] - (base[tier] ?? 0);
+    }
+    delta.sharedTextures = out.sharedTextures - (base.sharedTextures ?? 0);
+    console.error(JSON.stringify({ baseline: baselinePath, delta }, null, 2));
+  } catch (e) {
+    console.error(`Could not read baseline JSON at ${baselinePath}`);
+  }
 }

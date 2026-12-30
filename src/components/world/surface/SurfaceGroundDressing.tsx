@@ -52,7 +52,7 @@ function scatterMatrices(
       if (Math.abs(x - SURFACE_SPAWN_X - wander) < 0.55) continue;
     }
     const y = surfaceTerrainHeight(x, z) + 0.02;
-    const scale = 0.06 + rnd() * 0.11;
+    const scale = 0.035 + rnd() * 0.055;
     e.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, 0, "YXZ");
     quat.setFromEuler(e);
     pos.set(x, y, z);

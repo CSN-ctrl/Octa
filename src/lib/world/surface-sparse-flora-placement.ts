@@ -90,7 +90,7 @@ function framingTreeBaseSpots(): { x: number; z: number; species: "grass" | "fer
   const out: { x: number; z: number; species: "grass" | "fern" }[] = [];
   const rnd = seededRandom(91);
   for (const b of bases) {
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 14; i++) {
       const ang = (i / 7) * Math.PI * 2 + rnd();
       const rad = 1.1 + rnd() * 1.35;
       out.push({

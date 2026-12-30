@@ -12,14 +12,19 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z } from "@/lib/world/surface-spawn-anchor";
+import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
 
 type SurfaceAmbientParticlesProps = {
   cyclePhase: number;
   graphicsTierId: GraphicsTierId;
 };
 
+/** World-space point size — ~2–4 px spores, ~3–6 px fireflies at typical view distances. */
+const SPORE_WORLD_SIZE = 0.028;
+const FIREFLY_WORLD_SIZE = 0.042;
+
 function particleCount(tier: GraphicsTierId, kind: "spore" | "firefly"): number {
-  if (tier === "low") return kind === "spore" ? 0 : 0;
+  if (tier === "low") return 0;
   if (tier === "medium") return kind === "spore" ? 48 : 36;
   return kind === "spore" ? 120 : 90;
 }
@@ -78,6 +83,8 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
   const n = nightBlend(cyclePhase);
   const sporeN = particleCount(graphicsTierId, "spore");
   const flyN = particleCount(graphicsTierId, "firefly");
+  const spriteMap = useMemo(() => createSurfaceSoftSpriteTexture(), []);
+
   const sporeGeo = useMemo(() => buildSpores(Math.max(sporeN, 1)), [sporeN]);
   const flyGeo = useMemo(() => buildFireflies(Math.max(flyN, 1)), [flyN]);
   const basePos = useMemo(() => {
@@ -89,9 +96,55 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
     return new Float32Array(attr.array);
   }, [flyGeo]);
 
+  const sporeMat = useMemo(
+    () =>
+      new PointsMaterial({
+        map: spriteMap,
+        color: "#d8c8f8",
+        size: SPORE_WORLD_SIZE,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        sizeAttenuation: true,
+        alphaTest: 0.08,
+        blending: AdditiveBlending,
+      }),
+    [spriteMap],
+  );
+
+  const flyMat = useMemo(
+    () =>
+      new PointsMaterial({
+        map: spriteMap,
+        vertexColors: true,
+        size: FIREFLY_WORLD_SIZE,
+        transparent: true,
+        opacity: 0.5,
+        depthWrite: false,
+        sizeAttenuation: true,
+        alphaTest: 0.08,
+        blending: AdditiveBlending,
+      }),
+    [spriteMap],
+  );
+
   useFrame((state) => {
     if (reducedMotion) return;
     const t = state.clock.elapsedTime;
+    const cam = state.camera.position;
+    const clampSize = (material: PointsMaterial, base: number, maxPx: number) => {
+      const mesh = material === sporeMat ? sporeRef.current : flyRef.current;
+      if (!mesh) return;
+      const attr = mesh.geometry.getAttribute("position") as BufferAttribute;
+      const i = Math.min(1, attr.count - 1);
+      const dx = attr.getX(i) - cam.x;
+      const dy = attr.getY(i) - cam.y;
+      const dz = attr.getZ(i) - cam.z;
+      const dist = Math.hypot(dx, dy, dz);
+      const cap = (dist * maxPx) / 420;
+      material.size = Math.min(base, Math.max(base * 0.35, cap));
+    };
+
     if (sporeRef.current && sporeN > 0 && n < 0.55) {
       const attr = sporeRef.current.geometry.getAttribute("position") as BufferAttribute;
       const arr = attr.array as Float32Array;
@@ -101,6 +154,8 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
         arr[i * 3 + 2] = basePos[i * 3 + 2]! + Math.cos(t * 0.32 + i) * 0.35;
       }
       attr.needsUpdate = true;
+      sporeMat.opacity = 0.5 * (1 - n);
+      clampSize(sporeMat, SPORE_WORLD_SIZE, 4);
     }
     if (flyRef.current && flyN > 0 && n > 0.42) {
       const attr = flyRef.current.geometry.getAttribute("position") as BufferAttribute;
@@ -111,8 +166,8 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
         arr[i * 3 + 2] = flyBase[i * 3 + 2]! + Math.cos(t * 0.9 + i) * 0.5;
       }
       attr.needsUpdate = true;
-      const mat = flyRef.current.material as PointsMaterial;
-      mat.opacity = 0.35 + Math.sin(t * 3) * 0.08;
+      flyMat.opacity = 0.42 * n + Math.sin(t * 3) * 0.06 * n;
+      clampSize(flyMat, FIREFLY_WORLD_SIZE, 6);
     }
   });
 
@@ -121,30 +176,10 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
   return (
     <group>
       {sporeN > 0 ? (
-        <points ref={sporeRef} geometry={sporeGeo} frustumCulled={false}>
-          <pointsMaterial
-            color="#d8c8f8"
-            size={2.2}
-            transparent
-            opacity={0.42 * (1 - n)}
-            depthWrite={false}
-            sizeAttenuation
-            blending={AdditiveBlending}
-          />
-        </points>
+        <points ref={sporeRef} geometry={sporeGeo} material={sporeMat} frustumCulled={false} />
       ) : null}
       {flyN > 0 ? (
-        <points ref={flyRef} geometry={flyGeo} frustumCulled={false}>
-          <pointsMaterial
-            vertexColors
-            size={2.8}
-            transparent
-            opacity={0.38 * n}
-            depthWrite={false}
-            sizeAttenuation
-            blending={AdditiveBlending}
-          />
-        </points>
+        <points ref={flyRef} geometry={flyGeo} material={flyMat} frustumCulled={false} />
       ) : null}
     </group>
   );
