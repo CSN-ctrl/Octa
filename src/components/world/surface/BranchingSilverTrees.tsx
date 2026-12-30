@@ -77,7 +77,7 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   const matRef = useRef<MeshStandardMaterial | null>(null);
   const mat = useMemo(() => {
     const m = new MeshStandardMaterial({
-      color: "#f4f0fa",
+      color: "#f8f6fc",
       roughness: 0.82,
       metalness: 0.02,
       flatShading: false,
@@ -104,7 +104,7 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
     const m = matRef.current;
     if (!m) return;
     const n = nightBlend(cyclePhase);
-    m.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.22));
+    m.color.copy(new Color("#f8f6fc").lerp(new Color("#f4f0fa"), n * 0.08));
   });
 
   return mat;
@@ -225,7 +225,6 @@ export function buildHeroTreePlacements(
 ): TreePlacement[] {
   const rnd = seededRandom(17);
   const framingSeeds: Omit<TreePlacement, "y">[] = [
-    { x: SURFACE_SPAWN_X - 6.8, z: SURFACE_SPAWN_Z - 8.4, scale: 0.92, yaw: 0.48, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 11.5, z: SURFACE_SPAWN_Z - 6.5, scale: 1.06, yaw: 2.65, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14, scale: 1.05, yaw: 0.85, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16, scale: 1.1, yaw: 2.35, sizeVariant: "framing" },

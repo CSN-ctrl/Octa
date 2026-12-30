@@ -12,6 +12,7 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
+import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
 
 type SurfaceLandmarksProps = {
   cyclePhase: number;
@@ -20,13 +21,14 @@ type SurfaceLandmarksProps = {
 
 function createSilverOutcropMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: "#d8d6de",
-    roughness: 0.28,
-    metalness: 0.88,
-    envMapIntensity: 1.35,
+    color: "#b8b6c0",
+    roughness: 0.34,
+    metalness: 0.82,
+    envMapIntensity: 0.95,
     flatShading: true,
     emissive: new Color("#000000"),
     emissiveIntensity: 0,
+    toneMapped: true,
   });
 }
 
@@ -51,10 +53,10 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
     const mat = rockMatRef.current;
     if (!mat) return;
     const n = nightBlend(cyclePhase);
-    mat.color.set("#d8d6de");
-    mat.metalness = 0.89;
-    mat.roughness = 0.27;
-    mat.envMapIntensity = 1.38;
+    mat.color.set("#b8b6c0");
+    mat.metalness = 0.82;
+    mat.roughness = 0.34;
+    mat.envMapIntensity = 0.96;
     mat.emissive.set("#000000");
     mat.emissiveIntensity = 0;
   });
@@ -87,13 +89,14 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   return (
     <group>
       <group position={[outcropX, surfaceTerrainHeight(outcropX, outcropZ), outcropZ]}>
-        <mesh geometry={rockGeo} material={rockMat} castShadow />
+        <mesh geometry={rockGeo} material={rockMat} castShadow layers={SURFACE_ROCK_RENDER_LAYER} />
         <mesh
           geometry={rockGeoSm}
           material={rockMat}
           position={[1.6, 0.4, -0.8]}
           rotation={[0.3, 0.6, 0]}
           castShadow
+          layers={SURFACE_ROCK_RENDER_LAYER}
         />
         <mesh
           geometry={rockGeoXs}
@@ -101,6 +104,7 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
           position={[-1.1, 0.25, 1.2]}
           rotation={[-0.2, -0.4, 0.1]}
           castShadow
+          layers={SURFACE_ROCK_RENDER_LAYER}
         />
       </group>
 

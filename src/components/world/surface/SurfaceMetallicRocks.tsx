@@ -29,15 +29,19 @@ type SurfaceMetallicRocksProps = {
   heroPositions?: [number, number, number][];
 };
 
+/** Layer 2 — excluded from surface bloom luminance pass (meshes stay visible; spec stays in base render). */
+export const SURFACE_ROCK_RENDER_LAYER = 2;
+
 function createSilverRockMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: "#d8d6de",
-    metalness: 0.88,
-    roughness: 0.28,
-    envMapIntensity: 1.35,
+    color: "#b8b6c0",
+    metalness: 0.82,
+    roughness: 0.34,
+    envMapIntensity: 0.95,
     flatShading: true,
     emissive: new Color("#000000"),
     emissiveIntensity: 0,
+    toneMapped: true,
   });
 }
 
@@ -66,10 +70,10 @@ export function SurfaceMetallicRocks({
   useFrame(() => {
     const mat = matRef.current;
     if (!mat) return;
-    mat.color.set("#d8d6de");
-    mat.metalness = 0.89;
-    mat.roughness = 0.27;
-    mat.envMapIntensity = 1.38;
+    mat.color.set("#b8b6c0");
+    mat.metalness = 0.82;
+    mat.roughness = 0.34;
+    mat.envMapIntensity = 0.96;
     mat.emissive.set("#000000");
     mat.emissiveIntensity = 0;
   });
@@ -123,6 +127,7 @@ export function SurfaceMetallicRocks({
       args={[geo, material, matrices.length]}
       castShadow
       receiveShadow
+      layers={SURFACE_ROCK_RENDER_LAYER}
     />
   );
 }

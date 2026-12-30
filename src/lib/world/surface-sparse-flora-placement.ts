@@ -170,7 +170,7 @@ export function placeSparseAccentFloraMatrices(
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
     if (matrices.length >= 52 && distXZFromSpawn(x, z) > 26) return false;
     const heightM = 0.3 + rnd() * 0.7;
-    const s = (0.42 + heightM * 0.72) * scaleMul * bias;
+    const s = (0.34 + heightM * 0.58) * scaleMul * bias;
     matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.96 : s * 1.04, rnd() * Math.PI * 2));
     return true;
   };

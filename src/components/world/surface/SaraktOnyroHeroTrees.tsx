@@ -4,16 +4,22 @@ import { useEffect, useMemo } from "react";
 import { Color, DoubleSide, MeshStandardMaterial } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
-import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import { applyFoliageWindShader } from "@/lib/planet-hud/vegetation-grass-shader";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
+import { applyPaintedBarkShader } from "@/lib/world/sarakt-bark-material-shader";
+import {
+  applyPaintedCanopyNightShaders,
+  syncPaintedCanopyAlbedoUniform,
+  updatePaintedCanopyMaterialFrame,
+} from "@/lib/world/sarakt-painted-canopy-shaders";
+import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { heroGlbForTier, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
-import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 
 const HERO_IDS = ["hero-beech", "hero-oak", "hero-cherry"] as const;
 const HERO_MODEL_SCALE = 0.26;
+const ONYRO_NIGHT_EMISSIVE_CAP = 0.35;
 
 type SaraktOnyroHeroTreesProps = {
   heroes: TreePlacement[];
@@ -40,20 +46,24 @@ function OnyroHeroInstance({
 
   const { barkMat, leafMat } = useMemo(() => {
     const bark = new MeshStandardMaterial({
-      color: "#f4f0fa",
-      roughness: 0.9,
-      metalness: 0.04,
+      color: "#f8f6fc",
+      roughness: 0.88,
+      metalness: 0.02,
       flatShading: true,
+      map: saraktShaderFallbackTexture(),
     });
+    applyPaintedBarkShader(bark);
     const leaf = new MeshStandardMaterial({
-      color: "#7f47e1",
+      color: "#8a5ed8",
       roughness: 0.72,
       transparent: true,
       alphaTest: 0.22,
       side: DoubleSide,
       depthWrite: false,
+      map: saraktShaderFallbackTexture(),
     });
     applyFoliageWindShader(leaf);
+    applyPaintedCanopyNightShaders(leaf);
     return { barkMat: bark, leafMat: leaf };
   }, []);
 
@@ -61,6 +71,9 @@ function OnyroHeroInstance({
     if (!textures) return;
     applyAlbedoMap(barkMat, textures.bark.albedo);
     applyAlbedoMap(leafMat, textures.leaf.albedo);
+    syncPaintedCanopyAlbedoUniform(leafMat, textures.leaf.albedo);
+    barkMat.needsUpdate = true;
+    leafMat.needsUpdate = true;
   }, [barkMat, leafMat, textures]);
 
   useEffect(() => {
@@ -78,17 +91,15 @@ function OnyroHeroInstance({
 
   useFrame((state) => {
     const n = nightBlend(cyclePhase);
-    barkMat.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.35));
-    barkMat.emissive.set("#d0a2ea");
-    barkMat.emissiveIntensity = n * 0.06;
-
-    leafMat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    leafMat.emissiveIntensity = Math.min(
-      0.32,
-      surfaceFloraEmissiveIntensity(cyclePhase) * (0.22 + n * 0.28),
+    barkMat.color.copy(new Color("#f8f6fc").lerp(new Color("#f4f0fa"), n * 0.12));
+    barkMat.emissive.set("#000000");
+    barkMat.emissiveIntensity = 0;
+    updatePaintedCanopyMaterialFrame(
+      leafMat,
+      cyclePhase,
+      ONYRO_NIGHT_EMISSIVE_CAP,
+      state.clock.elapsedTime,
     );
-    const shader = leafMat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
-    if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
   return <primitive object={cloned} scale={scale * HERO_MODEL_SCALE} rotation={[0, yaw, 0]} />;

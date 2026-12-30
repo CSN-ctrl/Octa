@@ -33,14 +33,14 @@ function buildAccentSpots(): Spot[] {
       x: SURFACE_SPAWN_X + wander + 1.42,
       z: SURFACE_SPAWN_Z - along,
       species: "grass",
-      scale: 1.35 + (i % 3) * 0.12,
+      scale: 0.92 + (i % 3) * 0.08,
       yaw: i * 0.7,
     });
     spots.push({
       x: SURFACE_SPAWN_X + wander - 1.42,
       z: SURFACE_SPAWN_Z - along,
       species: i % 2 === 0 ? "fern" : "grass",
-      scale: 1.28 + (i % 2) * 0.15,
+      scale: 0.88 + (i % 2) * 0.1,
       yaw: i * 0.55 + 1.2,
     });
   }

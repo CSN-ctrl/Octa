@@ -32,47 +32,69 @@ export function applyAtlasRegion(
   uv.needsUpdate = true;
 }
 
-/** Crossed 3-card grass tuft — right atlas half, ~1.15 : 1 aspect */
+function bendAtlasBlade(
+  geo: PlaneGeometry,
+  bladeH: number,
+  bendStrength = 0.12,
+): void {
+  const pos = geo.attributes.position as BufferAttribute;
+  for (let vi = 0; vi < pos.count; vi++) {
+    const px = pos.getX(vi);
+    const py = pos.getY(vi);
+    const t = Math.max(0, (py + bladeH * 0.5) / bladeH);
+    const widthTaper = 1.0 - t * 0.62;
+    pos.setX(vi, px * widthTaper);
+    const bend = t * t * bendStrength;
+    pos.setZ(vi, pos.getZ(vi) + bend);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+/** 3 crossed grass cards + 1 fern accent — grass atlas half, soft bent silhouettes. */
 export function buildAtlasGrassTuftGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.58;
-  const h = 0.52;
-  const angles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
-  for (let i = 0; i < angles.length; i++) {
-    const a = angles[i]!;
-    const geo = new PlaneGeometry(w, h, 1, 4);
+  const w = 0.5;
+  const h = 0.72;
+  const grassCards = 3;
+  for (let i = 0; i < grassCards; i++) {
+    const a = (i / grassCards) * Math.PI * 2 + 0.15;
+    const geo = new PlaneGeometry(w, h, 2, 5);
     applyAtlasRegion(geo, GRASS_ATLAS_UV);
-    const pos = geo.attributes.position as BufferAttribute;
-    for (let vi = 0; vi < pos.count; vi++) {
-      const py = pos.getY(vi);
-      const bend = py > 0 ? Math.pow(py / h, 1.6) * 0.07 : 0;
-      pos.setX(vi, pos.getX(vi) + bend * Math.sin(a + i));
-    }
-    pos.needsUpdate = true;
-    geo.computeVertexNormals();
-    geo.rotateX(-0.06 - i * 0.02);
-    geo.rotateY(a + 0.08);
-    geo.translate(0, h * 0.4, 0);
+    bendAtlasBlade(geo, h, 0.11);
+    geo.rotateX(-0.03 - i * 0.015);
+    geo.rotateY(a);
+    geo.translate(0, h * 0.34, 0);
     parts.push(geo);
   }
+  const fernA = 1.05;
+  const fernGeo = new PlaneGeometry(w * 0.88, h * 1.05, 2, 4);
+  applyAtlasRegion(fernGeo, FERN_ATLAS_UV);
+  bendAtlasBlade(fernGeo, h * 1.05, 0.09);
+  fernGeo.rotateX(-0.18);
+  fernGeo.rotateY(fernA);
+  fernGeo.translate(Math.cos(fernA) * 0.04, h * 0.36, Math.sin(fernA) * 0.04);
+  parts.push(fernGeo);
+
   const merged = mergeGeometries(parts, false);
   for (const g of parts) g.dispose();
   return merged ?? parts[0]!;
 }
 
-/** 4-card tall fern rosette — left atlas half, ~1 : 1.85 aspect */
+/** 3 crossed fern cards — left atlas half, no radial fan. */
 export function buildAtlasFernRosetteGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.48;
-  const h = 0.82;
-  const count = 4;
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2 + 0.35;
-    const geo = new PlaneGeometry(w, h, 1, 3);
+  const w = 0.46;
+  const h = 0.78;
+  const fernCards = 3;
+  for (let i = 0; i < fernCards; i++) {
+    const a = (i / fernCards) * Math.PI * 2 + 0.22;
+    const geo = new PlaneGeometry(w, h, 2, 4);
     applyAtlasRegion(geo, FERN_ATLAS_UV);
-    geo.rotateX(-0.38);
+    bendAtlasBlade(geo, h, 0.1);
+    geo.rotateX(-0.24);
     geo.rotateY(a);
-    geo.translate(Math.cos(a) * 0.06, h * 0.38, Math.sin(a) * 0.06);
+    geo.translate(0, h * 0.34, 0);
     parts.push(geo);
   }
   const merged = mergeGeometries(parts, false);

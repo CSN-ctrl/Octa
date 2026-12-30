@@ -16,7 +16,7 @@ export function WorldScenePostProcessing({
 }: WorldScenePostProcessingProps) {
   if (!enabled || !surfaceBloomEnabledForTier(graphicsTierId)) return null;
   const bloomIntensity = surfaceBloomIntensityForTier(graphicsTierId);
-  const bloomThreshold = graphicsTierId === "high" ? 0.52 : 0.42;
+  const bloomThreshold = graphicsTierId === "high" ? 0.64 : 0.45;
   return (
     <EffectComposer multisampling={0}>
       <Bloom
