@@ -270,23 +270,31 @@ async function main() {
     if (!indexHtml.includes('<div id="root">') || indexHtml.length < 500) {
       throw new Error("Prerendered index.html looks too small or missing #root markup");
     }
+
+    const totalSec = ((Date.now() - prerenderStarted) / 1000).toFixed(2);
+    process.stdout.write(`[prerender] all routes done in ${totalSec}s\n`);
   } finally {
     if (browser) {
       try {
-        await withTimeout(browser.close(), 15_000, "browser.close");
+        await withTimeout(browser.close(), 5_000, "browser.close");
       } catch {
-        // ignore close hang
+        browser.process()?.kill("SIGKILL");
       }
     }
+    preview.stdout?.removeAllListeners();
+    preview.stderr?.removeAllListeners();
+    preview.stdout?.destroy();
+    preview.stderr?.destroy();
     if (preview.exitCode == null) {
-      preview.kill("SIGTERM");
-      await new Promise((r) => setTimeout(r, 2000));
-      if (preview.exitCode == null) preview.kill("SIGKILL");
+      preview.kill("SIGKILL");
     }
   }
-
-  const totalSec = ((Date.now() - prerenderStarted) / 1000).toFixed(2);
-  process.stdout.write(`[prerender] all routes done in ${totalSec}s\n`);
 }
 
-await main();
+try {
+  await main();
+  process.exit(0);
+} catch (err) {
+  console.error(err);
+  process.exit(1);
+}
