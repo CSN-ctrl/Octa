@@ -41,6 +41,23 @@ uniform float uDusk;
 uniform float uHasTex;
 varying vec3 vSkyDir;
 
+vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
+  float du = 0.0035;
+  vec3 cm = texture2D(tex, vec2(u, v)).rgb;
+  vec3 cl = texture2D(tex, vec2(fract(u - du), v)).rgb;
+  vec3 cr = texture2D(tex, vec2(fract(u + du), v)).rgb;
+  vec3 c = (cl + cm * 2.0 + cr) * 0.25;
+  float seam = 0.06;
+  if (u < seam) {
+    vec3 cn = texture2D(tex, vec2(u + 1.0, v)).rgb;
+    c = mix(cn, c, clamp(u / seam, 0.0, 1.0));
+  } else if (u > 1.0 - seam) {
+    vec3 cp = texture2D(tex, vec2(u - 1.0, v)).rgb;
+    c = mix(c, cp, clamp((u - (1.0 - seam)) / seam, 0.0, 1.0));
+  }
+  return c;
+}
+
 void main() {
   vec3 dir = normalize(vSkyDir);
   if (dir.y < 0.03) discard;
@@ -50,8 +67,8 @@ void main() {
   vec3 dayCol = zenith;
   vec3 nightCol = zenith;
   if (uHasTex > 0.5) {
-    vec3 stripDay = texture2D(uDayStrip, vec2(u, v)).rgb;
-    vec3 stripNight = texture2D(uNightStrip, vec2(u, v)).rgb;
+    vec3 stripDay = sampleSkyStrip(uDayStrip, u, v);
+    vec3 stripNight = sampleSkyStrip(uNightStrip, u, v);
     float stripLuma = max(stripDay.r, max(stripDay.g, stripDay.b));
     float brightStripBlob = smoothstep(0.32, 0.72, stripLuma);
     float horizonBand = smoothstep(0.48, 0.1, dir.y);
@@ -133,7 +150,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
     });
   }, [textures]);
 
-  const domeGeo = useMemo(() => new SphereGeometry(76, 40, 24), []);
+  const domeGeo = useMemo(() => new SphereGeometry(76, 64, 24), []);
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
 
   useFrame((state) => {

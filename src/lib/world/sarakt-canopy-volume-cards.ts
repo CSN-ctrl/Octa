@@ -10,10 +10,46 @@ export type CanopyVolumeCard = {
 };
 
 const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [18, 22],
-  hero: [14, 18],
-  forest: [12, 16],
+  framing: [20, 26],
+  hero: [16, 21],
+  forest: [14, 18],
 };
+
+const OUTER_SHELL_EXTRA: Record<"framing" | "hero" | "forest", number> = {
+  framing: 12,
+  hero: 10,
+  forest: 8,
+};
+
+function pushCard(
+  cards: CanopyVolumeCard[],
+  rnd: () => number,
+  crownR: number,
+  opts: { outer: boolean },
+) {
+  const az = rnd() * Math.PI * 2;
+  const el = (rnd() - 0.15) * 1.1;
+  const rBand = opts.outer ? [0.78, 1.02] : [0.32, 0.72];
+  const r = (rBand[0]! + rnd() * (rBand[1]! - rBand[0]!)) * crownR;
+  const pos = new Vector3(
+    Math.cos(az) * Math.cos(el) * r,
+    (0.22 + rnd() * 0.58) * crownR * 0.88,
+    Math.sin(az) * Math.cos(el) * r,
+  );
+  const yaw = az + (rnd() - 0.5) * 0.4;
+  const pitch = -0.35 + (rnd() - 0.5) * 0.55;
+  const roll = (rnd() - 0.5) * 0.2;
+  const scale = opts.outer ? 0.48 + rnd() * 0.22 : 0.88 + rnd() * 0.24;
+  const tint = opts.outer ? 0.9 + rnd() * 0.1 : 0.94 + rnd() * 0.12;
+  const shapeIndex = Math.floor(rnd() * 4) % 4;
+  cards.push({
+    position: pos,
+    rotation: [pitch, yaw, roll],
+    scale,
+    tint,
+    shapeIndex,
+  });
+}
 
 /** Offsets in a rounded crown ellipsoid (metres, before variant radius scale). */
 export function canopyVolumeCardsForTree(
@@ -29,27 +65,11 @@ export function canopyVolumeCardsForTree(
     variant === "framing" ? 1.35 : variant === "hero" ? 1.05 : 0.82;
 
   for (let i = 0; i < total; i++) {
-    const az = rnd() * Math.PI * 2;
-    const el = (rnd() - 0.15) * 1.1;
-    const r = (0.35 + rnd() * 0.65) * crownR;
-    const pos = new Vector3(
-      Math.cos(az) * Math.cos(el) * r,
-      (0.25 + rnd() * 0.55) * crownR * 0.85,
-      Math.sin(az) * Math.cos(el) * r,
-    );
-    const yaw = az + (rnd() - 0.5) * 0.4;
-    const pitch = -0.35 + (rnd() - 0.5) * 0.55;
-    const roll = (rnd() - 0.5) * 0.2;
-    const scale = 0.92 + rnd() * 0.22;
-    const tint = 0.94 + rnd() * 0.12;
-    const shapeIndex = Math.floor(rnd() * 4) % 4;
-    cards.push({
-      position: pos,
-      rotation: [pitch, yaw, roll],
-      scale,
-      tint,
-      shapeIndex,
-    });
+    pushCard(cards, rnd, crownR, { outer: false });
+  }
+  const outerN = OUTER_SHELL_EXTRA[variant];
+  for (let i = 0; i < outerN; i++) {
+    pushCard(cards, rnd, crownR, { outer: true });
   }
   return cards;
 }

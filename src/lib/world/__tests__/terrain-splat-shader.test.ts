@@ -38,6 +38,6 @@ describe("terrain-splat-shader", () => {
     expect(fragmentShader).not.toContain("stochasticSample(map");
     expect(fragmentShader).not.toContain("texture2D( map");
     expect(uniforms.uSoilMap?.value).toBeTruthy();
-    expect(mat.customProgramCacheKey?.()).toContain("v19");
+    expect(mat.customProgramCacheKey?.()).toContain("v21");
   });
 });

@@ -90,11 +90,12 @@ function framingTreeBaseSpots(): { x: number; z: number; species: "grass" | "fer
   const out: { x: number; z: number; species: "grass" | "fern" }[] = [];
   const rnd = seededRandom(91);
   for (const b of bases) {
-    for (let i = 0; i < 9; i++) {
-      const ang = (i / 5) * Math.PI * 2 + rnd();
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 7) * Math.PI * 2 + rnd();
+      const rad = 1.1 + rnd() * 1.35;
       out.push({
-        x: b.x + Math.cos(ang) * (1.4 + rnd() * 1.1),
-        z: b.z + Math.sin(ang) * (1.4 + rnd() * 1.1),
+        x: b.x + Math.cos(ang) * rad,
+        z: b.z + Math.sin(ang) * rad,
         species: i % 2 === 0 ? "grass" : "fern",
       });
     }
@@ -162,7 +163,12 @@ export function placeSparseAccentFloraMatrices(
   for (const spot of fixed) {
     if (spot.species !== opts.species) continue;
     matrices.push(
-      composeMatrix(spot.x, spot.z, (0.92 + rnd() * 0.22) * scaleMul * 1.18, rnd() * Math.PI * 2),
+      composeMatrix(
+        spot.x,
+        spot.z,
+        (0.92 + rnd() * 0.22) * scaleMul * (spot.species === "grass" ? 1.32 : 1.22),
+        rnd() * Math.PI * 2,
+      ),
     );
   }
 
