@@ -93,6 +93,9 @@ jobs:
         run: npm run typecheck
 
       - name: Build
+        env:
+          PRERENDER_ROUTE_TIMEOUT_MS: 45000
+          PRERENDER_TOTAL_TIMEOUT_MS: 180000
         run: npm run build
 
       - name: Verify Vercel API function count (Hobby limit)

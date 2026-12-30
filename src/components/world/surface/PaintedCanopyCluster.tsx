@@ -5,21 +5,25 @@ import {
   buildCanopyClumpCrossGeometry,
 } from "@/lib/world/surface-flora-atlas-geometry";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { usePaintedFoliageMaterial } from "@/lib/world/sarakt-painted-foliage-material";
+import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
 
 type PaintedCanopyClusterProps = {
   cyclePhase: number;
   anchors: CanopyClumpAnchor[];
-  nightColorMix?: number;
+  nightEmissiveScale?: number;
 };
 
 export function PaintedCanopyCluster({
   cyclePhase,
   anchors,
-  nightColorMix = 1,
+  nightEmissiveScale = 1,
 }: PaintedCanopyClusterProps) {
   const textures = useSaraktWorldTextures();
-  const foliageMat = usePaintedFoliageMaterial(textures?.leaf.albedo, cyclePhase, nightColorMix);
+  const foliageMat = usePaintedCanopyMaterial(
+    textures?.leaf.albedo,
+    cyclePhase,
+    nightEmissiveScale,
+  );
 
   const clumpGeos = useMemo(() => {
     return FOLIAGE_CANOPY_CLUMP_UVS.map((region) => buildCanopyClumpCrossGeometry(region));

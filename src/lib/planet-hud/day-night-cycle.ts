@@ -140,10 +140,16 @@ export function cityEmissiveIntensity(cyclePhase: number, baseNight = 1.6, baseD
   return baseDay + n * (baseNight - baseDay);
 }
 
-export function directionalLightIntensity(cyclePhase: number, peak = 2.6, nightFloor = 0.06): number {
+export function directionalLightIntensity(cyclePhase: number, peak = 2.6, nightFloor = 0.22): number {
   const elev = sunElevationRadians(cyclePhase);
   const dayAmt = smoothstep01((elev + 0.08) / 0.55);
   return nightFloor + dayAmt * (peak - nightFloor);
+}
+
+/** Cool moon fill for readable silhouettes at night. */
+export function surfaceMoonFillLightIntensity(cyclePhase: number): number {
+  const n = nightBlend(cyclePhase);
+  return n * 0.95;
 }
 
 export function hemisphereIntensities(cyclePhase: number): {
@@ -154,12 +160,12 @@ export function hemisphereIntensities(cyclePhase: number): {
   const hour = cyclePhaseToHour(cyclePhase);
   const n = nightBlend(cyclePhase);
   const skyDay = [0.18, 0.16, 0.38];
-  const skyNight = [0.04, 0.05, 0.14];
-  const groundNight = [0.035, 0.03, 0.05];
+  const skyNight = [0.14, 0.13, 0.28];
+  const groundNight = [0.06, 0.06, 0.1];
   const groundDay = [0.035, 0.03, 0.05];
   const sky = lerpRgb(skyDay, skyNight, n);
   const ground = lerpRgb(groundDay, groundNight, n);
-  let intensity = 0.12 + (1 - n) * 0.22 + n * 0.38;
+  let intensity = 0.12 + (1 - n) * 0.22 + n * 0.52;
   if (hour >= 17.5 && hour <= 20.5) {
     const duskCore = hour < 19 ? (hour - 17.5) / 1.5 : (20.5 - hour) / 1.5;
     intensity += Math.min(1, Math.max(0, duskCore)) * 0.14;
@@ -173,7 +179,7 @@ export function hemisphereIntensities(cyclePhase: number): {
 
 export function ambientLightIntensity(cyclePhase: number): number {
   const n = nightBlend(cyclePhase);
-  return 0.05 + (1 - n) * 0.05 + n * 0.14;
+  return 0.05 + (1 - n) * 0.05 + n * 0.26;
 }
 
 export function phaseLabel(cyclePhase: number): DayNightPhaseLabel {

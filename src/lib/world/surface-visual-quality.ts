@@ -20,7 +20,7 @@ export function surfaceFloraCountsForTier(tier: GraphicsTierId): SurfaceFloraCou
 }
 
 export function surfaceBloomIntensityForTier(tier: GraphicsTierId): number {
-  if (tier === "high") return 0.38;
+  if (tier === "high") return 0.26;
   if (tier === "medium") return 0.55;
   return 0;
 }

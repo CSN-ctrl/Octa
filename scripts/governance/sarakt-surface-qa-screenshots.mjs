@@ -1,5 +1,6 @@
 /**
- * Headed QA captures for Sarakt surface (Medium viewport). Run after `vite build`.
+ * Surface QA captures (Day / Dusk / Night / High night / mobile / close-up).
+ * Run after `vite build` + `vite preview`.
  */
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -8,25 +9,15 @@ import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "../..");
 const outDir = "/opt/cursor/artifacts";
 const baseUrl = process.env.QA_BASE_URL ?? "http://127.0.0.1:4173";
+const tag = process.env.QA_TAG ?? "latest";
 
-const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1 };
+const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1 };
+const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true };
 
 async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
-}
-
-async function clickByText(page, text) {
-  const clicked = await page.evaluate((t) => {
-    const nodes = [...document.querySelectorAll("button,a,[role=button]")];
-    const el = nodes.find((n) => n.textContent?.trim().includes(t));
-    if (!el) return false;
-    el.click();
-    return true;
-  }, text);
-  if (!clicked) throw new Error(`No clickable containing: ${text}`);
 }
 
 async function enterSurface(page) {
@@ -54,74 +45,61 @@ async function setGraphicsTier(page, tier) {
   await waitMs(800);
 }
 
-async function main() {
-  await mkdir(outDir, { recursive: true });
+async function captureScene(page, suffix) {
+  await page.screenshot({ path: path.join(outDir, `sarakt-${suffix}-${tag}.png`) });
+}
 
-  const browser = await puppeteer.launch({
-    args: [
-      ...chromium.args,
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--window-size=1440,900",
-    ],
-    defaultViewport: VIEWPORT,
-    executablePath: await chromium.executablePath(),
-    headless: chromium.headless ?? true,
-  });
-
-  const page = await browser.newPage();
-
-  const v3bBefore = [];
-  page.on("response", (res) => {
-    const u = res.url();
-    if (u.includes("sarakt-world-v3b")) v3bBefore.push(u);
-  });
-
+async function surfaceFlow(page) {
   await page.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
-  await waitMs(2000);
-  await page.screenshot({ path: path.join(outDir, "sarakt-planet-select-a6bed15.png") });
-
-  const v3OnSelect = v3bBefore.length;
-  v3bBefore.length = 0;
-
   await enterSurface(page);
-
-  const v3AfterEnter = v3bBefore.length;
-
-  await page.screenshot({ path: path.join(outDir, "sarakt-surface-day-a6bed15.png") });
-
+  await clickPreset(page, "day");
+  await captureScene(page, "surface-day");
   await clickPreset(page, "dusk");
-  await page.screenshot({ path: path.join(outDir, "sarakt-surface-dusk-a6bed15.png") });
-
+  await captureScene(page, "surface-dusk");
   await clickPreset(page, "night");
-  await page.screenshot({ path: path.join(outDir, "sarakt-surface-night-medium-a6bed15.png") });
-
+  await captureScene(page, "surface-night-medium");
   await setGraphicsTier(page, "high");
-  await waitMs(3000);
-  await page.screenshot({ path: path.join(outDir, "sarakt-surface-night-high-a6bed15.png") });
-
+  await waitMs(2800);
+  await captureScene(page, "surface-night-high");
+  await clickPreset(page, "day");
+  await waitMs(1200);
   const canvas = await page.$("canvas");
   if (canvas) {
     const box = await canvas.boundingBox();
     if (box) {
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.55);
       await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.92, { steps: 18 });
+      await page.mouse.move(box.x + box.width * 0.48, box.y + box.height * 0.35, { steps: 14 });
       await page.mouse.up();
     }
   }
-  await waitMs(1000);
-  await page.screenshot({ path: path.join(outDir, "sarakt-spawn-lookdown-a6bed15.png") });
+  await waitMs(900);
+  await captureScene(page, "surface-closeup");
+}
+
+async function main() {
+  await mkdir(outDir, { recursive: true });
+
+  const browser = await puppeteer.launch({
+    args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox", "--window-size=1440,900"],
+    defaultViewport: DESKTOP,
+    executablePath: await chromium.executablePath(),
+    headless: chromium.headless ?? true,
+  });
+
+  const desktop = await browser.newPage();
+  await desktop.setViewport(DESKTOP);
+  await surfaceFlow(desktop);
+
+  const mobile = await browser.newPage();
+  await mobile.setViewport(MOBILE);
+  await mobile.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
+  await enterSurface(mobile);
+  await clickPreset(mobile, "day");
+  await captureScene(mobile, "surface-day-mobile");
 
   await browser.close();
-
-  console.log(
-    JSON.stringify({
-      v3OnSelect,
-      v3AfterEnter,
-      outDir,
-    }),
-  );
+  console.log(JSON.stringify({ tag, outDir }));
 }
 
 await main();

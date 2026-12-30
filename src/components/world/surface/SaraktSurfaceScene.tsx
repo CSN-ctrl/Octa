@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
-import { Color, FogExp2, Vector3 } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import { Color, FogExp2, Vector3, type DirectionalLight, type PointLight } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { SurfaceSkyAtmosphere } from "@/components/world/surface/SurfaceSkyAtmosphere";
 import { DayNightDriver } from "@/components/world/DayNightDriver";
@@ -11,8 +11,10 @@ import {
   directionalLightIntensity,
   hemisphereIntensities,
   nightBlend,
+  surfaceMoonFillLightIntensity,
   sunDirectionFromPhase,
 } from "@/lib/planet-hud/day-night-cycle";
+import { SilverRockEnvironmentProvider } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { AlienCampfire } from "@/components/world/surface/AlienCampfire";
 import { SurfaceFloraAndRocks } from "@/components/world/surface/SurfaceFloraAndRocks";
 import { SurfacePmremEnvironment } from "@/components/world/surface/SurfacePmremEnvironment";
@@ -43,9 +45,12 @@ export function SaraktSurfaceScene({
   const hemi = useMemo(() => hemisphereIntensities(cyclePhase), [cyclePhase]);
   const sunDir = useMemo(() => sunDirectionFromPhase(cyclePhase), [cyclePhase]);
   const n = nightBlend(cyclePhase);
+  const sunLightRef = useRef<DirectionalLight>(null);
+  const moonLightRef = useRef<PointLight>(null);
+  const moonFill = surfaceMoonFillLightIntensity(cyclePhase);
 
   const fogColor = useMemo(
-    () => new Color("#3d2880").lerp(new Color("#1b0a28"), n),
+    () => new Color("#3d2880").lerp(new Color("#1a1430"), n * 0.72),
     [n],
   );
 
@@ -61,13 +66,22 @@ export function SaraktSurfaceScene({
     scene.background = new Color("#1b1a41").lerp(new Color("#09080c"), n);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      scene.fog.density = 0.012 + n * 0.008;
+      scene.fog.density = 0.011 + n * 0.005;
+    }
+    const sun = sunLightRef.current;
+    if (sun) {
+      sun.color.set("#fff5ee").lerp(new Color("#b8c8ff"), n * 0.72);
+    }
+    const moon = moonLightRef.current;
+    if (moon) {
+      moon.position.set(pose.x + 6, pose.y + 24, pose.z - 16);
+      moon.intensity = moonFill;
     }
   });
 
   useEffect(() => {
     if (!active) return;
-    scene.fog = new FogExp2(fogColor.getHex(), 0.012 + n * 0.008);
+    scene.fog = new FogExp2(fogColor.getHex(), 0.011 + n * 0.005);
     return () => {
       scene.fog = null;
     };
@@ -90,6 +104,7 @@ export function SaraktSurfaceScene({
       <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
       <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
       <SaraktWorldTextureProvider active={active && surfaceEntered}>
+        <SilverRockEnvironmentProvider active={active && surfaceEntered}>
         <group {...pointerHandlers}>
           <DayNightDriver
             autoCycleEnabled={autoCycleEnabled}
@@ -103,11 +118,20 @@ export function SaraktSurfaceScene({
             position={[0, 50, 0]}
           />
           <directionalLight
+            ref={sunLightRef}
             position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
             intensity={directionalLightIntensity(cyclePhase)}
             castShadow
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
+          />
+          <pointLight
+            ref={moonLightRef}
+            position={[6, 24, -16]}
+            intensity={moonFill}
+            color="#c4d4ff"
+            distance={90}
+            decay={1.5}
           />
           <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
           <SurfaceFloraAndRocks
@@ -119,6 +143,7 @@ export function SaraktSurfaceScene({
             <AlienCampfire key={`fire-${i}`} position={pos} cyclePhase={cyclePhase} />
           ))}
         </group>
+        </SilverRockEnvironmentProvider>
       </SaraktWorldTextureProvider>
     </>
   );

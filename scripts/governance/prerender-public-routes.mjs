@@ -38,6 +38,8 @@ const previewNet = { host: previewHost, port: previewPort };
 
 const NAV_TIMEOUT_MS = 30_000;
 const SEO_READY_TIMEOUT_MS = 15_000;
+const PRERENDER_ROUTE_TIMEOUT_MS = Number(process.env.PRERENDER_ROUTE_TIMEOUT_MS ?? 45_000);
+const PRERENDER_TOTAL_TIMEOUT_MS = Number(process.env.PRERENDER_TOTAL_TIMEOUT_MS ?? 180_000);
 
 function normalizePrerenderedHtml(html) {
   return html.split(previewOrigin).join(canonicalOrigin);
@@ -155,6 +157,15 @@ async function waitForRouteSeoReady(page, route, expectedCanonicalUrl, expectedW
  * @param {string} targetUrl
  * @param {string} expectedPageUrl
  */
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      setTimeout(() => reject(new Error(`Timed out after ${ms}ms: ${label}`)), ms);
+    }),
+  ]);
+}
+
 async function prerenderUrl(page, targetUrl, route) {
   await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: NAV_TIMEOUT_MS });
   await waitForRouteSeoReady(
@@ -168,6 +179,7 @@ async function prerenderUrl(page, targetUrl, route) {
 
 async function main() {
   const prerenderStarted = Date.now();
+  const deadline = prerenderStarted + PRERENDER_TOTAL_TIMEOUT_MS;
 
   const preview = spawn(
     "npx",
@@ -214,10 +226,19 @@ async function main() {
     page.on("request", (req) => handlePrerenderRequest(req, previewNet));
 
     for (const route of PUBLIC_PRERENDER_ROUTES) {
+      if (Date.now() > deadline) {
+        throw new Error(
+          `Prerender exceeded total budget ${PRERENDER_TOTAL_TIMEOUT_MS}ms before route ${route}`,
+        );
+      }
       const routeStarted = Date.now();
       const target = `${previewOrigin}${route === "/" ? "/" : route}`;
       process.stdout.write(`[prerender] ${route} …\n`);
-      const html = await prerenderUrl(page, target, route);
+      const html = await withTimeout(
+        prerenderUrl(page, target, route),
+        PRERENDER_ROUTE_TIMEOUT_MS,
+        route,
+      );
       await writeHtmlForRoute(route, html);
       const elapsedSec = ((Date.now() - routeStarted) / 1000).toFixed(2);
       process.stdout.write(`[prerender] ${route} done in ${elapsedSec}s\n`);

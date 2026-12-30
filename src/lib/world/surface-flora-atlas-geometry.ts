@@ -35,15 +35,24 @@ export function applyAtlasRegion(
 /** Crossed 3-card grass tuft — right atlas half, ~1.15 : 1 aspect */
 export function buildAtlasGrassTuftGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.52;
-  const h = 0.48;
-  const angles = [0, Math.PI * 0.55, Math.PI * 1.08];
-  for (const a of angles) {
-    const geo = new PlaneGeometry(w, h, 1, 2);
+  const w = 0.58;
+  const h = 0.52;
+  const angles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+  for (let i = 0; i < angles.length; i++) {
+    const a = angles[i]!;
+    const geo = new PlaneGeometry(w, h, 1, 4);
     applyAtlasRegion(geo, GRASS_ATLAS_UV);
-    geo.rotateX(-0.12);
-    geo.rotateY(a);
-    geo.translate(0, h * 0.42, 0);
+    const pos = geo.attributes.position as BufferAttribute;
+    for (let vi = 0; vi < pos.count; vi++) {
+      const py = pos.getY(vi);
+      const bend = py > 0 ? Math.pow(py / h, 1.6) * 0.07 : 0;
+      pos.setX(vi, pos.getX(vi) + bend * Math.sin(a + i));
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    geo.rotateX(-0.06 - i * 0.02);
+    geo.rotateY(a + 0.08);
+    geo.translate(0, h * 0.4, 0);
     parts.push(geo);
   }
   const merged = mergeGeometries(parts, false);

@@ -62,6 +62,20 @@ void main() {
   col = mix(col, mix(dayCol, nightCol, 0.35), uDusk * 0.42);
   float h = dir.y * 0.5 + 0.5;
   col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2);
+
+  vec3 moonDir = normalize(vec3(0.62, 0.34, 0.71));
+  float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
+  float moonDisc = smoothstep(0.072, 0.048, moonAng);
+  float moonHalo = smoothstep(0.19, 0.07, moonAng) * (1.0 - moonDisc) * 0.55;
+  vec3 sunLite = normalize(vec3(0.35, 0.55, 0.76));
+  float term = dot(dir, sunLite) * 0.5 + 0.5;
+  vec3 moonBase = vec3(0.92, 0.9, 0.98);
+  vec3 moonShade = vec3(0.55, 0.52, 0.68);
+  vec3 moonCol = mix(moonShade, moonBase, term);
+  vec3 moonGlow = vec3(0.78, 0.7, 0.98) * moonHalo;
+  col = mix(col, moonCol, moonDisc * mix(0.92, 0.65, uNight));
+  col += moonGlow * mix(0.55, 0.35, uNight);
+
   gl_FragColor = vec4(col, 1.0);
 }
 `;

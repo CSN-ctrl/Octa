@@ -1,14 +1,17 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   BufferGeometry,
   CatmullRomCurve3,
   Color,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   TubeGeometry,
   Vector3,
 } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
+import { applyPaintedBarkShader } from "@/lib/world/sarakt-bark-material-shader";
 import {
   SURFACE_CAMERA_CLEAR_RADIUS,
   SURFACE_SPAWN_X,
@@ -39,7 +42,7 @@ type BranchingSilverTreeProps = {
   yaw?: number;
   cyclePhase: number;
   sizeVariant: TreeSizeVariant;
-  nightColorMix?: number;
+  nightEmissiveScale?: number;
 };
 
 function buildTrunkGeometry(height: number, radius: number, segments: number): BufferGeometry {
@@ -68,19 +71,31 @@ function trunkSpec(sizeVariant: TreeSizeVariant): { height: number; radius: numb
   return { height: 2.65, radius: 0.14 };
 }
 
-function useBarkMaterial(cyclePhase: number): MeshLambertMaterial {
-  const matRef = useRef<MeshLambertMaterial | null>(null);
+function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
+  const textures = useSaraktWorldTextures();
+  const matRef = useRef<MeshStandardMaterial | null>(null);
   const mat = useMemo(() => {
-    const m = new MeshLambertMaterial({ color: "#d8d2e4" });
+    const m = new MeshStandardMaterial({
+      color: "#f4f0fa",
+      roughness: 0.82,
+      metalness: 0.02,
+      flatShading: false,
+    });
+    applyPaintedBarkShader(m);
     matRef.current = m;
     return m;
   }, []);
+
+  useEffect(() => {
+    const bark = textures?.bark.albedo ?? textures?.v3?.bark ?? null;
+    if (bark && matRef.current) applyAlbedoMap(matRef.current, bark);
+  }, [textures]);
 
   useFrame(() => {
     const m = matRef.current;
     if (!m) return;
     const n = nightBlend(cyclePhase);
-    m.color.copy(new Color("#d8d2e4").lerp(new Color("#cfc6da"), n * 0.28));
+    m.color.copy(new Color("#f4f0fa").lerp(new Color("#e8e3ee"), n * 0.22));
   });
 
   return mat;
@@ -91,7 +106,7 @@ export function BranchingSilverTree({
   yaw = 0,
   cyclePhase,
   sizeVariant,
-  nightColorMix = 1,
+  nightEmissiveScale = 1,
 }: BranchingSilverTreeProps) {
   const barkMat = useBarkMaterial(cyclePhase);
   const branchDefs = useMemo(
@@ -110,15 +125,20 @@ export function BranchingSilverTree({
   );
   const roots = useMemo(() => {
     const flare = sizeVariant === "framing" ? 1.35 : sizeVariant === "hero" ? 1.12 : 1;
-    return [0, 1, 2, 3, 4].map((i) => {
-      const a = (i / 5) * Math.PI * 2 + 0.2;
-      const start = new Vector3(0, 0.05, 0);
-      const dir = new Vector3(Math.cos(a) * 0.55 * flare, -0.14, Math.sin(a) * 0.55 * flare);
+    return [0, 1, 2, 3, 4, 5].map((i) => {
+      const a = (i / 6) * Math.PI * 2 + 0.15;
+      const start = new Vector3(0, 0.06, 0);
+      const curl = 0.22 + (i % 3) * 0.06;
+      const dir = new Vector3(
+        Math.cos(a) * (0.48 + curl) * flare,
+        -0.12 - (i % 2) * 0.04,
+        Math.sin(a) * (0.48 + curl) * flare,
+      );
       return buildBranchGeometry({
         start,
         dir,
-        len: 0.82 * flare,
-        radius: sizeVariant === "framing" ? 0.12 : 0.09,
+        len: (0.78 + (i % 2) * 0.12) * flare,
+        radius: sizeVariant === "framing" ? 0.11 : 0.085,
       });
     });
   }, [sizeVariant]);
@@ -143,7 +163,7 @@ export function BranchingSilverTree({
       <PaintedCanopyCluster
         cyclePhase={cyclePhase}
         anchors={canopyAnchors}
-        nightColorMix={nightColorMix}
+        nightEmissiveScale={nightEmissiveScale}
       />
     </group>
   );
@@ -153,14 +173,14 @@ type BranchingSilverForestProps = {
   cyclePhase: number;
   heroes: TreePlacement[];
   forest: TreePlacement[];
-  nightColorMix?: number;
+  nightEmissiveScale?: number;
 };
 
 export function BranchingSilverForest({
   cyclePhase,
   heroes,
   forest,
-  nightColorMix = 1,
+  nightEmissiveScale = 1,
 }: BranchingSilverForestProps) {
   return (
     <group>
@@ -171,7 +191,7 @@ export function BranchingSilverForest({
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
             sizeVariant={t.sizeVariant ?? "hero"}
-            nightColorMix={nightColorMix}
+            nightEmissiveScale={nightEmissiveScale}
           />
         </group>
       ))}
@@ -182,7 +202,7 @@ export function BranchingSilverForest({
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
             sizeVariant={t.sizeVariant ?? "forest"}
-            nightColorMix={nightColorMix}
+            nightEmissiveScale={nightEmissiveScale}
           />
         </group>
       ))}
@@ -196,7 +216,7 @@ export function buildHeroTreePlacements(
 ): TreePlacement[] {
   const rnd = seededRandom(17);
   const framingSeeds: Omit<TreePlacement, "y">[] = [
-    { x: SURFACE_SPAWN_X - 11, z: SURFACE_SPAWN_Z - 6, scale: 1.08, yaw: 0.35, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X - 9.2, z: SURFACE_SPAWN_Z - 9.5, scale: 1.04, yaw: 0.35, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 11.5, z: SURFACE_SPAWN_Z - 6.5, scale: 1.06, yaw: 2.65, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14, scale: 1.05, yaw: 0.85, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16, scale: 1.1, yaw: 2.35, sizeVariant: "framing" },

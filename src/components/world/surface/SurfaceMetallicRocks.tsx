@@ -15,6 +15,7 @@ import {
   SURFACE_SPAWN_X,
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
+import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 export const DEFAULT_HERO_ROCK_POSITIONS: [number, number, number][] = [
@@ -30,10 +31,10 @@ type SurfaceMetallicRocksProps = {
 
 function createSilverRockMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: "#e4e6ee",
-    metalness: 0.82,
-    roughness: 0.34,
-    envMapIntensity: 1.05,
+    color: "#d8d6de",
+    metalness: 0.88,
+    roughness: 0.28,
+    envMapIntensity: 1.35,
     flatShading: true,
     emissive: new Color("#000000"),
     emissiveIntensity: 0,
@@ -45,6 +46,7 @@ export function SurfaceMetallicRocks({
   heroPositions = DEFAULT_HERO_ROCK_POSITIONS,
 }: SurfaceMetallicRocksProps) {
   const ref = useRef<InstancedMesh>(null);
+  const silverEnv = useSilverRockEnvironment();
   const matRef = useRef<MeshStandardMaterial | null>(null);
   const geo = useMemo(() => new DodecahedronGeometry(1, 0), []);
 
@@ -54,13 +56,20 @@ export function SurfaceMetallicRocks({
     return mat;
   }, []);
 
+  useEffect(() => {
+    const mat = matRef.current;
+    if (!mat || !silverEnv) return;
+    mat.envMap = silverEnv;
+    mat.needsUpdate = true;
+  }, [silverEnv]);
+
   useFrame(() => {
     const mat = matRef.current;
     if (!mat) return;
-    mat.color.set("#f6f8fc");
-    mat.metalness = 0.92;
-    mat.roughness = 0.26;
-    mat.envMapIntensity = 1.2;
+    mat.color.set("#d8d6de");
+    mat.metalness = 0.89;
+    mat.roughness = 0.27;
+    mat.envMapIntensity = 1.38;
     mat.emissive.set("#000000");
     mat.emissiveIntensity = 0;
   });

@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Color,
   ConeGeometry,
@@ -9,6 +9,7 @@ import {
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 
@@ -19,10 +20,10 @@ type SurfaceLandmarksProps = {
 
 function createSilverOutcropMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({
-    color: "#e2dee8",
-    roughness: 0.35,
-    metalness: 0.8,
-    envMapIntensity: 1.0,
+    color: "#d8d6de",
+    roughness: 0.28,
+    metalness: 0.88,
+    envMapIntensity: 1.35,
     flatShading: true,
     emissive: new Color("#000000"),
     emissiveIntensity: 0,
@@ -30,6 +31,7 @@ function createSilverOutcropMaterial(): MeshStandardMaterial {
 }
 
 export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
+  const silverEnv = useSilverRockEnvironment();
   const rockMatRef = useRef<MeshStandardMaterial | null>(null);
 
   const rockMat = useMemo(() => {
@@ -38,13 +40,21 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
     return mat;
   }, []);
 
+  useEffect(() => {
+    const mat = rockMatRef.current;
+    if (!mat || !silverEnv) return;
+    mat.envMap = silverEnv;
+    mat.needsUpdate = true;
+  }, [silverEnv]);
+
   useFrame(() => {
     const mat = rockMatRef.current;
     if (!mat) return;
-    mat.color.set("#f4f6fa");
-    mat.metalness = 0.9;
-    mat.roughness = 0.28;
-    mat.envMapIntensity = 1.15;
+    const n = nightBlend(cyclePhase);
+    mat.color.set("#d8d6de");
+    mat.metalness = 0.89;
+    mat.roughness = 0.27;
+    mat.envMapIntensity = 1.38;
     mat.emissive.set("#000000");
     mat.emissiveIntensity = 0;
   });

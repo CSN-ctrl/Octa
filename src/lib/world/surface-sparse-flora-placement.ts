@@ -138,7 +138,8 @@ function composeMatrix(x: number, z: number, scale: number, yaw: number): Matrix
   const pos = new Vector3(x, y, z);
   const rot = new Euler(0, yaw, 0);
   const quat = new Quaternion().setFromEuler(rot);
-  const s = new Vector3(scale, scale * 1.08, scale);
+  const sy = scale * (1.02 + (scale % 0.17) * 0.08);
+  const s = new Vector3(scale, sy, scale);
   tmp.compose(pos, quat, s);
   return tmp.clone();
 }
@@ -168,8 +169,9 @@ export function placeSparseAccentFloraMatrices(
   const tryPlace = (x: number, z: number, bias: number) => {
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
     if (matrices.length >= 52 && distXZFromSpawn(x, z) > 26) return false;
-    const s = (1.05 + rnd() * 0.55) * scaleMul * bias;
-    matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.94 : s, rnd() * Math.PI * 2));
+    const heightM = 0.3 + rnd() * 0.7;
+    const s = (0.42 + heightM * 0.72) * scaleMul * bias;
+    matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.96 : s * 1.04, rnd() * Math.PI * 2));
     return true;
   };
 
