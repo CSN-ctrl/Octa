@@ -47,6 +47,100 @@ function crimsonCount(png, box) {
   return crim / n;
 }
 
+function pixelLum(r, g, b) {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+/**
+ * Largest 4-connected region of path-like luminance outside the on-screen path band.
+ * Fails CEO ground wash: flat lavender plates matching path tone.
+ */
+function largestPathLikePlateFraction(
+  png,
+  pathLum,
+  pathMaskBox = [0.44, 0.52, 0.5, 0.9],
+  soilLum = 48,
+) {
+  const { width: w, height: h } = png;
+  const step = 5;
+  const gw = Math.ceil(w / step);
+  const gh = Math.ceil(h / step);
+  const [mx0, my0, mx1, my1] = pathMaskBox;
+  const tol = Math.max(14, pathLum * 0.12);
+  const minBright = Math.max(62, pathLum - 22);
+
+  const mask = new Uint8Array(gw * gh);
+  let groundCells = 0;
+  for (let gy = 0; gy < gh; gy += 1) {
+    const y = gy * step;
+    if (y < h * 0.36) continue;
+    for (let gx = 0; gx < gw; gx += 1) {
+      const x = gx * step;
+      const idx = w * y + x;
+      const i = idx * 4;
+      const r = png.data[i];
+      const g = png.data[i + 1];
+      const b = png.data[i + 2];
+      const L = pixelLum(r, g, b);
+      const xf = x / w;
+      const yf = y / h;
+      const inPath =
+        xf >= mx0 && xf <= mx1 && yf >= my0 && yf <= my1;
+      groundCells += 1;
+      if (
+        !inPath &&
+        L >= minBright &&
+        Math.abs(L - pathLum) <= tol &&
+        L > soilLum + 18
+      ) {
+        mask[gy * gw + gx] = 1;
+      }
+    }
+  }
+
+  const seen = new Uint8Array(gw * gh);
+  let maxArea = 0;
+  const stack = [];
+  for (let gy = 0; gy < gh; gy += 1) {
+    for (let gx = 0; gx < gw; gx += 1) {
+      const id = gy * gw + gx;
+      if (!mask[id] || seen[id]) continue;
+      let area = 0;
+      stack.length = 0;
+      stack.push(id);
+      seen[id] = 1;
+      while (stack.length > 0) {
+        const cur = stack.pop();
+        area += 1;
+        const cx = cur % gw;
+        const cy = (cur / gw) | 0;
+        const nbrs = [
+          [cx - 1, cy],
+          [cx + 1, cy],
+          [cx, cy - 1],
+          [cx, cy + 1],
+        ];
+        for (const [nx, ny] of nbrs) {
+          if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+          const nid = ny * gw + nx;
+          if (!mask[nid] || seen[nid]) continue;
+          seen[nid] = 1;
+          stack.push(nid);
+        }
+      }
+      if (area > maxArea) maxArea = area;
+    }
+  }
+
+  const frameCells = gw * gh;
+  return {
+    fraction: maxArea / frameCells,
+    maxArea,
+    frameCells,
+    groundCells,
+  };
+}
+
 function skySeamScore(png, xFrac = 0.645) {
   const { width: w, height: h, data } = png;
   const x = Math.floor(w * xFrac);
@@ -131,12 +225,35 @@ async function main() {
   if (pathL.lum < spawnSoil.lum + 3) {
     failures.push({ gate: "day_path_lightest", pathL, spawnSoil });
   }
+  const pathPlate = largestPathLikePlateFraction(day, pathL.lum, [0.44, 0.52, 0.5, 0.9], spawnSoil.lum);
+  if (pathPlate.fraction > 0.03) {
+    failures.push({
+      gate: "no_path_luminance_plates_off_trail",
+      pathPlate,
+      pathLum: pathL.lum,
+    });
+  }
 
   await clickPreset(page, "night");
   await setHigh(page);
   const nightPath = path.join(outDir, `sarakt-verify-night-high-${tag}.png`);
   await page.screenshot({ path: nightPath });
   const night = PNG.sync.read(readFileSync(nightPath));
+  const pathLNight = meanRgb(night, [0.46, 0.58, 0.54, 0.74]);
+  const spawnSoilNight = meanRgb(night, [0.1, 0.55, 0.28, 0.78]);
+  const nightPlate = largestPathLikePlateFraction(
+    night,
+    pathLNight.lum,
+    [0.44, 0.52, 0.5, 0.9],
+    spawnSoilNight.lum,
+  );
+  if (nightPlate.fraction > 0.04) {
+    failures.push({
+      gate: "no_path_luminance_plates_off_trail_night_high",
+      nightPlate,
+      pathLNight,
+    });
+  }
   const crownOuter = [0.22, 0.08, 0.78, 0.48];
   const crownInner = [0.38, 0.18, 0.6, 0.34];
   const crimsonRim = Math.max(
@@ -180,6 +297,10 @@ async function main() {
       spawnSoil,
       spawnMoss,
       pathL,
+      pathPlate,
+      nightPlate,
+      pathLNight,
+      spawnSoilNight,
       crimsonRim,
       speckleRatio,
       seam,

@@ -18,9 +18,6 @@ export type SparseFloraOpts = {
   trees: TreePlacement[];
 };
 
-const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + 18.5;
-const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z - 20.5;
-
 function spawnTuftPatches(): { x: number; z: number; species: "grass" | "fern" }[] {
   const patches: { cx: number; cz: number; species: "grass" | "fern" }[] = [
     { cx: SURFACE_SPAWN_X + 3.5, cz: SURFACE_SPAWN_Z - 2.2, species: "grass" },
@@ -60,6 +57,10 @@ const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern"
 function pathWanderX(along: number): number {
   return Math.sin(along * 0.19 + 0.4) * 1.65;
 }
+
+const OUTCROP_ALONG = 16;
+const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + pathWanderX(OUTCROP_ALONG) - 4.2;
+const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z - OUTCROP_ALONG;
 
 function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
   const spots: { x: number; z: number; species: "grass" | "fern" }[] = [];

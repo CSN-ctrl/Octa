@@ -12,6 +12,10 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
+
+function pathWanderX(along: number): number {
+  return Math.sin(along * 0.19 + 0.4) * 1.65;
+}
 import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
 
 type SurfaceLandmarksProps = {
@@ -82,9 +86,10 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const crystalCoreGeo = useMemo(() => new OctahedronGeometry(0.28, 0), []);
   const ridgeGeo = useMemo(() => new ConeGeometry(1, 1, 4), []);
 
-  /** Focal landmark ~18 m east of path, ~20 m ahead of spawn — framed by trees, not on the trail. */
-  const focalX = DEFAULT_GROUNDED_POSE.x + 18.5;
-  const focalZ = DEFAULT_GROUNDED_POSE.z - 20.5;
+  /** Focal landmark ~16 m down-path, ~4 m left of trail — inside default spawn view. */
+  const focalAlong = 16;
+  const focalX = DEFAULT_GROUNDED_POSE.x + pathWanderX(focalAlong) - 4.2;
+  const focalZ = DEFAULT_GROUNDED_POSE.z - focalAlong;
 
   const shardTransforms = useMemo(
     () =>
@@ -100,7 +105,11 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
 
   return (
     <group>
-      <group position={[focalX, surfaceTerrainHeight(focalX, focalZ), focalZ]} rotation={[0, -0.42, 0]}>
+      <group
+        position={[focalX, surfaceTerrainHeight(focalX, focalZ), focalZ]}
+        rotation={[0, 0.28, 0]}
+        scale={1.35}
+      >
         <mesh
           geometry={rockGeo}
           material={rockMat}

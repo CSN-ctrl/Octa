@@ -107,7 +107,7 @@ export function SurfaceFloraAndRocks({
       <SurfaceMetallicRocks count={counts.rocks} />
       <SurfaceGroundDressing graphicsTierId={graphicsTierId} />
       <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
-      <SurfaceCanopyGroundShade trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)} />
+      <SurfaceCanopyGroundShade trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82 && distXZFromSpawn(t.x, t.z) > 8)} />
       <SurfaceContactShadows
         trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)}
         graphicsTierId={graphicsTierId}
