@@ -38,7 +38,8 @@ describe("terrain-splat-shader", () => {
     expect(fragmentShader).not.toContain("stochasticSample(map");
     expect(fragmentShader).not.toContain("texture2D( map");
     expect(uniforms.uSoilMap?.value).toBeTruthy();
-    expect(mat.customProgramCacheKey?.()).toContain("v34");
-    expect(fragmentShader).toContain("spawnMossBlob");
+    expect(mat.customProgramCacheKey?.()).toMatch(/sarakt-painted-terrain-splat-v\d+/);
+    expect(fragmentShader).not.toContain("spawnMossBlob");
+    expect(fragmentShader).toContain("mossBlend");
   });
 });

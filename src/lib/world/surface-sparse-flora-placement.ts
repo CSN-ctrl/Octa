@@ -58,8 +58,8 @@ function pathWanderX(along: number): number {
   return Math.sin(along * 0.19 + 0.4) * 1.65;
 }
 
-const OUTCROP_ALONG = 16;
-const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + pathWanderX(OUTCROP_ALONG) - 4.2;
+const OUTCROP_ALONG = 17;
+const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + pathWanderX(OUTCROP_ALONG) + 8.2;
 const OUTCROP_Z = DEFAULT_GROUNDED_POSE.z - OUTCROP_ALONG;
 
 function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
@@ -75,7 +75,7 @@ function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] 
     spots.push({
       x: SURFACE_SPAWN_X + wander - 1.38,
       z: SURFACE_SPAWN_Z - along,
-      species: i % 2 === 0 ? "fern" : "grass",
+      species: "grass",
     });
   }
   return spots;

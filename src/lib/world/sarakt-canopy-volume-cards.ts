@@ -10,15 +10,15 @@ export type CanopyVolumeCard = {
 };
 
 const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [32, 40],
-  hero: [28, 36],
-  forest: [22, 30],
+  framing: [42, 52],
+  hero: [36, 46],
+  forest: [28, 38],
 };
 
 const OUTER_SHELL_EXTRA: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [22, 32],
-  hero: [20, 28],
-  forest: [14, 22],
+  framing: [36, 48],
+  hero: [32, 44],
+  forest: [24, 34],
 };
 
 function pushCard(
@@ -39,7 +39,7 @@ function pushCard(
   const yaw = az + (rnd() - 0.5) * 0.4;
   const pitch = -0.35 + (rnd() - 0.5) * 0.55;
   const roll = (rnd() - 0.5) * 0.2;
-  const scale = opts.outer ? 0.28 + rnd() * 0.16 : 0.72 + rnd() * 0.38;
+  const scale = opts.outer ? 0.16 + rnd() * 0.12 : 0.34 + rnd() * 0.22;
   const tint = opts.outer ? 0.86 + rnd() * 0.14 : 0.88 + rnd() * 0.2;
   const shapeIndex = Math.floor(rnd() * 4) % 4;
   cards.push({

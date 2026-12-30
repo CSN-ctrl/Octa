@@ -12,11 +12,11 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
+import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
 
 function pathWanderX(along: number): number {
   return Math.sin(along * 0.19 + 0.4) * 1.65;
 }
-import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
 
 type SurfaceLandmarksProps = {
   cyclePhase: number;
@@ -87,8 +87,8 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const ridgeGeo = useMemo(() => new ConeGeometry(1, 1, 4), []);
 
   /** Focal landmark ~16 m down-path, ~4 m left of trail — inside default spawn view. */
-  const focalAlong = 16;
-  const focalX = DEFAULT_GROUNDED_POSE.x + pathWanderX(focalAlong) - 4.2;
+  const focalAlong = 17;
+  const focalX = DEFAULT_GROUNDED_POSE.x + pathWanderX(focalAlong) + 8.2;
   const focalZ = DEFAULT_GROUNDED_POSE.z - focalAlong;
 
   const shardTransforms = useMemo(

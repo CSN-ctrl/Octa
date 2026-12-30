@@ -1,4 +1,4 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
 
 /** Soft radial alpha for GL_POINTS / billboards (avoids square point sprites). */
 export function createSurfaceSoftSpriteTexture(): CanvasTexture {
@@ -16,5 +16,8 @@ export function createSurfaceSoftSpriteTexture(): CanvasTexture {
   ctx.fillRect(0, 0, size, size);
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;
+  tex.minFilter = LinearFilter;
+  tex.magFilter = LinearFilter;
+  tex.generateMipmaps = false;
   return tex;
 }

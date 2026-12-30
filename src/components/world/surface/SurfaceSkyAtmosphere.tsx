@@ -20,6 +20,7 @@ import {
 } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { SKY_STRIP_U_OFFSET } from "@/lib/world/surface-sky-strip";
+import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
 
 type SurfaceSkyAtmosphereProps = {
   cyclePhase: number;
@@ -173,6 +174,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
 
   const domeGeo = useMemo(() => new SphereGeometry(76, 96, 32), []);
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
+  const starSprite = useMemo(() => createSurfaceSoftSpriteTexture(), []);
 
   useFrame((state) => {
     const night = skyNightBlend(cyclePhase);
@@ -202,11 +204,14 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
       <mesh ref={domeRef} geometry={domeGeo} material={skyMat} frustumCulled={false} />
       <points ref={starsRef} geometry={starGeo} frustumCulled={false} renderOrder={-2}>
         <pointsMaterial
+          map={starSprite}
+          alphaMap={starSprite}
           vertexColors
           size={2.4}
           sizeAttenuation={false}
           transparent
           opacity={0.2}
+          alphaTest={0.04}
           depthWrite={false}
           fog={false}
           blending={AdditiveBlending}

@@ -29,7 +29,7 @@ export function createPaintedCanopyMaterial(map: Texture | null): MeshStandardMa
     side: DoubleSide,
     depthWrite: false,
     fog: false,
-    vertexColors: true,
+    vertexColors: false,
     map: map ?? saraktShaderFallbackTexture(),
   });
   applyFoliageWindShader(mat);

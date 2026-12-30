@@ -38,7 +38,7 @@ function buildAccentSpots(): Spot[] {
       spots.push({
         x: b.x + Math.cos(ang) * 1.45,
         z: b.z + Math.sin(ang) * 1.45,
-        species: j % 2 === 0 ? "grass" : "fern",
+        species: "grass",
         scale: 1.22 + (j % 3) * 0.12,
         yaw: ang,
       });
@@ -57,7 +57,7 @@ function buildAccentSpots(): Spot[] {
     spots.push({
       x: SURFACE_SPAWN_X + wander - 1.42,
       z: SURFACE_SPAWN_Z - along,
-      species: i % 2 === 0 ? "fern" : "grass",
+      species: "grass",
       scale: 1.12 + (i % 2) * 0.16,
       yaw: i * 0.55 + 1.2,
     });
