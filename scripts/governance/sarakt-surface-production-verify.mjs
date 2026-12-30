@@ -150,6 +150,7 @@ async function main() {
   }
 
   const seamScores = {};
+  const seamAt75 = {};
   for (const preset of ["day", "dusk", "night"]) {
     await clickPreset(page, preset);
     if (preset === "night") await setHigh(page);
@@ -157,11 +158,16 @@ async function main() {
     await page.screenshot({ path: shot });
     const png = PNG.sync.read(readFileSync(shot));
     seamScores[preset] = skySeamScore(png, 930 / 1440);
+    seamAt75[preset] = skySeamScore(png, 1085 / 1440);
     if (seamScores[preset] > 14) {
       failures.push({ gate: `sky_seam_65pct_${preset}`, seam: seamScores[preset] });
     }
+    if (preset === "day" && seamAt75[preset] > 12) {
+      failures.push({ gate: "sky_seam_75pct_day", seam: seamAt75[preset] });
+    }
   }
   const seam = Math.max(...Object.values(seamScores));
+  const seam75Day = seamAt75.day;
 
   await browser.close();
 
@@ -169,7 +175,18 @@ async function main() {
     tag,
     ok: failures.length === 0,
     failures,
-    metrics: { crownDusk, spawnSoil, spawnMoss, pathL, crimsonRim, speckleRatio, seam, seamScores },
+    metrics: {
+      crownDusk,
+      spawnSoil,
+      spawnMoss,
+      pathL,
+      crimsonRim,
+      speckleRatio,
+      seam,
+      seam75Day,
+      seamScores,
+      seamAt75,
+    },
   };
   console.log(JSON.stringify(result, null, 2));
   if (failures.length > 0) process.exit(1);

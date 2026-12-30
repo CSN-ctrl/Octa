@@ -47,14 +47,25 @@ varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
   float u0 = fract(u + uStripOffset);
-  float du = 0.022;
-  vec3 c0 = texture2D(tex, vec2(u0, v)).rgb;
-  vec3 cl = texture2D(tex, vec2(fract(u0 - du), v)).rgb;
-  vec3 cr = texture2D(tex, vec2(fract(u0 + du), v)).rgb;
-  vec3 cm = (cl + c0 * 2.0 + cr) * 0.25;
-  vec3 wrapBlend = texture2D(tex, vec2(fract(u0 + 0.5), v)).rgb;
-  float seamW = smoothstep(0.14, 0.0, min(u0, 1.0 - u0));
-  return mix(cm, mix(wrapBlend, cm, 0.68), seamW * 0.92);
+  float du = 0.036;
+  vec3 acc = vec3(0.0);
+  float wsum = 0.0;
+  for (float k = -2.0; k <= 2.0; k += 1.0) {
+    float w = 1.0 - abs(k) * 0.2;
+    acc += texture2D(tex, vec2(fract(u0 + k * du), v)).rgb * w;
+    wsum += w;
+  }
+  vec3 cm = acc / wsum;
+  float seamEdge = smoothstep(0.1, 0.0, min(u0, 1.0 - u0));
+  vec3 seamWide = vec3(0.0);
+  float w2 = 0.0;
+  for (float j = -3.0; j <= 3.0; j += 1.0) {
+    float ww = 1.0 - abs(j) * 0.14;
+    seamWide += texture2D(tex, vec2(fract(u0 + j * du * 1.35), v)).rgb * ww;
+    w2 += ww;
+  }
+  seamWide /= w2;
+  return mix(cm, seamWide, seamEdge * 0.88);
 }
 
 void main() {

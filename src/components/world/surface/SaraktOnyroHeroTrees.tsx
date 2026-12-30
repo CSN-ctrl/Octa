@@ -16,7 +16,7 @@ const HERO_IDS = ["hero-beech", "hero-oak", "hero-cherry"] as const;
 const HERO_MODEL_SCALE = 0.26;
 
 function onyroNightEmissiveScale(tier: GraphicsTierId): number {
-  return tier === "high" ? 1.58 : 0.72;
+  return tier === "high" ? 1.05 : 0.72;
 }
 
 type SaraktOnyroHeroTreesProps = {
