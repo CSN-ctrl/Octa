@@ -1,11 +1,13 @@
 import type { MeshLambertMaterial } from "three";
+import type { Texture } from "three";
 import { V3_TERRAIN_TILE_REPEAT } from "@/lib/world/sarakt-world-v3-texture-loader";
 import {
   SURFACE_SPAWN_X,
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
+import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v12";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v13";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -18,6 +20,7 @@ vSaraktWorldPos = (modelMatrix * vec4( transformed, 1.0 )).xyz;
 
 const FRAG_DECL = /* glsl */ `
 varying vec3 vSaraktWorldPos;
+uniform sampler2D uSoilMap;
 uniform sampler2D mossMap;
 uniform sampler2D pathMap;
 uniform sampler2D rockMap;
@@ -45,7 +48,7 @@ vec2 saraktRot(vec2 p, float a) {
   float s = sin(a);
   return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
-vec4 stochasticSample(sampler2D tex, vec2 worldXZ, float baseRep) {
+vec4 saraktStochasticSample(sampler2D tex, vec2 worldXZ, float baseRep) {
   vec2 cell = floor(worldXZ * baseRep);
   float rnd = saraktHash(cell);
   float ang = rnd * 6.28318530718;
@@ -55,15 +58,15 @@ vec4 stochasticSample(sampler2D tex, vec2 worldXZ, float baseRep) {
 }
 vec4 soilMacroSample(vec2 worldXZ) {
   float macroTint = 0.9 + 0.18 * saraktNoise(worldXZ * 0.011 + vec2(3.0, 9.0));
-  vec4 a = stochasticSample(map, worldXZ, uTile * 1.12);
-  vec4 b = stochasticSample(map, saraktRot(worldXZ, 1.3) + vec2(4.0, 1.5), uTile * 0.94);
+  vec4 a = saraktStochasticSample(uSoilMap, worldXZ, uTile * 1.12);
+  vec4 b = saraktStochasticSample(uSoilMap, saraktRot(worldXZ, 1.3) + vec2(4.0, 1.5), uTile * 0.94);
   vec4 blended = mix(a, b, 0.35 + 0.3 * saraktNoise(worldXZ * 0.05));
   blended.rgb *= macroTint;
   return blended;
 }
 vec4 mossMacroSample(vec2 worldXZ) {
-  vec4 a = stochasticSample(mossMap, worldXZ, uTile * 1.05);
-  vec4 b = stochasticSample(mossMap, worldXZ + vec2(7.2, 2.1), uTile * 0.88);
+  vec4 a = saraktStochasticSample(mossMap, worldXZ, uTile * 1.05);
+  vec4 b = saraktStochasticSample(mossMap, worldXZ + vec2(7.2, 2.1), uTile * 0.88);
   return mix(a, b, smoothstep(0.25, 0.75, saraktNoise(worldXZ * 0.042)));
 }
 vec4 soilAlignedSample(sampler2D tex, vec2 worldXZ) {
@@ -75,7 +78,7 @@ const FRAG_SPLAT = /* glsl */ `
 vec2 xz = vSaraktWorldPos.xz;
 vec4 soilC = soilMacroSample(xz);
 vec4 mossC = mossMacroSample(xz);
-vec4 rockC = stochasticSample(rockMap, xz, uTile * 0.9);
+vec4 rockC = saraktStochasticSample(rockMap, xz, uTile * 0.9);
 vec4 veinC = soilAlignedSample(veinsMap, xz);
 
 vec2 fromSpawn = xz - uSpawnXZ;
@@ -105,7 +108,7 @@ float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + rockC.rgb * rockMask;
 
-vec3 pathCol = pathTile.rgb * 1.04;
+vec3 pathCol = pathTile.rgb * 1.08;
 col = mix(col, pathCol, clamp(pathMask, 0.0, 1.0));
 col = mix(col, mossC.rgb, (1.0 - pathMask) * mossFeather * 0.38);
 
@@ -123,24 +126,37 @@ col = mix(col, col * vec3(0.82, 0.78, 0.92), uNight * 0.14);
 diffuseColor.rgb = col;
 `;
 
+function samplerUniform(tex: Texture | null | undefined) {
+  return { value: tex ?? saraktShaderFallbackTexture() };
+}
+
 export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): void {
-  material.customProgramCacheKey = () => CACHE_KEY;
+  const prevKey =
+    typeof material.customProgramCacheKey === "function"
+      ? material.customProgramCacheKey.bind(material)
+      : null;
+  material.customProgramCacheKey = () => {
+    const mapId = material.map?.uuid ?? "nomap";
+    return `${CACHE_KEY}-${mapId}-${prevKey ? prevKey() : ""}`;
+  };
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     prev?.(shader, renderer);
+    const soil = material.map ?? (material.userData.soilMap as Texture | undefined);
+    shader.uniforms.uSoilMap = samplerUniform(soil);
     shader.uniforms.uTile = { value: V3_TERRAIN_TILE_REPEAT };
     shader.uniforms.uPathTile = { value: PATH_WORLD_REPEAT };
     shader.uniforms.uSpawnXZ = { value: [SURFACE_SPAWN_X, SURFACE_SPAWN_Z] };
     shader.uniforms.uNight = { value: 0 };
-    shader.uniforms.mossMap = { value: material.userData.mossMap };
-    shader.uniforms.pathMap = { value: material.userData.pathMap };
-    shader.uniforms.rockMap = { value: material.userData.rockMap };
-    shader.uniforms.veinsMap = { value: material.userData.veinsMap };
+    shader.uniforms.mossMap = samplerUniform(material.userData.mossMap as Texture);
+    shader.uniforms.pathMap = samplerUniform(material.userData.pathMap as Texture);
+    shader.uniforms.rockMap = samplerUniform(material.userData.rockMap as Texture);
+    shader.uniforms.veinsMap = samplerUniform(material.userData.veinsMap as Texture);
     if (!shader.vertexShader.includes("vSaraktWorldPos")) {
       shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERT_DECL}`);
       shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", VERT_ASSIGN);
     }
-    if (!shader.fragmentShader.includes("stochasticSample")) {
+    if (!shader.fragmentShader.includes("saraktStochasticSample")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${FRAG_DECL}`);
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", FRAG_SPLAT);
     }

@@ -79,6 +79,7 @@ async function surfaceFlow(page) {
 
 async function main() {
   await mkdir(outDir, { recursive: true });
+  const shaderErrors = [];
 
   const browser = await puppeteer.launch({
     args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox", "--window-size=1440,900"],
@@ -88,8 +89,18 @@ async function main() {
   });
 
   const desktop = await browser.newPage();
+  desktop.on("console", (msg) => {
+    const t = msg.text();
+    if (/Shader Error|VALIDATE_STATUS false|undeclared identifier/i.test(t)) shaderErrors.push(t);
+  });
   await desktop.setViewport(DESKTOP);
   await surfaceFlow(desktop);
+
+  if (shaderErrors.length > 0) {
+    console.error(JSON.stringify({ shaderErrors }, null, 2));
+    await browser.close();
+    process.exit(1);
+  }
 
   const mobile = await browser.newPage();
   await mobile.setViewport(MOBILE);

@@ -12,6 +12,7 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { applyPaintedBarkShader } from "@/lib/world/sarakt-bark-material-shader";
+import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 import {
   SURFACE_CAMERA_CLEAR_RADIUS,
   SURFACE_SPAWN_X,
@@ -80,6 +81,7 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
       roughness: 0.82,
       metalness: 0.02,
       flatShading: false,
+      map: saraktShaderFallbackTexture(),
     });
     applyPaintedBarkShader(m);
     matRef.current = m;
@@ -87,8 +89,15 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   }, []);
 
   useEffect(() => {
+    const m = matRef.current;
+    if (!m) return;
     const bark = textures?.bark.albedo ?? textures?.v3?.bark ?? null;
-    if (bark && matRef.current) applyAlbedoMap(matRef.current, bark);
+    if (bark) applyAlbedoMap(m, bark);
+    const shader = m.userData.shader as { uniforms: { uPaintedAlbedo?: { value: unknown } } } | undefined;
+    if (shader?.uniforms?.uPaintedAlbedo) {
+      shader.uniforms.uPaintedAlbedo.value = bark ?? saraktShaderFallbackTexture();
+    }
+    if (bark) m.needsUpdate = true;
   }, [textures]);
 
   useFrame(() => {
@@ -216,7 +225,7 @@ export function buildHeroTreePlacements(
 ): TreePlacement[] {
   const rnd = seededRandom(17);
   const framingSeeds: Omit<TreePlacement, "y">[] = [
-    { x: SURFACE_SPAWN_X - 9.2, z: SURFACE_SPAWN_Z - 9.5, scale: 1.04, yaw: 0.35, sizeVariant: "framing" },
+    { x: SURFACE_SPAWN_X - 6.8, z: SURFACE_SPAWN_Z - 8.4, scale: 0.92, yaw: 0.48, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 11.5, z: SURFACE_SPAWN_Z - 6.5, scale: 1.06, yaw: 2.65, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X - 9, z: SURFACE_SPAWN_Z - 14, scale: 1.05, yaw: 0.85, sizeVariant: "framing" },
     { x: SURFACE_SPAWN_X + 10, z: SURFACE_SPAWN_Z - 16, scale: 1.1, yaw: 2.35, sizeVariant: "framing" },
