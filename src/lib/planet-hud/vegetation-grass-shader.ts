@@ -36,17 +36,15 @@ function injectWindSway(material: MeshStandardMaterial, windInject: string, cach
   };
 }
 
-const GRASS_TIP_EMISSIVE_CACHE_KEY = "sarakt-violet-grass-tip-emissive-v1";
+const GRASS_TIP_EMISSIVE_CACHE_KEY = "sarakt-violet-grass-tip-emissive-v3";
 
 const TIP_EMISSIVE_FRAGMENT_INJECT = /* glsl */ `
 #include <emissive_fragment>
-float saraktTipMask = smoothstep(0.08, 0.92, vUv.y);
-float saraktEdgeMask = mix(
-  0.28,
-  1.0,
-  smoothstep(0.38, 0.1, diffuseColor.a)
-);
-totalEmissiveRadiance *= saraktTipMask * saraktEdgeMask * uTipGlow;
+float saraktTipMask = smoothstep(0.78, 0.97, vUv.y);
+float saraktEdgeMask = smoothstep(0.34, 0.06, diffuseColor.a);
+vec3 saraktShrubCrimson = vec3(0.902, 0.173, 0.102);
+totalEmissiveRadiance = diffuseColor.rgb * 0.0;
+totalEmissiveRadiance += saraktShrubCrimson * saraktTipMask * saraktEdgeMask * uTipGlow;
 `;
 
 /** Night glow on blade tips / cutout edges only (not full-card emissive sheets). */

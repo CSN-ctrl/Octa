@@ -42,26 +42,23 @@ uniform float uHasTex;
 varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
-  float du = 0.0035;
-  vec3 cm = texture2D(tex, vec2(u, v)).rgb;
-  vec3 cl = texture2D(tex, vec2(fract(u - du), v)).rgb;
-  vec3 cr = texture2D(tex, vec2(fract(u + du), v)).rgb;
+  float u0 = fract(u);
+  float du = 0.0045;
+  vec3 cm = texture2D(tex, vec2(u0, v)).rgb;
+  vec3 cl = texture2D(tex, vec2(fract(u0 - du), v)).rgb;
+  vec3 cr = texture2D(tex, vec2(fract(u0 + du), v)).rgb;
   vec3 c = (cl + cm * 2.0 + cr) * 0.25;
-  float seam = 0.06;
-  if (u < seam) {
-    vec3 cn = texture2D(tex, vec2(u + 1.0, v)).rgb;
-    c = mix(cn, c, clamp(u / seam, 0.0, 1.0));
-  } else if (u > 1.0 - seam) {
-    vec3 cp = texture2D(tex, vec2(u - 1.0, v)).rgb;
-    c = mix(c, cp, clamp((u - (1.0 - seam)) / seam, 0.0, 1.0));
-  }
+  float seamDist = min(u0, 1.0 - u0);
+  vec3 opp = texture2D(tex, vec2(fract(u0 + 0.5), v)).rgb;
+  float seamFix = smoothstep(0.06, 0.0, seamDist);
+  c = mix(c, mix(opp, c, 0.62), seamFix * 0.88);
   return c;
 }
 
 void main() {
   vec3 dir = normalize(vSkyDir);
   if (dir.y < 0.03) discard;
-  float u = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
+  float u = atan(dir.z, dir.x) / 6.28318530718 + 0.5;
   float v = clamp(dir.y * 0.52 + 0.46, 0.04, 0.96);
   vec3 zenith = mix(vec3(0.09, 0.08, 0.17), vec3(0.03, 0.02, 0.06), uNight);
   vec3 dayCol = zenith;
@@ -97,6 +94,10 @@ void main() {
   vec3 moonGlow = vec3(0.48, 0.42, 0.62) * moonHalo;
   col = mix(col, moonCol, moonDisc * mix(0.14, 0.11, uNight));
   col += moonGlow * mix(0.035, 0.022, uNight);
+
+  float seamAngle = fract(atan(dir.z, dir.x) / 6.28318530718 + 0.5);
+  float seamLine = smoothstep(0.05, 0.0, min(seamAngle, 1.0 - seamAngle));
+  col = mix(col, zenith, seamLine * mix(0.42, 0.55, uDusk));
 
   gl_FragColor = vec4(col, 1.0);
 }

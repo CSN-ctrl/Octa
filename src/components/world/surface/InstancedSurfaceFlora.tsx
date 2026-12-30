@@ -151,26 +151,29 @@ export function InstancedSurfaceFlora({
     const t = state.clock.elapsedTime;
 
     const tickGrassLike = (mat: MeshStandardMaterial, isFern = false) => {
-      mat.color
-        .set("#b8a0e8")
-        .lerp(new Color("#8a5888"), n * 0.35)
-        .lerp(new Color("#9a5060"), n * (isFern && graphicsTierId === "high" ? 0.08 : 0.22));
-      if (isFern && graphicsTierId === "high") {
+      if (graphicsTierId === "high") {
+        mat.color
+          .set("#5a3f8a")
+          .lerp(new Color("#3d2860"), n * 0.55);
         mat.emissive.set("#000000");
         mat.emissiveIntensity = 0;
       } else {
+        mat.color
+          .set("#b8a0e8")
+          .lerp(new Color("#8a5888"), n * 0.35)
+          .lerp(new Color("#9a5060"), n * 0.22);
         mat.emissive.set(emissiveHex);
-        const hiScale = graphicsTierId === "high" ? 0.34 : 1;
-        mat.emissiveIntensity =
-          emissiveIntensity * hiScale * (0.28 + n * (graphicsTierId === "high" ? 0.1 : 0.32));
+        mat.emissiveIntensity = emissiveIntensity * (0.28 + n * 0.32);
       }
       const shader = mat.userData.shader as
         | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }
         | undefined;
       if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = t;
       const tip = mat.userData.tipGlowUniform as { value: number } | undefined;
-      if (tip) tip.value = tipGlow;
-      else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = tipGlow;
+      const shrubTip =
+        graphicsTierId === "high" ? n * (isFern ? 0.22 : 0.28) : tipGlow;
+      if (tip) tip.value = shrubTip;
+      else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = shrubTip;
     };
 
     tickGrassLike(grassMat, false);
@@ -178,7 +181,7 @@ export function InstancedSurfaceFlora({
       tickGrassLike(fernMat, true);
       const tip = fernMat.userData.tipGlowUniform as { value: number } | undefined;
       const shader = fernMat.userData.shader as { uniforms: { uTipGlow?: { value: number } } } | undefined;
-      const fernTip = tipGlow * (graphicsTierId === "high" ? 0.22 : 0.55);
+      const fernTip = tipGlow * (graphicsTierId === "high" ? 0.14 : 0.55);
       if (tip) tip.value = fernTip;
       else if (shader?.uniforms?.uTipGlow) shader.uniforms.uTipGlow.value = fernTip;
     }

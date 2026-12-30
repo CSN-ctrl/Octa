@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.6;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v13";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v14";
 
 const VERT_DECL = /* glsl */ `varying vec2 vPaintedCanopyUv;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -38,6 +38,9 @@ diffuseColor.rgb += duskSkyFill * uDuskCanopy * (0.34 + litShape * 0.28);
 diffuseColor.rgb = max(diffuseColor.rgb, duskMidViolet * uDuskCanopy * litShape * 0.42);
 diffuseColor.rgb *= mix(1.0, 0.82, uNightCanopy * 0.55 * (1.0 - uDuskCanopy * 0.65));
 diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, uNightCanopy * (1.0 - litShape) * 0.32 * (1.0 - uDuskCanopy * 0.75));
+vec3 nightCrownViolet = vec3(0.29, 0.14, 0.45);
+float nightShade = uNightCanopy * (1.0 - uDuskCanopy * 0.82);
+diffuseColor.rgb = mix(diffuseColor.rgb, nightCrownViolet, nightShade * 0.86);
 `;
 
 const DITHER_ALPHATEST = /* glsl */ `
@@ -57,7 +60,7 @@ float saraktOuterFringe = 1.0 - smoothstep(0.08, 0.45, diffuseColor.a);
 float saraktSilhouetteFringe = smoothstep(0.42, 0.9, saraktAlphaEdgeE);
 float saraktTopFringe = smoothstep(0.58, 0.94, vPaintedCanopyUv.y);
 float saraktCrimsonMask = clamp(
-  max(saraktOuterFringe, saraktSilhouetteFringe * 0.85) * (0.55 + saraktTopFringe * 0.45),
+  max(saraktOuterFringe * 1.05, saraktSilhouetteFringe * 0.92) * (0.62 + saraktTopFringe * 0.38),
   0.0,
   1.0
 );

@@ -19,7 +19,10 @@ import { heroGlbForTier, type SaraktOnyroManifest } from "@/lib/world/sarakt-ony
 
 const HERO_IDS = ["hero-beech", "hero-oak", "hero-cherry"] as const;
 const HERO_MODEL_SCALE = 0.26;
-const ONYRO_NIGHT_EMISSIVE_CAP = 0.6;
+/** Matches painted crown crimson fringe strength at High tier. */
+function onyroNightEmissiveScale(tier: GraphicsTierId): number {
+  return tier === "high" ? 1.28 : 0.72;
+}
 
 type SaraktOnyroHeroTreesProps = {
   heroes: TreePlacement[];
@@ -33,12 +36,14 @@ function OnyroHeroInstance({
   scale,
   yaw,
   cyclePhase,
+  graphicsTierId,
   textures,
 }: {
   url: string;
   scale: number;
   yaw: number;
   cyclePhase: number;
+  graphicsTierId: GraphicsTierId;
   textures: ReturnType<typeof useSaraktWorldTextures>;
 }) {
   const { scene } = useGLTF(url);
@@ -55,11 +60,13 @@ function OnyroHeroInstance({
     applyPaintedBarkShader(bark);
     const leaf = new MeshStandardMaterial({
       color: "#8a5ed8",
-      roughness: 0.72,
+      roughness: 0.92,
       transparent: true,
-      alphaTest: 0.22,
+      alphaTest: 0.02,
+      alphaToCoverage: true,
       side: DoubleSide,
       depthWrite: false,
+      fog: true,
       map: saraktShaderFallbackTexture(),
     });
     applyFoliageWindShader(leaf);
@@ -70,8 +77,9 @@ function OnyroHeroInstance({
   useEffect(() => {
     if (!textures) return;
     applyAlbedoMap(barkMat, textures.bark.albedo);
-    applyAlbedoMap(leafMat, textures.leaf.albedo);
-    syncPaintedCanopyAlbedoUniform(leafMat, textures.leaf.albedo);
+    const canopyAtlas = textures.v3?.foliageCanopyAtlas ?? textures.leaf.albedo;
+    applyAlbedoMap(leafMat, canopyAtlas);
+    syncPaintedCanopyAlbedoUniform(leafMat, canopyAtlas);
     barkMat.needsUpdate = true;
     leafMat.needsUpdate = true;
   }, [barkMat, leafMat, textures]);
@@ -81,9 +89,10 @@ function OnyroHeroInstance({
       if (!("isMesh" in obj) || !(obj as { isMesh?: boolean }).isMesh) return;
       const mesh = obj as import("three").Mesh;
       const name = mesh.name.toLowerCase();
-      const isLeaf = name.includes("foliage") || name.includes("leaf");
-      mesh.material = isLeaf ? leafMat : barkMat;
-      if (isLeaf && mesh.geometry) {
+      const isBark =
+        name.includes("bark") || name.includes("trunk") || name.includes("stem") || name.includes("branch");
+      mesh.material = isBark ? barkMat : leafMat;
+      if (!isBark && mesh.geometry) {
         mesh.renderOrder = 3;
       }
     });
@@ -97,9 +106,16 @@ function OnyroHeroInstance({
     updatePaintedCanopyMaterialFrame(
       leafMat,
       cyclePhase,
-      ONYRO_NIGHT_EMISSIVE_CAP,
+      onyroNightEmissiveScale(graphicsTierId),
       state.clock.elapsedTime,
     );
+    if (graphicsTierId === "high" && n > 0.15) {
+      leafMat.color
+        .copy(new Color("#3d2868"))
+        .lerp(new Color("#1e0e30"), Math.min(1, (n - 0.15) * 1.15));
+      leafMat.emissive.set("#000000");
+      leafMat.emissiveIntensity = 0;
+    }
   });
 
   return <primitive object={cloned} scale={scale * HERO_MODEL_SCALE} rotation={[0, yaw, 0]} />;
@@ -129,6 +145,7 @@ export function SaraktOnyroHeroTrees({
               scale={t.scale ?? 1.15}
               yaw={t.yaw ?? 0}
               cyclePhase={cyclePhase}
+              graphicsTierId={graphicsTierId}
               textures={textures}
             />
           </group>

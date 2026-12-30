@@ -94,7 +94,9 @@ export function SurfaceFloraAndRocks({
       ) : null}
       <BranchingSilverForest
         cyclePhase={cyclePhase}
-        heroes={heroes}
+        heroes={
+          graphicsTierId === "high" && onyroManifest ? [] : heroes
+        }
         forest={filterTreesForDefaultSpawnView([...nearForest, ...midForest])}
         nightEmissiveScale={graphicsTierId === "high" ? 1.12 : 1}
       />
