@@ -77,6 +77,13 @@ export function buildSingleCanopyAtlasCardGeometry(
   region: { u0: number; u1: number; v0: number; v1: number },
 ): BufferGeometry {
   const geo = new PlaneGeometry(1.05, 1.02, 2, 4);
+  const uv = geo.attributes.uv as BufferAttribute;
+  const local = new Float32Array(uv.count * 2);
+  for (let i = 0; i < uv.count; i++) {
+    local[i * 2] = uv.getX(i);
+    local[i * 2 + 1] = uv.getY(i);
+  }
+  geo.setAttribute("clumpLocalUv", new BufferAttribute(local, 2));
   applyAtlasRegion(geo, region);
   geo.translate(0, 0.42, 0);
   return geo;

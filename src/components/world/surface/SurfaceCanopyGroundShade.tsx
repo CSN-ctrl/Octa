@@ -9,9 +9,9 @@ function canopyShadeTexture(): CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(0, 0, 0, 0.94)");
-  g.addColorStop(0.38, "rgba(0, 0, 0, 0.62)");
-  g.addColorStop(0.62, "rgba(0, 0, 0, 0.18)");
+  g.addColorStop(0, "rgba(0, 0, 0, 0.97)");
+  g.addColorStop(0.32, "rgba(0, 0, 0, 0.72)");
+  g.addColorStop(0.58, "rgba(0, 0, 0, 0.22)");
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -31,7 +31,7 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       map: canopyShadeTexture(),
       transparent: true,
       depthWrite: false,
-      opacity: 0.82,
+      opacity: 0.94,
       color: "#000000",
       side: DoubleSide,
       blending: CustomBlending,

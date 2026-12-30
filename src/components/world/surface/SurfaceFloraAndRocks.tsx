@@ -103,7 +103,7 @@ export function SurfaceFloraAndRocks({
           graphicsTierId === "high" && onyroManifest ? [] : heroes
         }
         forest={filterTreesForDefaultSpawnView([...nearForest, ...midForest])}
-        nightEmissiveScale={graphicsTierId === "high" ? 1.12 : 1}
+        nightEmissiveScale={graphicsTierId === "high" ? 1.48 : 1}
       />
       <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
       <SurfaceMetallicRocks count={counts.rocks} />

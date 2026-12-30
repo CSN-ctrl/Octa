@@ -1,6 +1,6 @@
 /**
  * Single switch for the active Sarakt surface painted texture pack folder under `public/textures/`.
- * Update only this segment when promoting v3c, v3b, etc.
+ * v3c delivery (foliage-canopy-atlas.webp): copy into `public/textures/sarakt-world-v3c/` then set id below.
  */
 export const SARAKT_WORLD_TEXTURE_PACK_ID = "sarakt-world-v3b" as const;
 

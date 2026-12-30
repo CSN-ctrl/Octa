@@ -33,16 +33,16 @@ export function TreeBaseGrassTufts({ trees }: TreeBaseGrassTuftsProps) {
   const spots = useMemo(() => {
     const out: { x: number; z: number; scale: number; yaw: number }[] = [];
     for (const t of trees) {
-      if (distXZFromSpawn(t.x, t.z) > 52) continue;
-      const ring = (t.sizeVariant ?? "forest") === "framing" ? 9 : 7;
-      const baseRad = (t.sizeVariant ?? "forest") === "framing" ? 1.55 : 1.25;
+      if (distXZFromSpawn(t.x, t.z) > 42) continue;
+      const ring = (t.sizeVariant ?? "forest") === "framing" ? 10 : 8;
+      const baseRad = (t.sizeVariant ?? "forest") === "framing" ? 1.35 : 1.1;
       for (let j = 0; j < ring; j++) {
         const ang = (j / ring) * Math.PI * 2 + (t.yaw ?? 0) * 0.15;
-        const rad = baseRad + (j % 3) * 0.22;
+        const rad = baseRad + (j % 3) * 0.2;
         out.push({
           x: t.x + Math.cos(ang) * rad,
           z: t.z + Math.sin(ang) * rad,
-          scale: 1.28 + (j % 4) * 0.1,
+          scale: 1.48 + (j % 4) * 0.12,
           yaw: ang + j * 0.35,
         });
       }
@@ -53,11 +53,11 @@ export function TreeBaseGrassTufts({ trees }: TreeBaseGrassTuftsProps) {
   if (!textures || spots.length === 0) return null;
 
   return (
-    <group>
+    <group renderOrder={3}>
       {spots.map((s, i) => (
         <mesh
           key={`tree-base-tuft-${i}`}
-          position={[s.x, surfaceTerrainHeight(s.x, s.z), s.z]}
+          position={[s.x, surfaceTerrainHeight(s.x, s.z) + 0.02, s.z]}
           rotation={[0, s.yaw, 0]}
           scale={s.scale}
           geometry={grassGeo}
