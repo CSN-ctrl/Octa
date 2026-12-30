@@ -15,23 +15,20 @@ import {
   buildGrassTuftGeometry,
 } from "@/lib/world/procedural/surface-flora-geometry";
 import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
-import { placeSurfaceFloraMatrices } from "@/lib/world/surface-flora-placement";
+import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
+import { placeSparseAccentFloraMatrices } from "@/lib/world/surface-sparse-flora-placement";
 
 type InstancedSurfaceFloraProps = {
   cyclePhase: number;
   grassCount: number;
   fernCount: number;
   graphicsTierId: GraphicsTierId;
+  trees: TreePlacement[];
 };
 
-function createAtlasFloraMaterial(
-  color: string,
-  albedo: Texture,
-  normal: Texture,
-): MeshStandardMaterial {
-  const mat = new MeshStandardMaterial({ color, roughness: 0.72 });
+function createAtlasFloraMaterial(color: string, albedo: Texture): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ color, roughness: 0.9, flatShading: true });
   mat.map = albedo;
-  mat.normalMap = normal;
   mat.transparent = true;
   mat.alphaTest = 0.18;
   mat.side = DoubleSide;
@@ -51,6 +48,7 @@ export function InstancedSurfaceFlora({
   grassCount,
   fernCount,
   graphicsTierId,
+  trees,
 }: InstancedSurfaceFloraProps) {
   const textures = useSaraktWorldTextures();
   const grassRef = useRef<InstancedMesh>(null);
@@ -65,14 +63,14 @@ export function InstancedSurfaceFlora({
 
   const grassMat = useMemo(() => {
     if (textures) {
-      return createAtlasFloraMaterial("#5e2cb2", textures.fernGrass.albedo, textures.fernGrass.normal);
+      return createAtlasFloraMaterial("#6d2cdd", textures.fernGrass.albedo);
     }
     return createSolidGrassMaterial();
   }, [textures]);
 
   const fernMat = useMemo(() => {
     if (textures) {
-      return createAtlasFloraMaterial("#7f47e1", textures.fernGrass.albedo, textures.fernGrass.normal);
+      return createAtlasFloraMaterial("#7f47e1", textures.fernGrass.albedo);
     }
     if (!proceduralFernMap) return null;
     const mat = createSolidGrassMaterial();
@@ -95,25 +93,23 @@ export function InstancedSurfaceFlora({
 
   const grassMatrices = useMemo(
     () =>
-      placeSurfaceFloraMatrices(grassCount, {
+      placeSparseAccentFloraMatrices(grassCount, {
         seed: 42,
         tier: graphicsTierId,
         species: "grass",
-        intimateSpawnFraction: 0.28,
-        nearSpawnFraction: 0.55,
+        trees,
       }),
-    [grassCount, graphicsTierId],
+    [grassCount, graphicsTierId, trees],
   );
   const fernMatrices = useMemo(
     () =>
-      placeSurfaceFloraMatrices(fernCount, {
+      placeSparseAccentFloraMatrices(fernCount, {
         seed: 81,
         tier: graphicsTierId,
         species: "fern",
-        intimateSpawnFraction: 0.22,
-        nearSpawnFraction: 0.48,
+        trees,
       }),
-    [fernCount, graphicsTierId],
+    [fernCount, graphicsTierId, trees],
   );
 
   useEffect(() => {

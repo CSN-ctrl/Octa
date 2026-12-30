@@ -10,14 +10,14 @@ import {
 } from "react";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import {
-  disposeSaraktWorldTextures,
-  loadSaraktWorldTextures,
-  type SaraktWorldTextureSet,
-} from "@/lib/world/sarakt-world-texture-loader";
+  disposeSaraktWorldV3Textures,
+  loadSaraktWorldV3Textures,
+  type SaraktWorldTextureSetCompat,
+} from "@/lib/world/sarakt-world-v3-texture-loader";
 
-const SaraktWorldTextureContext = createContext<SaraktWorldTextureSet | null>(null);
+const SaraktWorldTextureContext = createContext<SaraktWorldTextureSetCompat | null>(null);
 
-export function useSaraktWorldTextures(): SaraktWorldTextureSet | null {
+export function useSaraktWorldTextures(): SaraktWorldTextureSetCompat | null {
   return useContext(SaraktWorldTextureContext);
 }
 
@@ -28,8 +28,8 @@ type SaraktWorldTextureProviderProps = {
 
 export function SaraktWorldTextureProvider({ active, children }: SaraktWorldTextureProviderProps) {
   const { gl } = useThree();
-  const [textures, setTextures] = useState<SaraktWorldTextureSet | null>(null);
-  const texturesRef = useRef<SaraktWorldTextureSet | null>(null);
+  const [textures, setTextures] = useState<SaraktWorldTextureSetCompat | null>(null);
+  const texturesRef = useRef<SaraktWorldTextureSetCompat | null>(null);
 
   useEffect(() => {
     texturesRef.current = textures;
@@ -39,7 +39,7 @@ export function SaraktWorldTextureProvider({ active, children }: SaraktWorldText
     if (!active || isOctaPrerender()) return;
     let cancelled = false;
     const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
-    loadSaraktWorldTextures(aniso)
+    loadSaraktWorldV3Textures(aniso)
       .then((set) => {
         if (!cancelled) setTextures(set);
       })
@@ -48,7 +48,7 @@ export function SaraktWorldTextureProvider({ active, children }: SaraktWorldText
       });
     return () => {
       cancelled = true;
-      disposeSaraktWorldTextures(texturesRef.current);
+      disposeSaraktWorldV3Textures(texturesRef.current);
       texturesRef.current = null;
       setTextures(null);
     };

@@ -40,8 +40,9 @@ function OnyroHeroInstance({
   const { barkMat, leafMat } = useMemo(() => {
     const bark = new MeshStandardMaterial({
       color: "#f4f0fa",
-      roughness: 0.58,
-      metalness: 0.1,
+      roughness: 0.9,
+      metalness: 0.04,
+      flatShading: true,
     });
     const leaf = new MeshStandardMaterial({
       color: "#7f47e1",
@@ -53,10 +54,7 @@ function OnyroHeroInstance({
     });
     if (textures) {
       bark.map = textures.bark.albedo;
-      bark.normalMap = textures.bark.normal;
-      bark.roughnessMap = textures.bark.roughness;
       leaf.map = textures.leaf.albedo;
-      leaf.normalMap = textures.leaf.normal;
     }
     applyFoliageWindShader(leaf);
     return { barkMat: bark, leafMat: leaf };

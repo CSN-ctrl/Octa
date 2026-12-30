@@ -34,5 +34,6 @@ export function heroGlbForTier(
   hero: SaraktOnyroManifest["heroes"][number],
   tier: GraphicsTierId,
 ): string | undefined {
-  return hero.lod[tier] ?? hero.lod.medium ?? hero.lod.high ?? hero.lod.low;
+  if (tier === "high") return hero.lod.high ?? hero.lod.medium ?? hero.lod.low;
+  return hero.lod.low ?? hero.lod.medium ?? hero.lod.high;
 }

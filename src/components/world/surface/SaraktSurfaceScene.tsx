@@ -45,7 +45,7 @@ export function SaraktSurfaceScene({
   const n = nightBlend(cyclePhase);
 
   const fogColor = useMemo(
-    () => new Color("#150e2b").lerp(new Color("#06040c"), n),
+    () => new Color("#3d2880").lerp(new Color("#1b0a28"), n),
     [n],
   );
 
@@ -58,16 +58,16 @@ export function SaraktSurfaceScene({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
-    scene.background = new Color("#09080c").lerp(new Color("#030208"), n);
+    scene.background = new Color("#1b1a41").lerp(new Color("#09080c"), n);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      scene.fog.density = 0.006 + n * 0.009;
+      scene.fog.density = 0.012 + n * 0.008;
     }
   });
 
   useEffect(() => {
     if (!active) return;
-    scene.fog = new FogExp2(fogColor.getHex(), 0.006 + n * 0.009);
+    scene.fog = new FogExp2(fogColor.getHex(), 0.012 + n * 0.008);
     return () => {
       scene.fog = null;
     };

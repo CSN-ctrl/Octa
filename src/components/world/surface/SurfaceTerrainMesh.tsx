@@ -1,17 +1,17 @@
-import { useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
   MeshStandardMaterial,
   PlaneGeometry,
-  Vector2,
+  type ShaderMaterial,
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { applySoilAntiTileShader } from "@/lib/world/terrain-soil-anti-tile";
-import { SOIL_TILE_REPEAT } from "@/lib/world/sarakt-world-texture-loader";
+import { applyPaintedTerrainSplatShader } from "@/lib/world/terrain-splat-shader";
 import { surfaceTerrainSegmentsForTier } from "@/lib/world/surface-visual-quality";
 import {
   SURFACE_HALF_EXTENT,
@@ -26,6 +26,7 @@ type SurfaceTerrainMeshProps = {
 
 export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrainMeshProps) {
   const textures = useSaraktWorldTextures();
+  const matRef = useRef<MeshStandardMaterial | null>(null);
   const night = nightBlend(cyclePhase);
   const segments = surfaceTerrainSegmentsForTier(graphicsTierId);
 
@@ -49,33 +50,41 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
   }, [segments]);
 
   const material = useMemo(() => {
-    const emissive = new Color("#2a1840").lerp(new Color("#6a1838"), night * 0.72);
-    if (!textures) {
+    if (!textures?.v3) {
       return new MeshStandardMaterial({
         color: "#140d1e",
-        roughness: 0.9,
-        emissive,
-        emissiveIntensity: 0.14 + night * 0.22,
+        roughness: 0.96,
+        metalness: 0.02,
+        emissive: new Color("#2a1840").lerp(new Color("#4a1838"), night * 0.5),
+        emissiveIntensity: 0.1 + night * 0.15,
       });
     }
     const mat = new MeshStandardMaterial({
-      map: textures.soil.albedo,
-      normalMap: textures.soil.normal,
-      roughnessMap: textures.soil.roughness,
-      emissiveMap: textures.soil.emissive,
-      roughness: 0.88,
-      metalness: 0.06,
-      emissive,
-      emissiveIntensity: 0.14 + night * 0.22,
-      normalScale: new Vector2(0.9, 0.9),
+      map: textures.v3.soil,
+      roughness: 0.94,
+      metalness: 0.02,
+      emissive: new Color("#1a1028"),
+      emissiveIntensity: 0.08 + night * 0.14,
     });
-    applySoilAntiTileShader(mat, SOIL_TILE_REPEAT);
+    mat.userData.mossMap = textures.v3.moss;
+    mat.userData.pathMap = textures.v3.path;
+    mat.userData.rockMap = textures.v3.rock;
+    applyPaintedTerrainSplatShader(mat);
+    matRef.current = mat;
     return mat;
   }, [textures, night]);
 
-  return (
-    <mesh geometry={geometry} receiveShadow castShadow material={material} />
-  );
+  useFrame(() => {
+    const mat = matRef.current;
+    if (!mat?.userData.splatShader) return;
+    const shader = mat.userData.splatShader as ShaderMaterial & {
+      uniforms: { uNight: { value: number } };
+    };
+    shader.uniforms.uNight.value = night;
+    mat.emissiveIntensity = 0.08 + night * 0.14;
+  });
+
+  return <mesh geometry={geometry} receiveShadow castShadow material={material} />;
 }
 
 export { surfaceTerrainHeight as sampleSurfaceYAt } from "@/lib/world/surface-terrain";

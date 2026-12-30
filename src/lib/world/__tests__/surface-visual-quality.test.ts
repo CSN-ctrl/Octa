@@ -5,11 +5,11 @@ import {
 } from "@/lib/world/surface-visual-quality";
 
 describe("surface-visual-quality", () => {
-  it("matches cinematic preset instance counts", () => {
-    expect(surfaceFloraCountsForTier("low").grass).toBe(1400);
-    expect(surfaceFloraCountsForTier("medium").grass).toBe(3600);
-    expect(surfaceFloraCountsForTier("high").grass).toBe(5600);
-    expect(surfaceFloraCountsForTier("medium").fern).toBe(520);
+  it("uses sparse accent flora counts per tier", () => {
+    expect(surfaceFloraCountsForTier("low").grass).toBe(72);
+    expect(surfaceFloraCountsForTier("medium").grass).toBe(110);
+    expect(surfaceFloraCountsForTier("high").grass).toBe(160);
+    expect(surfaceFloraCountsForTier("medium").fern).toBe(48);
   });
 
   it("enables bloom on medium and high only", () => {

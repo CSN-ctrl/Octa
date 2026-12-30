@@ -31,19 +31,20 @@ type BranchingSilverTreeProps = {
   scale?: number;
   yaw?: number;
   cyclePhase: number;
-  canopyCards: number;
+  variant: "hero" | "forest";
 };
 
 function buildTrunkGeometry(height: number, radius: number, segments: number): BufferGeometry {
   const pts: Vector3[] = [
     new Vector3(0, 0, 0),
-    new Vector3(0.04, height * 0.35, 0.02),
-    new Vector3(-0.03, height * 0.62, -0.02),
-    new Vector3(0.02, height * 0.9, 0.01),
+    new Vector3(0.11, height * 0.28, -0.05),
+    new Vector3(-0.09, height * 0.55, 0.07),
+    new Vector3(0.06, height * 0.78, -0.04),
+    new Vector3(-0.04, height * 0.92, 0.03),
     new Vector3(0, height, 0),
   ];
   const curve = new CatmullRomCurve3(pts);
-  return new TubeGeometry(curve, segments, radius, 6, false);
+  return new TubeGeometry(curve, segments, radius, 5, false);
 }
 
 function buildBranchGeometry(
@@ -64,14 +65,11 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   const mat = useMemo(() => {
     const m = new MeshStandardMaterial({
       color: "#f4f0fa",
-      roughness: 0.58,
-      metalness: 0.1,
+      roughness: 0.9,
+      metalness: 0.04,
+      flatShading: true,
     });
-    if (textures) {
-      m.map = textures.bark.albedo;
-      m.normalMap = textures.bark.normal;
-      m.roughnessMap = textures.bark.roughness;
-    }
+    if (textures?.bark.albedo) m.map = textures.bark.albedo;
     matRef.current = m;
     return m;
   }, [textures]);
@@ -88,81 +86,103 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   return mat;
 }
 
-function CanopyCluster({ cyclePhase, cardCount }: { cyclePhase: number; cardCount: number }) {
+function CanopyCluster({
+  cyclePhase,
+  variant,
+}: {
+  cyclePhase: number;
+  variant: "hero" | "forest";
+}) {
   const matRef = useRef<MeshStandardMaterial>(null);
   const textures = useSaraktWorldTextures();
   const n = nightBlend(cyclePhase);
 
   const foliageColor = useMemo(() => {
-    const dayViolet = new Color("#5e2cb2");
-    const dayBright = new Color("#7f47e1");
-    const nightCrimson = new Color("#e0241c");
-    const nightBright = new Color("#ff382b");
-    const c = dayViolet.clone().lerp(nightCrimson, n * 0.92);
-    c.lerp(dayBright, (1 - n) * 0.35);
-    if (n > 0.4) c.lerp(nightBright, n * 0.45);
-    return c;
+    const day = new Color("#6d2cdd");
+    const nightCrimson = new Color("#e62c1a");
+    return day.clone().lerp(nightCrimson, n * 0.82);
   }, [n]);
 
-  const cards = useMemo(() => {
+  const clumps = useMemo(
+    () =>
+      variant === "hero"
+        ? [
+            { pos: [0, 0.15, 0] as const, s: 2.35 },
+            { pos: [0.55, 0.05, -0.35] as const, s: 1.65 },
+            { pos: [-0.45, -0.05, 0.42] as const, s: 1.45 },
+          ]
+        : [
+            { pos: [0, 0.1, 0] as const, s: 1.55 },
+            { pos: [0.35, 0, -0.22] as const, s: 1.05 },
+          ],
+    [variant],
+  );
+
+  const fringeCards = useMemo(() => {
+    const count = variant === "hero" ? 10 : 6;
     const out: { pos: Vector3; rot: [number, number, number]; scale: number }[] = [];
-    const rnd = (i: number) => {
-      const s = Math.sin(i * 12.9898) * 43758.5453;
-      return s - Math.floor(s);
-    };
-    for (let i = 0; i < cardCount; i++) {
-      const a = rnd(i) * Math.PI * 2;
-      const r = 0.12 + rnd(i + 1) * 0.55;
-      const y = 0.05 + rnd(i + 2) * 0.75;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const r = variant === "hero" ? 1.55 + (i % 2) * 0.25 : 1.05;
       out.push({
-        pos: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
-        rot: [0.35 + rnd(i + 3) * 0.55, a + rnd(i + 4) * 0.8, 0.15 + rnd(i + 5) * 0.45],
-        scale: Math.min(1.35, (0.42 + rnd(i + 6) * 0.38) * 1.45),
+        pos: new Vector3(Math.cos(a) * r, 0.35 + (i % 3) * 0.12, Math.sin(a) * r),
+        rot: [0.25, a + 0.4, 0.1],
+        scale: 0.55 + (i % 2) * 0.12,
       });
     }
     return out;
-  }, [cardCount]);
+  }, [variant]);
 
   const foliageMat = useMemo(() => {
     const mat = new MeshStandardMaterial({
       color: foliageColor,
       transparent: true,
-      alphaTest: 0.42,
+      alphaTest: 0.35,
       side: DoubleSide,
       depthWrite: false,
-      roughness: 0.72,
+      roughness: 0.88,
+      metalness: 0,
+      flatShading: true,
     });
-    if (textures) {
-      mat.map = textures.leaf.albedo;
-      mat.normalMap = textures.leaf.normal;
-    }
+    if (textures?.leaf.albedo) mat.map = textures.leaf.albedo;
     applyFoliageWindShader(mat);
     matRef.current = mat;
+    return mat;
+  }, [foliageColor, textures]);
+
+  const clumpMat = useMemo(() => {
+    const mat = new MeshStandardMaterial({
+      color: foliageColor,
+      roughness: 0.92,
+      metalness: 0,
+      flatShading: true,
+    });
+    if (textures?.leaf.albedo) mat.map = textures.leaf.albedo;
     return mat;
   }, [foliageColor, textures]);
 
   useFrame((state) => {
     const mat = matRef.current;
     if (!mat) return;
-    const n = nightBlend(cyclePhase);
+    const nb = nightBlend(cyclePhase);
     mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = Math.min(
-      0.55,
-      surfaceFloraEmissiveIntensity(cyclePhase) * (0.4 + n * 0.35),
-    );
+    mat.emissiveIntensity = Math.min(0.38, surfaceFloraEmissiveIntensity(cyclePhase) * (0.25 + nb * 0.22));
     const shader = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
-    if (shader?.uniforms?.uTime) {
-      shader.uniforms.uTime.value = state.clock.elapsedTime;
-    }
+    if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
   if (!textures) return null;
 
   return (
-    <group position={[0, 2.35, 0]}>
-      {cards.map((c, i) => (
-        <mesh key={i} position={c.pos} rotation={c.rot} scale={c.scale} material={foliageMat}>
-          <planeGeometry args={[1.72, 1.22]} />
+    <group position={[0, 2.55, 0]}>
+      {clumps.map((c, i) => (
+        <mesh key={`clump-${i}`} position={c.pos} scale={c.s} material={clumpMat}>
+          <icosahedronGeometry args={[0.72, 0]} />
+        </mesh>
+      ))}
+      {fringeCards.map((c, i) => (
+        <mesh key={`fringe-${i}`} position={c.pos} rotation={c.rot} scale={c.scale} material={foliageMat}>
+          <planeGeometry args={[1.1, 0.85]} />
         </mesh>
       ))}
     </group>
@@ -173,10 +193,13 @@ export function BranchingSilverTree({
   scale = 1,
   yaw = 0,
   cyclePhase,
-  canopyCards,
+  variant,
 }: BranchingSilverTreeProps) {
   const barkMat = useBarkMaterial(cyclePhase);
-  const trunkGeo = useMemo(() => buildTrunkGeometry(2.2, 0.11, 18), []);
+  const trunkGeo = useMemo(
+    () => buildTrunkGeometry(variant === "hero" ? 3.4 : 2.6, variant === "hero" ? 0.16 : 0.12, 16),
+    [variant],
+  );
   const roots = useMemo(() => {
     return [0, 1, 2, 3].map((i) => {
       const a = (i / 4) * Math.PI * 2 + 0.2;
@@ -205,7 +228,7 @@ export function BranchingSilverTree({
       {limbs.map((geo, i) => (
         <mesh key={`limb-${i}`} geometry={geo} material={barkMat} />
       ))}
-      <CanopyCluster cyclePhase={cyclePhase} cardCount={canopyCards} />
+      <CanopyCluster cyclePhase={cyclePhase} variant={variant} />
     </group>
   );
 }
@@ -216,29 +239,26 @@ type BranchingSilverForestProps = {
   forest: TreePlacement[];
 };
 
-const HERO_CANOPY = 26;
-const FOREST_CANOPY = 15;
-
 export function BranchingSilverForest({ cyclePhase, heroes, forest }: BranchingSilverForestProps) {
   return (
     <group>
       {heroes.map((t, i) => (
         <group key={`hero-${i}`} position={[t.x, t.y, t.z]}>
           <BranchingSilverTree
-            scale={(t.scale ?? 1.15) * 1.08}
+            scale={(t.scale ?? 1.28) * 1.22}
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
-            canopyCards={HERO_CANOPY}
+            variant="hero"
           />
         </group>
       ))}
       {forest.map((t, i) => (
         <group key={`forest-${i}`} position={[t.x, t.y, t.z]}>
           <BranchingSilverTree
-            scale={t.scale ?? 0.95}
+            scale={(t.scale ?? 1.05) * 1.08}
             yaw={t.yaw ?? 0}
             cyclePhase={cyclePhase}
-            canopyCards={FOREST_CANOPY}
+            variant="forest"
           />
         </group>
       ))}
@@ -250,9 +270,10 @@ export function buildHeroTreePlacements(
   terrainY: (x: number, z: number) => number,
 ): TreePlacement[] {
   return [
-    { x: -11.5, y: terrainY(-11.5, 4), z: 4, scale: 1.18, yaw: 0.35 },
-    { x: 13.2, y: terrainY(13.2, 2.5), z: 2.5, scale: 1.14, yaw: -0.42 },
-    { x: -6.5, y: terrainY(-6.5, 14), z: 14, scale: 1.1, yaw: 1.05 },
+    { x: -14, y: terrainY(-14, 10), z: 10, scale: 1.35, yaw: 0.35 },
+    { x: 16, y: terrainY(16, 6), z: 6, scale: 1.28, yaw: -0.42 },
+    { x: -8, y: terrainY(-8, -16), z: -16, scale: 1.22, yaw: 1.05 },
+    { x: 22, y: terrainY(22, -12), z: -12, scale: 1.18, yaw: -0.9 },
   ];
 }
 

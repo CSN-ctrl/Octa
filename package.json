@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/governance/bundle-vercel-api-entries.mjs && node scripts/governance/verify-client-bundle-env.mjs && node scripts/governance/prerender-public-routes.mjs",
     "bake:onyro-plants": "node scripts/bake-onyro-plants.mjs",
+    "generate:sarakt-v3-textures": "node scripts/governance/generate-sarakt-v3-texture-placeholders.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
