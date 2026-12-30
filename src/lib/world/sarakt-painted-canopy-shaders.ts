@@ -40,7 +40,7 @@ diffuseColor.rgb *= vColor;
 float saraktAlphaEdge = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktSolidCrown = step(0.85, diffuseColor.a);
 float topGrad = smoothstep(0.12, 0.92, vPaintedCanopyUv.y);
-vec3 saraktCrimsonMul = vec3(0.902, 0.173, 0.102);
+vec3 saraktCrimsonMul = vec3(0.902, 0.11, 0.09);
 float nightTintMix = uNightCanopy * (1.0 - uDuskCanopy * 0.92);
 vec3 dayVioletTop = vec3(0.82, 0.72, 0.96);
 vec3 dayVioletUnder = vec3(0.32, 0.18, 0.52);
@@ -78,14 +78,14 @@ if ( diffuseColor.a < saraktCut ) discard;
 
 const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
-vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
+vec3 saraktCrimsonGlow = vec3(0.902, 0.11, 0.09);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
 float saraktViewRim = smoothstep(0.08, 0.72, 1.0 - saraktNdV);
 float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.78, diffuseColor.a));
 float saraktCrownRim = max(saraktViewRim, saraktClusterFringe);
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.35);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 42.0;
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 14.0;
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */
@@ -194,7 +194,7 @@ export function updatePaintedCanopyMaterialFrame(
   if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = elapsedTime;
   const tipVal = Math.min(
     MAX_CANOPY_EMISSIVE,
-    dusk > 0.12 ? dusk * 0.22 : n < 0.12 ? 0 : 0.62 + nightForShader * (0.86 + 0.62 * scale),
+    dusk > 0.12 ? dusk * 0.22 : n < 0.12 ? 0 : 0.38 + nightForShader * (0.48 + 0.35 * scale),
   );
   const tip = material.userData.tipGlowUniform as { value: number } | undefined;
   if (tip) tip.value = tipVal;

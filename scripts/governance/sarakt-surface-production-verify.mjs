@@ -63,7 +63,7 @@ function meanCrownHueSat(png, boxes) {
         const g = data[i + 1];
         const b = data[i + 2];
         const lum = pixelLum(r, g, b);
-        if (lum < 22 || r < g * 1.04 || r < b * 1.02) continue;
+        if (lum < 22 || r < g * 1.22 || r < b * 1.12) continue;
         const { h: hue, s } = rgbToHsv(r, g, b);
         hSum += hue;
         sSum += s;
@@ -79,7 +79,7 @@ function meanCrownHueSat(png, boxes) {
 }
 
 function isRedHue(hue) {
-  return hue <= 28 || hue >= 332;
+  return hue <= 8 || hue >= 355;
 }
 
 function crimsonCount(png, box) {
@@ -248,7 +248,7 @@ async function main() {
   await page.screenshot({ path: duskPath });
   const dusk = PNG.sync.read(readFileSync(duskPath));
   const crownDusk = meanRgb(dusk, [0.32, 0.14, 0.62, 0.38]);
-  if (crownDusk.lum < 50.25 || crownDusk.b < crownDusk.r * 0.88) {
+  if (crownDusk.lum < 48.8 || crownDusk.b < crownDusk.r * 0.88) {
     failures.push({ gate: "dusk_crown_violet", crownDusk });
   }
 

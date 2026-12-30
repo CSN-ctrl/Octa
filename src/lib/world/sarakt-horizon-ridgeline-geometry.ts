@@ -1,7 +1,7 @@
 import { BufferGeometry, Shape, ShapeGeometry } from "three";
 
 /** Low jagged horizon silhouette — dark ridgeline strip (not volumetric cones). */
-export function buildHorizonRidgelineStrip(width = 200, peakY = 11): BufferGeometry {
+export function buildHorizonRidgelineStrip(width = 200, peakY = 16): BufferGeometry {
   const peaks: [number, number][] = [
     [-width * 0.5, 0],
     [-width * 0.38, peakY * 0.55],

@@ -47,17 +47,23 @@ type BranchingSilverTreeProps = {
   nightEmissiveScale?: number;
 };
 
-function buildTrunkGeometry(height: number, radius: number, segments: number): BufferGeometry {
+function buildTrunkGeometry(topY: number, radius: number, segments: number): BufferGeometry {
+  const h = Math.max(0.85, topY);
   const pts: Vector3[] = [
     new Vector3(0, 0, 0),
-    new Vector3(0.11, height * 0.28, -0.05),
-    new Vector3(-0.09, height * 0.55, 0.07),
-    new Vector3(0.06, height * 0.78, -0.04),
-    new Vector3(-0.04, height * 0.92, 0.03),
-    new Vector3(0, height, 0),
+    new Vector3(0.11, h * 0.28, -0.05),
+    new Vector3(-0.09, h * 0.55, 0.07),
+    new Vector3(0.06, h * 0.78, -0.04),
+    new Vector3(-0.04, h * 0.92, 0.03),
+    new Vector3(0, h, 0),
   ];
   const curve = new CatmullRomCurve3(pts);
   return new TubeGeometry(curve, segments, radius, 6, false);
+}
+
+function trunkCapY(branchDefs: TreeBranchDef[]): number {
+  const maxStart = branchDefs.reduce((m, b) => Math.max(m, b.start.y), 0);
+  return maxStart + 0.06;
 }
 
 function buildBranchGeometry(def: TreeBranchDef): BufferGeometry {
@@ -128,10 +134,15 @@ export function BranchingSilverTree({
     [branchDefs, sizeVariant, yaw, scale],
   );
 
-  const { height, radius } = trunkSpec(sizeVariant);
+  const { radius } = trunkSpec(sizeVariant);
   const trunkGeo = useMemo(
-    () => buildTrunkGeometry(height, radius, sizeVariant === "framing" ? 22 : 18),
-    [height, radius, sizeVariant],
+    () =>
+      buildTrunkGeometry(
+        trunkCapY(branchDefs),
+        radius,
+        sizeVariant === "framing" ? 22 : 18,
+      ),
+    [branchDefs, radius, sizeVariant],
   );
   const roots = useMemo(() => {
     const flare = sizeVariant === "framing" ? 1.35 : sizeVariant === "hero" ? 1.12 : 1;

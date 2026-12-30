@@ -49,7 +49,7 @@ export function PaintedCanopyCluster({
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const crownDiameter = trunkH * 0.74;
   const blobBase = crownDiameter / 3.1;
-  const blobDetail: 2 | 3 = sizeVariant === "forest" ? 2 : 3;
+  const blobDetail = sizeVariant === "forest" ? 2 : sizeVariant === "hero" ? 4 : 4;
 
   const blobGeo = useMemo(
     () => buildCanopyBlobGeometry(treeSeed * 17.3 + 0.41, blobDetail),
@@ -97,7 +97,8 @@ export function PaintedCanopyCluster({
               material={fringeMat}
               position={[f.position.x, f.position.y, f.position.z]}
               quaternion={f.quaternion}
-              scale={f.scale}
+              scale={[f.scale * 1.12, f.scale * 1.08, 1]}
+              renderOrder={2}
               castShadow={false}
               frustumCulled={false}
             />

@@ -158,9 +158,9 @@ function defaultSkyPlanetDirection(): [number, number, number] {
   const up = new Vector3().crossVectors(right, forward).normalize();
   const v = forward
     .clone()
-    .multiplyScalar(0.5)
-    .add(up.multiplyScalar(0.46))
-    .add(right.multiplyScalar(0.32))
+    .multiplyScalar(0.38)
+    .add(up.clone().multiplyScalar(0.5))
+    .add(right.clone().multiplyScalar(-0.4))
     .normalize();
   return [v.x, v.y, v.z];
 }

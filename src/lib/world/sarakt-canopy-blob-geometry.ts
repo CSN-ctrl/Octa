@@ -6,8 +6,10 @@ function hash3(x: number, y: number, z: number, seed: number): number {
   return s - Math.floor(s);
 }
 
-/** Low-poly foliage blob — icosphere with seeded vertex displacement. */
-export function buildCanopyBlobGeometry(blobSeed: number, detail: 2 | 3 = 2): BufferGeometry {
+export type CanopyBlobDetail = 2 | 3 | 4;
+
+/** Soft foliage blob — low-frequency displacement + smooth vertex normals. */
+export function buildCanopyBlobGeometry(blobSeed: number, detail: CanopyBlobDetail = 2): BufferGeometry {
   const geo = new IcosahedronGeometry(1, detail);
   const pos = geo.attributes.position as BufferAttribute;
   const normal = new Vector3();
@@ -18,14 +20,15 @@ export function buildCanopyBlobGeometry(blobSeed: number, detail: 2 | 3 = 2): Bu
     p.fromBufferAttribute(pos, i);
     normal.copy(p).normalize();
     const n =
-      hash3(p.x * 2.1, p.y * 2.3, p.z * 1.9, seed) * 0.22 +
-      hash3(p.x * 5.2, p.y * 4.8, p.z * 5.5, seed + 17) * 0.12 +
-      hash3(p.x * 11.0, p.y * 9.0, p.z * 10.0, seed + 41) * 0.06;
-    const disp = 0.78 + n;
+      hash3(p.x * 0.75, p.y * 0.8, p.z * 0.7, seed) * 0.09 +
+      hash3(p.x * 1.45, p.y * 1.35, p.z * 1.4, seed + 17) * 0.055 +
+      hash3(p.x * 2.6, p.y * 2.4, p.z * 2.5, seed + 41) * 0.028;
+    const disp = 0.9 + n;
     p.copy(normal).multiplyScalar(disp);
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   geo.computeVertexNormals();
+  geo.normalizeNormals();
   return geo;
 }
 
@@ -41,9 +44,10 @@ const FRINGE_DIRS = [
   new Vector3(-0.58, 0.52, 0.62),
   new Vector3(0.52, 0.4, -0.72),
   new Vector3(-0.35, 0.74, -0.55),
+  new Vector3(0.62, 0.28, -0.68),
 ];
 
-/** v3c alpha fringe cards hugging the blob hull along outward normals. */
+/** v3c alpha fringe cards on blob hull — outward normals, readable leafy edge. */
 export function fringeCardsOnBlob(
   blobSeed: number,
   blobRadius: number,
@@ -51,24 +55,24 @@ export function fringeCardsOnBlob(
   shapeBase: number,
 ): FringeCardPlacement[] {
   const rnd = seededRandom(8800 + Math.floor(blobSeed * 333) % 50000);
-  const count = 2 + Math.floor(rnd() * 2);
+  const count = 3 + Math.floor(rnd() * 3);
   const planeNormal = new Vector3(0, 0, 1);
   const out: FringeCardPlacement[] = [];
 
   for (let i = 0; i < count; i++) {
     const d = FRINGE_DIRS[i % FRINGE_DIRS.length]!.clone();
-    d.x += (rnd() - 0.5) * 0.2;
-    d.y += (rnd() - 0.5) * 0.14;
-    d.z += (rnd() - 0.5) * 0.2;
+    d.x += (rnd() - 0.5) * 0.16;
+    d.y += (rnd() - 0.5) * 0.1;
+    d.z += (rnd() - 0.5) * 0.16;
     d.normalize();
-    const pos = center.clone().add(d.clone().multiplyScalar(blobRadius * 0.93));
+    const pos = center.clone().add(d.clone().multiplyScalar(blobRadius * 1.02));
     const quat = new Quaternion().setFromUnitVectors(planeNormal, d);
     const twist = (rnd() - 0.5) * 0.35;
     quat.multiply(new Quaternion().setFromAxisAngle(d, twist));
     out.push({
       position: pos,
       quaternion: quat,
-      scale: blobRadius * (0.38 + rnd() * 0.14),
+      scale: blobRadius * (0.62 + rnd() * 0.22),
       shapeIndex: (shapeBase + i + Math.floor(rnd() * 5)) % 8,
     });
   }
