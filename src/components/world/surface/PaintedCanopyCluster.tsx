@@ -2,10 +2,15 @@ import { useMemo } from "react";
 import type { CanopyClumpAnchor } from "@/lib/world/sarakt-tree-branches";
 import {
   FOLIAGE_CANOPY_CLUMP_UVS,
-  buildCanopyClumpCrossGeometry,
+  buildSingleCanopyAtlasCardGeometry,
 } from "@/lib/world/surface-flora-atlas-geometry";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
+import { useCanopyBlobMaterial } from "@/lib/world/sarakt-canopy-blob-material";
+import {
+  buildCanopyBlobGeometry,
+  fringeCardsOnBlob,
+} from "@/lib/world/sarakt-canopy-blob-geometry";
 import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilverTrees";
 
 const TRUNK_HEIGHT: Record<TreeSizeVariant, number> = {
@@ -22,17 +27,19 @@ type PaintedCanopyClusterProps = {
   treeSeed: number;
 };
 
-/** v3c crown — 4–6 crossed clumps on branch anchors (volume in 3D, not camera billboards). */
+/** v3c crown — overlapping 3D blobs plus sparse normal-aligned atlas fringe. */
 export function PaintedCanopyCluster({
   cyclePhase,
   anchors,
   nightEmissiveScale = 1,
   sizeVariant,
+  treeSeed,
 }: PaintedCanopyClusterProps) {
   const textures = useSaraktWorldTextures();
   const foliageAtlas = textures?.v3?.foliageCanopyAtlas ?? textures?.leaf.albedo ?? null;
   const foliageTint = textures?.v3?.foliageCanopyAtlasTint ?? foliageAtlas;
-  const foliageMat = usePaintedCanopyMaterial(
+  const blobMat = useCanopyBlobMaterial(cyclePhase, nightEmissiveScale);
+  const fringeMat = usePaintedCanopyMaterial(
     foliageAtlas,
     foliageTint,
     cyclePhase,
@@ -41,33 +48,61 @@ export function PaintedCanopyCluster({
 
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const crownDiameter = trunkH * 0.74;
-  const clumpBase = crownDiameter / 1.95;
+  const blobBase = crownDiameter / 3.1;
+  const blobDetail: 2 | 3 = sizeVariant === "forest" ? 2 : 3;
 
-  const clumps = useMemo(() => {
-    return anchors.slice(0, 6).map((anchor) => {
-      const region = FOLIAGE_CANOPY_CLUMP_UVS[anchor.shapeIndex % 8]!;
-      const geo = buildCanopyClumpCrossGeometry(region);
-      const scale = clumpBase * anchor.scale;
-      return { anchor, geo, scale };
+  const blobGeo = useMemo(
+    () => buildCanopyBlobGeometry(treeSeed * 17.3 + 0.41, blobDetail),
+    [treeSeed, blobDetail],
+  );
+
+  const crowns = useMemo(() => {
+    return anchors.slice(0, 6).map((anchor, idx) => {
+      const radius = blobBase * anchor.scale * 0.52;
+      const center = anchor.position;
+      const fringe = fringeCardsOnBlob(
+        treeSeed + idx * 1.73,
+        radius,
+        center,
+        anchor.shapeIndex,
+      ).map((f) => {
+        const region = FOLIAGE_CANOPY_CLUMP_UVS[f.shapeIndex % 8]!;
+        const geo = buildSingleCanopyAtlasCardGeometry(region);
+        return { ...f, geo };
+      });
+      return { anchor, radius, fringe };
     });
-  }, [anchors, clumpBase]);
+  }, [anchors, blobBase, treeSeed]);
 
   if (!textures) return null;
-  if (clumps.length === 0) return null;
+  if (crowns.length === 0) return null;
 
   return (
     <group>
-      {clumps.map((c, i) => (
-        <mesh
-          key={`canopy-clump-${i}-${c.anchor.shapeIndex}`}
-          geometry={c.geo}
-          material={foliageMat}
-          position={[c.anchor.position.x, c.anchor.position.y, c.anchor.position.z]}
-          rotation={c.anchor.rotation}
-          scale={c.scale}
-          castShadow
-          frustumCulled={false}
-        />
+      {crowns.map((c, i) => (
+        <group key={`canopy-blob-${i}`}>
+          <mesh
+            geometry={blobGeo}
+            material={blobMat}
+            position={[c.anchor.position.x, c.anchor.position.y, c.anchor.position.z]}
+            scale={c.radius}
+            castShadow
+            receiveShadow
+            frustumCulled={false}
+          />
+          {c.fringe.map((f, fi) => (
+            <mesh
+              key={`fringe-${i}-${fi}`}
+              geometry={f.geo}
+              material={fringeMat}
+              position={[f.position.x, f.position.y, f.position.z]}
+              quaternion={f.quaternion}
+              scale={f.scale}
+              castShadow={false}
+              frustumCulled={false}
+            />
+          ))}
+        </group>
       ))}
     </group>
   );

@@ -111,12 +111,12 @@ void main() {
     vec3 planetDir = normalize(uPlanetDir);
     float planetAng = acos(clamp(dot(dir, planetDir), -1.0, 1.0));
     float skyHigh = smoothstep(0.48, 0.74, dir.y);
-    float planetDisc = smoothstep(0.019, 0.01, planetAng) * skyHigh;
-    float planetHalo = smoothstep(0.034, 0.014, planetAng) * (1.0 - planetDisc) * 0.12;
-    vec3 planetCol = vec3(0.46, 0.4, 0.58);
-    vec3 planetHaloCol = vec3(0.38, 0.34, 0.5);
-    col = mix(col, planetCol, planetDisc * mix(0.34, 0.28, uNight));
-    col += planetHaloCol * planetHalo * mix(0.065, 0.048, uNight);
+    float planetDisc = smoothstep(0.032, 0.011, planetAng) * skyHigh;
+    float planetHalo = smoothstep(0.052, 0.018, planetAng) * (1.0 - planetDisc) * 0.2;
+    vec3 planetCol = vec3(0.52, 0.45, 0.62);
+    vec3 planetHaloCol = vec3(0.44, 0.38, 0.55);
+    col = mix(col, planetCol, planetDisc * mix(0.62, 0.48, uNight));
+    col += planetHaloCol * planetHalo * mix(0.12, 0.085, uNight);
     if (uHasTex > 0.5) {
       float vPlanet = clamp(0.66 + dir.y * 0.24, 0.56, 0.88);
       vec3 planetSample = mix(sampleSkyStrip(uDayStrip, u, vPlanet), sampleSkyStrip(uNightStrip, u, vPlanet), uNight);
@@ -145,12 +145,23 @@ void main() {
 }
 `;
 
-/** Dim high planet sits ahead of default spawn look direction. */
+/** Dim planet in upper third, off-centre — aligned to default spawn camera. */
 function defaultSkyPlanetDirection(): [number, number, number] {
-  const yaw = DEFAULT_GROUNDED_POSE.yaw;
-  const sinY = Math.sin(yaw);
-  const cosY = Math.cos(yaw);
-  const v = new Vector3(sinY * 0.22 + 0.28, 0.78, cosY * 0.22 - 0.52).normalize();
+  const { yaw, pitch } = DEFAULT_GROUNDED_POSE;
+  const forward = new Vector3(
+    Math.sin(yaw) * Math.cos(pitch),
+    Math.sin(pitch),
+    Math.cos(yaw) * Math.cos(pitch),
+  ).normalize();
+  const worldUp = new Vector3(0, 1, 0);
+  const right = new Vector3().crossVectors(forward, worldUp).normalize();
+  const up = new Vector3().crossVectors(right, forward).normalize();
+  const v = forward
+    .clone()
+    .multiplyScalar(0.5)
+    .add(up.multiplyScalar(0.46))
+    .add(right.multiplyScalar(0.32))
+    .normalize();
   return [v.x, v.y, v.z];
 }
 

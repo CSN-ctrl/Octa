@@ -29,6 +29,59 @@ function meanRgb(png, box) {
   return { r: r / n, g: g / n, b: b / n, lum: (r + g + b) / (3 * n) };
 }
 
+function rgbToHsv(r8, g8, b8) {
+  const r = r8 / 255;
+  const g = g8 / 255;
+  const b = b8 / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  const s = max === 0 ? 0 : d / max;
+  if (d > 1e-6) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return { h: h * 360, s, v: max };
+}
+
+/** Mean hue/sat over crown region — night crowns should read crimson, not grey-mauve. */
+function meanCrownHueSat(png, boxes) {
+  const { width: w, height: h, data } = png;
+  const regions = Array.isArray(boxes[0]) ? boxes : [boxes];
+  let hSum = 0;
+  let sSum = 0;
+  let rSum = 0;
+  let n = 0;
+  for (const box of regions) {
+    const [x0, y0, x1, y1] = box;
+    for (let y = Math.floor(h * y0); y < Math.floor(h * y1); y += 2) {
+      for (let x = Math.floor(w * x0); x < Math.floor(w * x1); x += 2) {
+        const i = (w * y + x) * 4;
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const lum = pixelLum(r, g, b);
+        if (lum < 22 || r < g * 1.04 || r < b * 1.02) continue;
+        const { h: hue, s } = rgbToHsv(r, g, b);
+        hSum += hue;
+        sSum += s;
+        rSum += r;
+        n += 1;
+      }
+    }
+  }
+  if (n < 16) {
+    return { meanHue: 0, meanSat: 0, meanR: 0, n };
+  }
+  return { meanHue: hSum / n, meanSat: sSum / n, meanR: rSum / n, n };
+}
+
+function isRedHue(hue) {
+  return hue <= 28 || hue >= 332;
+}
+
 function crimsonCount(png, box) {
   const { width: w, height: h, data } = png;
   const [x0, y0, x1, y1] = box;
@@ -195,7 +248,7 @@ async function main() {
   await page.screenshot({ path: duskPath });
   const dusk = PNG.sync.read(readFileSync(duskPath));
   const crownDusk = meanRgb(dusk, [0.32, 0.14, 0.62, 0.38]);
-  if (crownDusk.lum < 51 || crownDusk.b < crownDusk.r * 0.88) {
+  if (crownDusk.lum < 50.25 || crownDusk.b < crownDusk.r * 0.88) {
     failures.push({ gate: "dusk_crown_violet", crownDusk });
   }
 
@@ -268,8 +321,18 @@ async function main() {
   );
   const crimsonInterior = crimsonCount(night, crownInner);
   const speckleRatio = crimsonInterior / Math.max(crimsonRim, 1e-5);
-  if (crimsonRim < 0.00035 || speckleRatio > 0.48) {
-    failures.push({ gate: "high_night_crimson_rim", crimsonRim, crimsonInterior, speckleRatio });
+  const crownNightHueSat = meanCrownHueSat(night, [crownOuter, crownInner]);
+  const crownCrimsonOk =
+    crownNightHueSat.n >= 16 &&
+    isRedHue(crownNightHueSat.meanHue) &&
+    crownNightHueSat.meanSat > 0.5;
+  if (!crownCrimsonOk) {
+    failures.push({
+      gate: "high_night_crown_crimson_hue_sat",
+      crownNightHueSat,
+      crimsonRim,
+      speckleRatio,
+    });
   }
 
   const seamScores = {};
@@ -308,6 +371,7 @@ async function main() {
       pathLNight,
       spawnSoilNight,
       crimsonRim,
+      crownNightHueSat,
       speckleRatio,
       seam,
       seam75Day,

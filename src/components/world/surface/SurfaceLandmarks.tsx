@@ -13,6 +13,7 @@ import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockE
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
+import { buildHorizonRidgelineStrip } from "@/lib/world/sarakt-horizon-ridgeline-geometry";
 
 function pathWanderX(along: number): number {
   return Math.sin(along * 0.19 + 0.4) * 1.65;
@@ -84,7 +85,18 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const rockGeoXs = useMemo(() => new DodecahedronGeometry(0.9, 0), []);
   const shardGeo = useMemo(() => new ConeGeometry(0.22, 1.15, 5), []);
   const crystalCoreGeo = useMemo(() => new OctahedronGeometry(0.28, 0), []);
-  const ridgeGeo = useMemo(() => new ConeGeometry(1.2, 2.6, 6), []);
+  const horizonRidgeGeo = useMemo(() => buildHorizonRidgelineStrip(220, 10.5), []);
+  const ridgeMat = useMemo(
+    () =>
+      new MeshStandardMaterial({
+        color: "#1b1a41",
+        roughness: 1,
+        metalness: 0,
+        flatShading: true,
+        fog: true,
+      }),
+    [],
+  );
 
   /** Focal landmark ~16 m down-path, ~4 m left of trail — inside default spawn view. */
   const focalAlong = 17;
@@ -150,31 +162,29 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
         </group>
       </group>
 
-      {[
-        { x: -52, z: -62, sx: 22, sy: 34, rz: 0.18 },
-        { x: 8, z: -68, sx: 28, sy: 42, rz: -0.06 },
-        { x: 48, z: -64, sx: 24, sy: 38, rz: -0.22 },
-        { x: -22, z: -74, sx: 18, sy: 30, rz: 0.12 },
-        { x: 32, z: -76, sx: 20, sy: 32, rz: -0.14 },
-        { x: -68, z: -70, sx: 16, sy: 26, rz: 0.28 },
-        { x: 72, z: -72, sx: 17, sy: 28, rz: -0.3 },
-      ].map((ridge, idx) => (
-        <mesh
-          key={`ridge-${idx}`}
-          position={[ridge.x, surfaceTerrainHeight(ridge.x, ridge.z) - 0.5, ridge.z]}
-          rotation={[0, ridge.rz, 0]}
-          scale={[ridge.sx, ridge.sy, ridge.sx]}
-          geometry={ridgeGeo}
-        >
-          <meshStandardMaterial
-            color={new Color("#2a1a48").lerp(new Color("#120a22"), n * 0.55)}
-            roughness={1}
-            metalness={0}
-            flatShading
-            fog
-          />
-        </mesh>
-      ))}
+      <mesh
+        position={[0, surfaceTerrainHeight(0, -80) + 0.15, -80]}
+        rotation={[0, 0, 0]}
+        geometry={horizonRidgeGeo}
+        material={ridgeMat}
+        renderOrder={-2}
+      />
+      <mesh
+        position={[-38, surfaceTerrainHeight(-38, -84) + 0.1, -86]}
+        rotation={[0, 0.22, 0]}
+        scale={[0.72, 1, 0.88]}
+        geometry={horizonRidgeGeo}
+        material={ridgeMat}
+        renderOrder={-2}
+      />
+      <mesh
+        position={[44, surfaceTerrainHeight(44, -83) + 0.12, -85]}
+        rotation={[0, -0.18, 0]}
+        scale={[0.68, 0.92, 0.85]}
+        geometry={horizonRidgeGeo}
+        material={ridgeMat}
+        renderOrder={-2}
+      />
     </group>
   );
 }
