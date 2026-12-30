@@ -63,7 +63,7 @@ function pathWanderX(along: number): number {
 
 function pathEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] {
   const spots: { x: number; z: number; species: "grass" | "fern" }[] = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 22; i++) {
     const along = 0.6 + i * 1.75;
     const wander = pathWanderX(along);
     spots.push({
@@ -90,11 +90,11 @@ function framingTreeBaseSpots(): { x: number; z: number; species: "grass" | "fer
   const out: { x: number; z: number; species: "grass" | "fern" }[] = [];
   const rnd = seededRandom(91);
   for (const b of bases) {
-    for (let i = 0; i < 3; i++) {
-      const ang = (i / 3) * Math.PI * 2 + rnd();
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2 + rnd();
       out.push({
-        x: b.x + Math.cos(ang) * (1.8 + rnd() * 0.8),
-        z: b.z + Math.sin(ang) * (1.8 + rnd() * 0.8),
+        x: b.x + Math.cos(ang) * (1.4 + rnd() * 1.1),
+        z: b.z + Math.sin(ang) * (1.4 + rnd() * 1.1),
         species: i % 2 === 0 ? "grass" : "fern",
       });
     }
@@ -170,7 +170,10 @@ export function placeSparseAccentFloraMatrices(
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
     if (matrices.length >= 52 && distXZFromSpawn(x, z) > 26) return false;
     const heightM = 0.3 + rnd() * 0.7;
-    const s = (0.34 + heightM * 0.58) * scaleMul * bias;
+    let s = (0.34 + heightM * 0.58) * scaleMul * bias;
+    if (opts.species === "grass" && distXZFromSpawn(x, z) < 9.5) {
+      s *= 0.74 + rnd() * 0.14;
+    }
     matrices.push(composeMatrix(x, z, opts.species === "grass" ? s * 0.96 : s * 1.04, rnd() * Math.PI * 2));
     return true;
   };

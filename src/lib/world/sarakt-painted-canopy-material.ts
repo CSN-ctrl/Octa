@@ -27,6 +27,7 @@ function createCanopyMaterial(map: Texture | null): MeshStandardMaterial {
     side: DoubleSide,
     depthWrite: false,
     fog: true,
+    vertexColors: true,
     map: map ?? saraktShaderFallbackTexture(),
   });
   applyFoliageWindShader(mat);

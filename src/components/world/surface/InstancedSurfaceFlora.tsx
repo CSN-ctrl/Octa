@@ -174,7 +174,7 @@ export function InstancedSurfaceFlora({
     tickGrassLike(grassMat);
     if (fernMat) {
       if (paintedFernNight) {
-        updatePaintedCanopyMaterialFrame(fernMat, cyclePhase, 0.35, t);
+        updatePaintedCanopyMaterialFrame(fernMat, cyclePhase, 0.6, t);
       } else {
         tickGrassLike(fernMat);
       }

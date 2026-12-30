@@ -19,7 +19,7 @@ import { heroGlbForTier, type SaraktOnyroManifest } from "@/lib/world/sarakt-ony
 
 const HERO_IDS = ["hero-beech", "hero-oak", "hero-cherry"] as const;
 const HERO_MODEL_SCALE = 0.26;
-const ONYRO_NIGHT_EMISSIVE_CAP = 0.35;
+const ONYRO_NIGHT_EMISSIVE_CAP = 0.6;
 
 type SaraktOnyroHeroTreesProps = {
   heroes: TreePlacement[];

@@ -161,14 +161,17 @@ export function hemisphereIntensities(cyclePhase: number): {
   const n = nightBlend(cyclePhase);
   const skyDay = [0.18, 0.16, 0.38];
   const skyNight = [0.14, 0.13, 0.28];
+  const skyDusk = [0.22, 0.16, 0.38];
   const groundNight = [0.06, 0.06, 0.1];
   const groundDay = [0.035, 0.03, 0.05];
-  const sky = lerpRgb(skyDay, skyNight, n);
+  let sky = lerpRgb(skyDay, skyNight, n);
   const ground = lerpRgb(groundDay, groundNight, n);
   let intensity = 0.12 + (1 - n) * 0.22 + n * 0.52;
   if (hour >= 17.5 && hour <= 20.5) {
     const duskCore = hour < 19 ? (hour - 17.5) / 1.5 : (20.5 - hour) / 1.5;
-    intensity += Math.min(1, Math.max(0, duskCore)) * 0.14;
+    const d = Math.min(1, Math.max(0, duskCore));
+    intensity += d * 0.26;
+    sky = lerpRgb(sky, skyDusk, d * 0.85);
   }
   return {
     skyColor: rgbToHex(sky),

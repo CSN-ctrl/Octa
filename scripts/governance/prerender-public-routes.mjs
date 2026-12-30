@@ -198,20 +198,28 @@ async function main() {
   try {
     await waitForPreviewReady(preview);
 
-    browser = await puppeteer.launch({
-      args: [
-        ...chromium.args,
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-background-networking",
-        "--disable-sync",
-        "--disable-translate",
-      ],
+    const chromiumArgs = [
+      ...chromium.args,
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-background-networking",
+      "--disable-sync",
+      "--disable-translate",
+    ];
+    if (process.env.CI === "true") {
+      chromiumArgs.push("--single-process", "--no-zygote", "--disable-gpu");
+    }
+    browser = await withTimeout(
+      puppeteer.launch({
+        args: chromiumArgs,
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
-    });
+        headless: chromium.headless,
+      }),
+      90_000,
+      "puppeteer.launch",
+    );
 
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
@@ -263,8 +271,18 @@ async function main() {
       throw new Error("Prerendered index.html looks too small or missing #root markup");
     }
   } finally {
-    if (browser) await browser.close();
-    preview.kill("SIGTERM");
+    if (browser) {
+      try {
+        await withTimeout(browser.close(), 15_000, "browser.close");
+      } catch {
+        // ignore close hang
+      }
+    }
+    if (preview.exitCode == null) {
+      preview.kill("SIGTERM");
+      await new Promise((r) => setTimeout(r, 2000));
+      if (preview.exitCode == null) preview.kill("SIGKILL");
+    }
   }
 
   const totalSec = ((Date.now() - prerenderStarted) / 1000).toFixed(2);

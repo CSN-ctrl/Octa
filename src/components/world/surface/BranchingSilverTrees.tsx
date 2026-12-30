@@ -173,6 +173,8 @@ export function BranchingSilverTree({
         cyclePhase={cyclePhase}
         anchors={canopyAnchors}
         nightEmissiveScale={nightEmissiveScale}
+        sizeVariant={sizeVariant}
+        treeSeed={yaw + scale * 0.17}
       />
     </group>
   );

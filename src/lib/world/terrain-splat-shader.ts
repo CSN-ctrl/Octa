@@ -7,7 +7,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v13";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v14";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -100,7 +100,8 @@ float mossEdgeNoise = saraktNoise(xz * 0.48 + vec2(12.0, 3.0));
 float mossFeather = smoothstep(0.1, 0.55, pathMask * (0.65 + mossEdgeNoise * 0.5));
 
 float mossMacro = saraktNoise(xz * 0.038 + vec2(11.0, 3.0));
-float mossMask = smoothstep(0.42, 0.74, mossMacro) * (1.0 - mossFeather * 0.92);
+float mossMask = smoothstep(0.26, 0.58, mossMacro) * (1.0 - mossFeather * 0.82);
+mossMask = clamp(mossMask * 1.18, 0.0, 0.38);
 
 float rockMacro = saraktNoise(xz * 0.028 + vec2(1.5, 7.0));
 float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
@@ -108,9 +109,10 @@ float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.78 + rockMask * 0.84, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + rockC.rgb * rockMask;
 
-vec3 pathCol = pathTile.rgb * 1.08;
+vec3 dryPath = mix(pathTile.rgb, vec3(0.74, 0.7, 0.8), 0.52);
+vec3 pathCol = dryPath * 1.22 + vec3(0.04, 0.03, 0.05);
 col = mix(col, pathCol, clamp(pathMask, 0.0, 1.0));
-col = mix(col, mossC.rgb, (1.0 - pathMask) * mossFeather * 0.38);
+col = mix(col, mossC.rgb, (1.0 - pathMask) * mossFeather * 0.42);
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;

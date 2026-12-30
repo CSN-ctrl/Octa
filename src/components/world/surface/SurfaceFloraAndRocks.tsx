@@ -19,6 +19,7 @@ import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
+import { filterTreesForDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
 
 type SurfaceFloraAndRocksProps = {
   cyclePhase: number;
@@ -49,7 +50,10 @@ export function SurfaceFloraAndRocks({
     };
   }, [surfaceEntered]);
 
-  const heroes = useMemo(() => buildHeroTreePlacements(surfaceTerrainHeight), []);
+  const heroes = useMemo(
+    () => filterTreesForDefaultSpawnView(buildHeroTreePlacements(surfaceTerrainHeight)),
+    [],
+  );
   const nearForest = useMemo(
     () => buildForestTreePlacements(counts.nearForestTrees, 88, surfaceTerrainHeight, 22, 48),
     [counts.nearForestTrees],
@@ -91,7 +95,7 @@ export function SurfaceFloraAndRocks({
       <BranchingSilverForest
         cyclePhase={cyclePhase}
         heroes={heroes}
-        forest={[...nearForest, ...midForest]}
+        forest={filterTreesForDefaultSpawnView([...nearForest, ...midForest])}
         nightEmissiveScale={graphicsTierId === "high" ? 0.35 : 1}
       />
       <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />

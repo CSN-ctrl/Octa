@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/governance/bundle-vercel-api-entries.mjs && node scripts/governance/verify-client-bundle-env.mjs && node scripts/governance/prerender-public-routes.mjs",
+    "build:ci": "vite build && node scripts/governance/bundle-vercel-api-entries.mjs && node scripts/governance/verify-client-bundle-env.mjs",
     "bake:onyro-plants": "node scripts/bake-onyro-plants.mjs",
     "measure:sarakt-v3-atlas": "node scripts/governance/measure-sarakt-v3-atlas-regions.mjs",
     "build:dev": "vite build --mode development",

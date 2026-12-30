@@ -21,7 +21,7 @@ export const DEFAULT_GROUNDED_POSE: GroundedPose = {
   x: 0.35,
   y: groundedCameraY(0.35, 5.5),
   z: 5.5,
-  yaw: Math.PI * 0.978,
+  yaw: Math.PI * 0.992,
   pitch: -0.068,
 };
 
