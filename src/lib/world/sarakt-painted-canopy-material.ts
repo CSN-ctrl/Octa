@@ -23,7 +23,7 @@ function createCanopyMaterial(map: Texture | null): MeshStandardMaterial {
     roughness: 0.92,
     metalness: 0,
     transparent: true,
-    alphaTest: 0.14,
+    alphaTest: 0.05,
     side: DoubleSide,
     depthWrite: false,
     fog: true,

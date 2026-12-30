@@ -10,40 +10,38 @@ export type CanopyVolumeCard = {
 };
 
 const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [34, 42],
-  hero: [28, 36],
-  forest: [24, 32],
+  framing: [18, 22],
+  hero: [14, 18],
+  forest: [12, 16],
 };
 
-/** Distribute ~22–40 small crossed-clump cards across branch-tip volumes. */
+/** Offsets in a rounded crown ellipsoid (metres, before variant radius scale). */
 export function canopyVolumeCardsForTree(
   treeSeed: number,
-  clumpCount: number,
+  _clumpCount: number,
   variant: "framing" | "hero" | "forest",
 ): CanopyVolumeCard[] {
   const rnd = seededRandom(4400 + Math.floor(treeSeed * 977) % 100000);
   const range = CARDS_PER_TREE[variant];
   const total = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
   const cards: CanopyVolumeCard[] = [];
-  const clumps = Math.max(1, clumpCount);
+  const crownR =
+    variant === "framing" ? 1.35 : variant === "hero" ? 1.05 : 0.82;
 
   for (let i = 0; i < total; i++) {
-    const clumpIdx = i % clumps;
-    const clumpPhase = (clumpIdx / clumps) * Math.PI * 2;
-    const az = clumpPhase + rnd() * 1.4;
-    const tilt = 0.35 + rnd() * 0.45;
-    const shell = 0.35 + rnd() * 0.55;
-    const outward = new Vector3(
-      Math.sin(az) * Math.sin(tilt) * shell,
-      (0.25 + Math.cos(tilt) * 0.75) * shell,
-      Math.cos(az) * Math.sin(tilt) * shell,
+    const az = rnd() * Math.PI * 2;
+    const el = (rnd() - 0.15) * 1.1;
+    const r = (0.35 + rnd() * 0.65) * crownR;
+    const pos = new Vector3(
+      Math.cos(az) * Math.cos(el) * r,
+      (0.25 + rnd() * 0.55) * crownR * 0.85,
+      Math.sin(az) * Math.cos(el) * r,
     );
-    const pos = outward.clone().multiplyScalar(0.55 + rnd() * 0.42);
-    const yaw = Math.atan2(outward.x, outward.z) + (rnd() - 0.5) * 0.55;
-    const pitch = Math.asin(Math.max(-1, Math.min(1, outward.y))) - Math.PI * 0.5 + (rnd() - 0.5) * 0.35;
-    const roll = (rnd() - 0.5) * 0.32;
-    const scale = (variant === "framing" ? 0.46 : 0.4) * (0.82 + rnd() * 0.36);
-    const tint = 0.92 + rnd() * 0.16;
+    const yaw = az + (rnd() - 0.5) * 0.4;
+    const pitch = -0.35 + (rnd() - 0.5) * 0.55;
+    const roll = (rnd() - 0.5) * 0.2;
+    const scale = 0.92 + rnd() * 0.22;
+    const tint = 0.94 + rnd() * 0.12;
     const shapeIndex = Math.floor(rnd() * 4) % 4;
     cards.push({
       position: pos,

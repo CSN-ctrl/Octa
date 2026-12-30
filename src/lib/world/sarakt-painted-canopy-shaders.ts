@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.6;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v9";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v11";
 
 const VERT_DECL = /* glsl */ `varying vec2 vPaintedCanopyUv;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -21,18 +21,19 @@ diffuseColor *= saraktCanopyTex;
 #ifdef USE_COLOR
 diffuseColor.rgb *= vColor;
 #endif
-float saraktAlphaEdge = smoothstep(0.42, 0.08, diffuseColor.a);
-float saraktCanopyTip = smoothstep(0.5, 0.92, vPaintedCanopyUv.y);
-vec3 lilacTop = vec3(0.62, 0.48, 0.82);
-vec3 violetUnder = vec3(0.38, 0.22, 0.58);
-float topGrad = smoothstep(0.22, 0.88, vPaintedCanopyUv.y);
-diffuseColor.rgb = mix(violetUnder, lilacTop, topGrad * 0.72 + 0.12) * diffuseColor.rgb;
+float saraktAlphaEdge = smoothstep(0.55, 0.06, diffuseColor.a);
+float saraktCanopyTip = smoothstep(0.38, 0.92, vPaintedCanopyUv.y);
+vec3 lilacTop = vec3(0.68, 0.52, 0.86);
+vec3 violetUnder = vec3(0.42, 0.26, 0.62);
+float topGrad = smoothstep(0.18, 0.9, vPaintedCanopyUv.y);
+diffuseColor.rgb = mix(violetUnder, lilacTop, topGrad * 0.78 + 0.14);
+diffuseColor.rgb *= mix(vec3(0.85, 0.78, 0.95), vec3(1.0), saraktAlphaEdge);
 vec3 saraktPlum = vec3(0.165, 0.078, 0.251);
 vec3 duskViolet = vec3(0.32, 0.16, 0.48);
-float litShape = saraktAlphaEdge * saraktCanopyTip;
-diffuseColor.rgb = mix(saraktPlum, diffuseColor.rgb, litShape);
-diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, uNightCanopy * (1.0 - litShape) * 0.82);
-diffuseColor.rgb = mix(diffuseColor.rgb, duskViolet, uDuskCanopy * (1.0 - litShape * 0.65) * 0.88);
+float litShape = saraktAlphaEdge;
+diffuseColor.rgb *= mix(1.0, 0.78, uNightCanopy * 0.65);
+diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, uNightCanopy * (1.0 - litShape) * 0.42);
+diffuseColor.rgb = mix(diffuseColor.rgb, duskViolet, uDuskCanopy * (1.0 - litShape * 0.55) * 0.65);
 `;
 
 const CANOPY_TIP_EMISSIVE = /* glsl */ `

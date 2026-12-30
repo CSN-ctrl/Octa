@@ -35,54 +35,38 @@ export function applyAtlasRegion(
 function bendAtlasBlade(
   geo: PlaneGeometry,
   bladeH: number,
-  bendStrength = 0.18,
-  droopAngleRad = 0.55,
+  bendStrength = 0.12,
+  droopAngleRad = 0.35,
 ): void {
   const pos = geo.attributes.position as BufferAttribute;
   for (let vi = 0; vi < pos.count; vi++) {
     const px = pos.getX(vi);
     const py = pos.getY(vi);
     const t = Math.max(0, (py + bladeH * 0.5) / bladeH);
-    const widthTaper = 0.55 + (1.0 - t) * 0.72;
+    const widthTaper = 0.72 + (1.0 - t) * 0.55;
     pos.setX(vi, px * widthTaper);
     const droop = Math.sin(t * droopAngleRad) * bladeH * bendStrength;
-    pos.setY(vi, py - droop * 0.35);
-    pos.setZ(vi, pos.getZ(vi) + droop);
+    pos.setY(vi, py - droop * 0.28);
+    pos.setZ(vi, pos.getZ(vi) + droop * 0.85);
   }
   pos.needsUpdate = true;
   geo.computeVertexNormals();
 }
 
-/** Single wide grass atlas card (soft alpha fringe from texture). */
-export function buildCanopyStyleGrassCardGeometry(): BufferGeometry {
-  const geo = new PlaneGeometry(0.78, 0.82, 3, 6);
-  applyAtlasRegion(geo, GRASS_ATLAS_UV);
-  bendAtlasBlade(geo, 0.82, 0.22, 0.62);
-  geo.translate(0, 0.38, 0);
-  return geo;
-}
-
-/** Soft rounded grass clump — 4 crossed pairs, drooping atlas cards. */
+/** Short dense grass mound — painted rounded clump cards (canopy atlas shapes). */
 export function buildAtlasGrassTuftGeometry(_cardCount = 6): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const h = 0.52;
-  const w = 0.88;
-  const pairs = 4;
-  for (let i = 0; i < pairs; i++) {
-    const a = (i / pairs) * Math.PI * 2 + 0.18;
-    const clusterY = 0.12 + (i % 2) * 0.04;
-    for (const rotY of [a, a + Math.PI * 0.5]) {
-      const geo = new PlaneGeometry(w, h, 4, 7);
-      applyAtlasRegion(geo, GRASS_ATLAS_UV);
-      bendAtlasBlade(geo, h, 0.26, 0.68);
-      geo.rotateX(-0.28);
-      geo.rotateY(rotY);
-      geo.rotateZ((i % 2 === 0 ? 1 : -1) * 0.04);
-      geo.translate(Math.cos(a) * 0.06, h * 0.28 + clusterY, Math.sin(a) * 0.06);
-      parts.push(geo);
-    }
+  const moundCount = 4;
+  for (let i = 0; i < moundCount; i++) {
+    const a = (i / moundCount) * Math.PI * 2 + 0.2;
+    const region = FOLIAGE_CANOPY_CLUMP_UVS[i % FOLIAGE_CANOPY_CLUMP_UVS.length]!;
+    const geo = buildCanopyClumpCrossGeometry(region);
+    geo.scale(0.28, 0.24, 0.28);
+    geo.rotateX(-0.22);
+    geo.rotateY(a + (i % 2) * 0.28);
+    geo.translate(Math.cos(a) * 0.04, 0.12, Math.sin(a) * 0.04);
+    parts.push(geo);
   }
-
   const merged = mergeGeometries(parts, false);
   for (const g of parts) g.dispose();
   return merged ?? parts[0]!;
@@ -98,20 +82,17 @@ export function buildSingleCanopyAtlasCardGeometry(
   return geo;
 }
 
-/** 3 crossed fern cards — left atlas half, no radial fan. */
+/** Soft fern mound — crossed painted clumps (fern atlas + clump shapes). */
 export function buildAtlasFernRosetteGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.46;
-  const h = 0.78;
-  const fernCards = 3;
-  for (let i = 0; i < fernCards; i++) {
-    const a = (i / fernCards) * Math.PI * 2 + 0.22;
-    const geo = new PlaneGeometry(w, h, 2, 4);
-    applyAtlasRegion(geo, FERN_ATLAS_UV);
-    bendAtlasBlade(geo, h, 0.1);
-    geo.rotateX(-0.24);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 0.66 + 0.25;
+    const region = i === 0 ? FERN_ATLAS_UV : FOLIAGE_CANOPY_CLUMP_UVS[(i + 1) % 4]!;
+    const geo = buildCanopyClumpCrossGeometry(region);
+    geo.scale(0.26, 0.22, 0.26);
+    geo.rotateX(-0.28);
     geo.rotateY(a);
-    geo.translate(0, h * 0.34, 0);
+    geo.translate(Math.cos(a) * 0.035, 0.11, Math.sin(a) * 0.035);
     parts.push(geo);
   }
   const merged = mergeGeometries(parts, false);
@@ -124,12 +105,12 @@ export function buildCanopyClumpCrossGeometry(
   region: { u0: number; u1: number; v0: number; v1: number },
 ): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const w = 0.95;
-  const h = 0.88;
+  const w = 1.12;
+  const h = 1.02;
   for (const rotY of [0, Math.PI * 0.5]) {
-    const geo = new PlaneGeometry(w, h, 1, 2);
+    const geo = new PlaneGeometry(w, h, 2, 3);
     applyAtlasRegion(geo, region);
-    geo.translate(0, h * 0.38, 0);
+    geo.translate(0, h * 0.4, 0);
     geo.rotateY(rotY);
     parts.push(geo);
   }

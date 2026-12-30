@@ -63,7 +63,8 @@ export function SpawnPathAccentTufts() {
       side: DoubleSide,
       depthWrite: false,
     });
-    if (textures?.fernGrass.albedo) applyAlbedoMap(mat, textures.fernGrass.albedo);
+    const albedo = textures?.v3?.foliageCanopyAtlas ?? textures?.fernGrass.albedo;
+    if (albedo) applyAlbedoMap(mat, albedo);
     return mat;
   }, [textures]);
 
