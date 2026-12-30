@@ -69,10 +69,10 @@ export function SurfaceMetallicRocks({
     const mat = matRef.current;
     if (!mat) return;
     const n = nightBlend(cyclePhase);
-    mat.color.copy(new Color("#c9c6d4").lerp(new Color("#e8e3ee"), n * 0.12));
-    mat.metalness = 0.8;
-    mat.roughness = 0.35;
-    mat.envMapIntensity = 1.65;
+    mat.color.copy(new Color("#d8d4de").lerp(new Color("#ece8f2"), n * 0.1));
+    mat.metalness = 0.82;
+    mat.roughness = 0.32;
+    mat.envMapIntensity = 1.9;
     if (n < 0.35) {
       mat.emissive.set("#000000");
       mat.emissiveIntensity = 0;

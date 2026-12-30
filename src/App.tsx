@@ -32,6 +32,13 @@ import {
 } from "@/lib/route-seo";
 import { Analytics } from "@vercel/analytics/react";
 
+function VercelAnalytics() {
+  if (typeof window === "undefined") return null;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") return null;
+  return <Analytics />;
+}
+
 // Homepage loads synchronously to avoid CLS from an empty <main> + footer (PERF-01).
 import UnifiedUniverse from "./pages/UnifiedUniverse";
 
@@ -197,7 +204,7 @@ const App = () => {
                 v7_relativeSplatPath: true,
               }}
             >
-              <Analytics />
+              <VercelAnalytics />
               <DashboardSidebarProvider>
                 <RouteStructuredData />
                 {/* SkipNavigation component removed */}

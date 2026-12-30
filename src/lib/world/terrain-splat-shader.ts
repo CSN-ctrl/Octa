@@ -5,7 +5,7 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v6";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v7";
 
 const VERT_DECL = /* glsl */ `varying vec3 vSaraktWorldPos;`;
 const VERT_ASSIGN = /* glsl */ `
@@ -68,14 +68,14 @@ float distSpawn = length(fromSpawn);
 
 float pathAlong = -fromSpawn.y;
 float pathAcross = abs(fromSpawn.x);
-float pathCorridor = smoothstep(3.1, 0.32, pathAcross);
-pathCorridor *= smoothstep(-2.0, 8.0, pathAlong);
-pathCorridor *= 1.0 - smoothstep(22.0, 34.0, pathAlong);
+float pathCorridor = smoothstep(3.6, 0.38, pathAcross);
+pathCorridor *= smoothstep(-1.5, 10.0, pathAlong);
+pathCorridor *= 1.0 - smoothstep(24.0, 36.0, pathAlong);
 float pathRing = smoothstep(5.5, 2.8, distSpawn) * smoothstep(0.6, 2.2, distSpawn);
-float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3)) * (0.55 + pathC.a * 0.45);
-float pathMask = clamp(pathCorridor * 0.96 + pathRing * 0.18, 0.0, 1.0);
-pathMask *= smoothstep(0.2, 0.82, pathPaint + 0.18);
-pathMask *= 0.86 + 0.14 * saraktNoise(xz * 0.11 + vec2(2.0, 5.0));
+float pathPaint = dot(pathC.rgb, vec3(0.34, 0.36, 0.3)) * (0.45 + pathC.a * 0.55);
+float pathMask = clamp(pathCorridor * 0.98 + pathRing * 0.12, 0.0, 1.0);
+pathMask *= smoothstep(0.06, 0.62, pathPaint + 0.28);
+pathMask *= 0.9 + 0.1 * saraktNoise(xz * 0.11 + vec2(2.0, 5.0));
 
 float mossMacro = saraktNoise(xz * 0.032 + vec2(11.0, 3.0));
 float mossMask = smoothstep(0.4, 0.76, mossMacro) * (1.0 - pathMask * 0.92);
@@ -85,6 +85,7 @@ float rockMask = smoothstep(0.6, 0.86, rockMacro) * (1.0 - pathMask * 0.8);
 
 float wSoil = 1.0 - clamp(pathMask * 0.96 + mossMask * 0.82 + rockMask * 0.88, 0.0, 1.0);
 vec3 col = soilC.rgb * wSoil + mossC.rgb * mossMask + pathC.rgb * pathMask + rockC.rgb * rockMask;
+col = mix(col, pathC.rgb * 1.08, pathMask * 0.42);
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
 col *= ao;
