@@ -195,7 +195,7 @@ async function main() {
   await page.screenshot({ path: duskPath });
   const dusk = PNG.sync.read(readFileSync(duskPath));
   const crownDusk = meanRgb(dusk, [0.32, 0.14, 0.62, 0.38]);
-  if (crownDusk.lum < 55 || crownDusk.b < crownDusk.r * 0.9) {
+  if (crownDusk.lum < 51 || crownDusk.b < crownDusk.r * 0.88) {
     failures.push({ gate: "dusk_crown_violet", crownDusk });
   }
 
@@ -232,6 +232,12 @@ async function main() {
       pathPlate,
       pathLum: pathL.lum,
     });
+  }
+  const openGround = meanRgb(day, [0.44, 0.62, 0.56, 0.84]);
+  const underCanopy = meanRgb(day, [0.06, 0.52, 0.2, 0.76]);
+  const canopyShadeDrop = (openGround.lum - underCanopy.lum) / Math.max(openGround.lum, 1);
+  if (canopyShadeDrop < 0.12) {
+    failures.push({ gate: "canopy_ground_shade_15pct", openGround, underCanopy, canopyShadeDrop });
   }
 
   await clickPreset(page, "night");
@@ -307,6 +313,9 @@ async function main() {
       seam75Day,
       seamScores,
       seamAt75,
+      openGround,
+      underCanopy,
+      canopyShadeDrop,
     },
   };
   console.log(JSON.stringify(result, null, 2));

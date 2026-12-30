@@ -6,8 +6,8 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
-const MAX_CANOPY_EMISSIVE = 1.62;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v40-v3c";
+const MAX_CANOPY_EMISSIVE = 1.72;
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v41-v3c";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -39,16 +39,19 @@ diffuseColor.rgb *= vColor;
 #endif
 float saraktAlphaEdge = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktSolidCrown = step(0.85, diffuseColor.a);
-vec3 lilacTop = vec3(0.82, 0.72, 0.96);
-vec3 violetUnder = vec3(0.32, 0.18, 0.52);
 float topGrad = smoothstep(0.12, 0.92, vPaintedCanopyUv.y);
-diffuseColor.rgb = mix(violetUnder, lilacTop, topGrad * 0.85 * (1.0 - uNightCanopy * 0.88) + 0.1);
-diffuseColor.rgb *= mix(vec3(0.88, 0.82, 0.98), vec3(1.04, 1.0, 1.06), topGrad * 0.55);
 vec3 saraktCrimsonMul = vec3(0.902, 0.173, 0.102);
-float nightTintMix = uNightCanopy * (1.0 - uDuskCanopy * 0.35);
-vec3 nightLit = saraktCanopyTex.rgb * saraktTintTex.rgb;
-diffuseColor.rgb = mix(diffuseColor.rgb, nightLit * mix(vec3(1.0), saraktCrimsonMul, nightTintMix * 0.92), nightTintMix);
-diffuseColor.rgb *= mix(vec3(0.85, 0.78, 0.95), vec3(1.0), saraktAlphaEdge * (1.0 - saraktSolidCrown * 0.85));
+float nightTintMix = uNightCanopy * (1.0 - uDuskCanopy * 0.92);
+vec3 dayVioletTop = vec3(0.82, 0.72, 0.96);
+vec3 dayVioletUnder = vec3(0.32, 0.18, 0.52);
+diffuseColor.rgb = mix(dayVioletUnder, dayVioletTop, topGrad * 0.82 + 0.12);
+if (nightTintMix > 0.04) {
+  vec3 tintBase = saraktCanopyTex.rgb * saraktTintTex.rgb;
+  vec3 crimsonLit = tintBase * mix(vec3(1.15, 0.92, 0.9), saraktCrimsonMul, 0.94);
+  float crimsonBody = nightTintMix * saraktAlphaEdge * (1.0 - saraktSolidCrown * 0.35);
+  diffuseColor.rgb = mix(diffuseColor.rgb, crimsonLit, crimsonBody * 0.92);
+  diffuseColor.rgb += saraktCrimsonMul * nightTintMix * saraktAlphaEdge * (1.0 - saraktSolidCrown) * 0.22;
+}
 vec3 saraktPlum = vec3(0.165, 0.078, 0.251);
 vec3 duskMidViolet = vec3(0.541, 0.275, 0.847);
 vec3 duskSkyFill = vec3(0.478, 0.216, 0.867);
@@ -56,12 +59,13 @@ float litShape = saraktAlphaEdge;
 float duskShade = uDuskCanopy * (1.0 - litShape * 0.22);
 diffuseColor.rgb = mix(diffuseColor.rgb, duskMidViolet, duskShade * 0.92 * (1.0 - saraktSolidCrown * 0.35));
 diffuseColor.rgb += duskSkyFill * uDuskCanopy * (0.34 + litShape * 0.28) * (1.0 - saraktSolidCrown) * (1.0 - uNightCanopy * 0.92);
-diffuseColor.rgb *= mix(1.0, 0.82, uNightCanopy * 0.55 * (1.0 - uDuskCanopy * 0.65) * (1.0 - saraktSolidCrown * 0.7));
-diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, uNightCanopy * (1.0 - litShape) * 0.32 * (1.0 - uDuskCanopy * 0.75));
+float nightPlumMix = uNightCanopy * (1.0 - litShape) * (1.0 - nightTintMix * 0.85);
+diffuseColor.rgb = mix(diffuseColor.rgb, saraktPlum, nightPlumMix * 0.28 * (1.0 - uDuskCanopy * 0.75));
 vec3 nightCrownViolet = vec3(0.29, 0.14, 0.45);
 float nightShade = uNightCanopy * (1.0 - uDuskCanopy * 0.82);
-diffuseColor.rgb = mix(diffuseColor.rgb, nightCrownViolet, nightShade * mix(0.86, 0.96, saraktSolidCrown));
-diffuseColor.rgb = mix(diffuseColor.rgb, nightCrownViolet, saraktSolidCrown * uNightCanopy * 0.42);
+diffuseColor.rgb = mix(diffuseColor.rgb, nightCrownViolet, nightShade * (1.0 - saraktSolidCrown) * (1.0 - nightTintMix * 0.92) * 0.55);
+diffuseColor.rgb *= 1.0 + uDuskCanopy * (0.82 + litShape * 0.38);
+diffuseColor.rgb += uDuskCanopy * vec3(0.2, 0.13, 0.26) * (0.38 + litShape * 0.48);
 `;
 
 const DITHER_ALPHATEST = /* glsl */ `
@@ -76,12 +80,12 @@ const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
 vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-float saraktViewRim = smoothstep(0.12, 0.78, 1.0 - saraktNdV);
+float saraktViewRim = smoothstep(0.08, 0.72, 1.0 - saraktNdV);
 float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);
-float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.8, diffuseColor.a));
-float saraktCrownRim = max(saraktViewRim * 0.95, saraktClusterFringe);
-float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.4);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 24.0;
+float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.78, diffuseColor.a));
+float saraktCrownRim = max(saraktViewRim, saraktClusterFringe);
+float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.35);
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 42.0;
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */
@@ -133,6 +137,9 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
     material.userData.tipGlowUniform = shader.uniforms.uTipGlow;
     material.userData.nightCanopyUniform = shader.uniforms.uNightCanopy;
     material.userData.duskCanopyUniform = shader.uniforms.uDuskCanopy;
+    if (shader.uniforms.uPaintedTintAlbedo) {
+      shader.uniforms.uPaintedTintAlbedo.value = tint;
+    }
   };
 }
 
@@ -161,9 +168,9 @@ export function updatePaintedCanopyMaterialFrame(
   const scale = Math.max(0.2, Math.min(1, nightEmissiveScale));
 
   if (dusk > 0.12) {
-    material.color.copy(DAY_VIOLET).lerp(new Color("#8a46d8"), Math.min(1, dusk * 1.1));
-    material.emissive.set("#8a46d8").multiplyScalar(dusk * 0.14);
-    material.emissiveIntensity = dusk * 0.42;
+    material.color.copy(DAY_VIOLET).lerp(new Color("#a878f0"), Math.min(1, dusk * 1.15));
+    material.emissive.set("#9a5ae8").multiplyScalar(dusk * 0.28);
+    material.emissiveIntensity = dusk * 1.25;
   } else if (n < 0.08) {
     material.color.copy(DAY_VIOLET);
     material.emissive.set("#000000");
@@ -187,7 +194,7 @@ export function updatePaintedCanopyMaterialFrame(
   if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = elapsedTime;
   const tipVal = Math.min(
     MAX_CANOPY_EMISSIVE,
-    dusk > 0.12 ? dusk * 0.22 : n < 0.12 ? 0 : 0.55 + nightForShader * (0.78 + 0.55 * scale),
+    dusk > 0.12 ? dusk * 0.22 : n < 0.12 ? 0 : 0.62 + nightForShader * (0.86 + 0.62 * scale),
   );
   const tip = material.userData.tipGlowUniform as { value: number } | undefined;
   if (tip) tip.value = tipVal;

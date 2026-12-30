@@ -39,7 +39,7 @@ type SurfaceContactShadowsProps = {
 
 function blobOpacityForTier(tier: GraphicsTierId | undefined): number {
   if (tier === "low") return 0.52;
-  if (tier === "medium") return 0.22;
+  if (tier === "medium") return 0.16;
   return 0.1;
 }
 

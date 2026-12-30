@@ -7,12 +7,9 @@ import {
   SURFACE_SPAWN_X,
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
+import { isOnSpawnPath, pathWanderX } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { buildHeroTreePlacements } from "@/components/world/surface/BranchingSilverTrees";
-
-function pathWanderX(along: number): number {
-  return Math.sin(along * 0.19 + 0.4) * 1.65;
-}
 
 type Spot = {
   x: number;
@@ -52,7 +49,7 @@ function buildAccentSpots(): Spot[] {
       yaw: i * 0.52 + 1.1,
     });
   }
-  return spots;
+  return spots.filter((s) => !isOnSpawnPath(s.x, s.z, 0.95));
 }
 
 export function SpawnPathAccentTufts() {

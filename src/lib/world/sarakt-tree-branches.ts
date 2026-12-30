@@ -68,12 +68,12 @@ export function canopyClumpAnchorsForTree(
     const tip = branchTipWorld(def);
     const dir = def.dir.clone().normalize();
     tip.add(dir.multiplyScalar(0.12));
-    const shapeIndex = Math.floor(rnd() * 4) % 4;
+    const shapeIndex = Math.floor(rnd() * 8) % 8;
     const yawJitter = (rnd() - 0.5) * 0.55;
-    const pitchJitter = 0.22 + rnd() * 0.28;
+    const pitchJitter = 0.18 + rnd() * 0.32;
     const baseYaw = Math.atan2(def.dir.x, def.dir.z) + yawJitter;
     const scale =
-      (variant === "framing" ? 1.38 : variant === "hero" ? 1.12 : 0.88) * (0.88 + rnd() * 0.28);
+      (variant === "framing" ? 1.05 : variant === "hero" ? 0.98 : 0.86) * (0.92 + rnd() * 0.22);
     return {
       position: tip,
       rotation: [pitchJitter, baseYaw + i * 0.08, (rnd() - 0.5) * 0.18] as [number, number, number],

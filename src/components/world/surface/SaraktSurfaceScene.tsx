@@ -67,7 +67,7 @@ export function SaraktSurfaceScene({
     scene.background = new Color("#1b1a41").lerp(new Color("#09080c"), n);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      scene.fog.density = (0.011 + n * 0.005) * (1.0 - n * 0.32);
+      scene.fog.density = (0.014 + n * 0.005) * (1.0 - n * 0.32);
     }
     const sun = sunLightRef.current;
     const sunTarget = sunTargetRef.current;
@@ -145,7 +145,8 @@ export function SaraktSurfaceScene({
             shadow-camera-bottom={-52}
             shadow-camera-near={0.5}
             shadow-camera-far={120}
-            shadow-bias={-0.00025}
+            shadow-bias={-0.00012}
+            shadow-normalBias={0.04}
           >
             <object3D ref={sunTargetRef} position={[0, 0, -12]} />
           </directionalLight>

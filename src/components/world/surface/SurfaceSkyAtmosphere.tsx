@@ -150,7 +150,7 @@ function defaultSkyPlanetDirection(): [number, number, number] {
   const yaw = DEFAULT_GROUNDED_POSE.yaw;
   const sinY = Math.sin(yaw);
   const cosY = Math.cos(yaw);
-  const v = new Vector3(sinY * 0.38, 0.87, cosY * 0.38).normalize();
+  const v = new Vector3(sinY * 0.22 + 0.28, 0.78, cosY * 0.22 - 0.52).normalize();
   return [v.x, v.y, v.z];
 }
 
@@ -206,7 +206,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
     });
   }, [textures]);
 
-  const domeGeo = useMemo(() => new SphereGeometry(76, 96, 32), []);
+  const domeGeo = useMemo(() => new SphereGeometry(120, 64, 40), []);
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
   const starSprite = useMemo(() => createSurfaceSoftSpriteTexture(), []);
 

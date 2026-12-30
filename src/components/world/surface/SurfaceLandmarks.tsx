@@ -84,7 +84,7 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   const rockGeoXs = useMemo(() => new DodecahedronGeometry(0.9, 0), []);
   const shardGeo = useMemo(() => new ConeGeometry(0.22, 1.15, 5), []);
   const crystalCoreGeo = useMemo(() => new OctahedronGeometry(0.28, 0), []);
-  const ridgeGeo = useMemo(() => new ConeGeometry(1, 1, 4), []);
+  const ridgeGeo = useMemo(() => new ConeGeometry(1.2, 2.6, 6), []);
 
   /** Focal landmark ~16 m down-path, ~4 m left of trail — inside default spawn view. */
   const focalAlong = 17;
@@ -151,24 +151,27 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
       </group>
 
       {[
-        { x: 0, z: -72, sx: 140, sy: 18, rz: 0 },
-        { x: -62, z: -78, sx: 88, sy: 14, rz: 0.12 },
-        { x: 58, z: -80, sx: 96, sy: 16, rz: -0.1 },
-        { x: -28, z: -88, sx: 70, sy: 12, rz: -0.06 },
-        { x: 34, z: -86, sx: 74, sy: 13, rz: 0.08 },
+        { x: -52, z: -62, sx: 22, sy: 34, rz: 0.18 },
+        { x: 8, z: -68, sx: 28, sy: 42, rz: -0.06 },
+        { x: 48, z: -64, sx: 24, sy: 38, rz: -0.22 },
+        { x: -22, z: -74, sx: 18, sy: 30, rz: 0.12 },
+        { x: 32, z: -76, sx: 20, sy: 32, rz: -0.14 },
+        { x: -68, z: -70, sx: 16, sy: 26, rz: 0.28 },
+        { x: 72, z: -72, sx: 17, sy: 28, rz: -0.3 },
       ].map((ridge, idx) => (
         <mesh
           key={`ridge-${idx}`}
-          position={[ridge.x, surfaceTerrainHeight(ridge.x, ridge.z) - 1, ridge.z]}
-          rotation={[-0.08, ridge.rz, 0]}
-          scale={[ridge.sx, ridge.sy, 8]}
+          position={[ridge.x, surfaceTerrainHeight(ridge.x, ridge.z) - 0.5, ridge.z]}
+          rotation={[0, ridge.rz, 0]}
+          scale={[ridge.sx, ridge.sy, ridge.sx]}
           geometry={ridgeGeo}
         >
           <meshStandardMaterial
-            color={new Color("#120a22").lerp(new Color("#06040c"), n * 0.5)}
+            color={new Color("#2a1a48").lerp(new Color("#120a22"), n * 0.55)}
             roughness={1}
             metalness={0}
             flatShading
+            fog
           />
         </mesh>
       ))}

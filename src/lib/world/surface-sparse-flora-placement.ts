@@ -10,6 +10,7 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
+import { isOnSpawnPath, pathWanderX } from "@/lib/world/surface-path-utils";
 
 export type SparseFloraOpts = {
   seed: number;
@@ -53,10 +54,6 @@ const SPAWN_READABILITY_SPOTS: { x: number; z: number; species: "grass" | "fern"
   { x: SURFACE_SPAWN_X - 3.2, z: SURFACE_SPAWN_Z - 6.8, species: "grass" },
   { x: SURFACE_SPAWN_X + 5.5, z: SURFACE_SPAWN_Z - 5.2, species: "fern" },
 ];
-
-function pathWanderX(along: number): number {
-  return Math.sin(along * 0.19 + 0.4) * 1.65;
-}
 
 const OUTCROP_ALONG = 17;
 const OUTCROP_X = DEFAULT_GROUNDED_POSE.x + pathWanderX(OUTCROP_ALONG) + 8.2;
@@ -163,6 +160,7 @@ export function placeSparseAccentFloraMatrices(
   ];
   for (const spot of fixed) {
     if (spot.species !== opts.species) continue;
+    if (isOnSpawnPath(spot.x, spot.z)) continue;
     matrices.push(
       composeMatrix(
         spot.x,
@@ -174,6 +172,8 @@ export function placeSparseAccentFloraMatrices(
   }
 
   const tryPlace = (x: number, z: number, bias: number) => {
+    if (isOnSpawnPath(x, z)) return false;
+    if (opts.species === "fern" && opts.tier === "high" && distXZFromSpawn(x, z) < 36) return false;
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
     if (matrices.length >= 96 && distXZFromSpawn(x, z) > 26) return false;
     const heightM = 0.3 + rnd() * 0.7;
@@ -192,8 +192,9 @@ export function placeSparseAccentFloraMatrices(
     const mode = rnd();
     if (mode < 0.38) {
       const along = 2 + rnd() * 22;
-      const across = (rnd() > 0.5 ? 1 : -1) * (1.0 + rnd() * 1.8);
-      const x = SURFACE_SPAWN_X + across;
+      const wander = pathWanderX(along);
+      const side = rnd() > 0.5 ? 1 : -1;
+      const x = SURFACE_SPAWN_X + wander + side * (1.22 + rnd() * 0.75);
       const z = SURFACE_SPAWN_Z - along;
       if (tryPlace(x, z, 1.14)) placed += 1;
     } else if (mode < 0.58) {

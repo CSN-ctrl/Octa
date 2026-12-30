@@ -74,19 +74,19 @@ export function InstancedSurfaceFlora({
     return fernFrondTexture();
   }, []);
 
-  const foliageClumpAtlas =
-    textures?.v3?.foliageCanopyAtlas ?? textures?.fernGrass.albedo ?? textures?.v3?.grassFernAtlas;
+  const grassAtlas = textures?.v3?.grassFernAtlas ?? textures?.fernGrass.albedo;
+  const fernAtlas = textures?.v3?.grassFernAtlas ?? textures?.fernGrass.albedo;
 
   const grassMat = useMemo(() => {
-    if (textures && foliageClumpAtlas) {
-      return createAtlasFloraMaterial("#b8a0e8", foliageClumpAtlas, false);
+    if (textures && grassAtlas) {
+      return createAtlasFloraMaterial("#9a8ac8", grassAtlas, false);
     }
     return createSolidGrassMaterial();
-  }, [textures, foliageClumpAtlas]);
+  }, [textures, grassAtlas]);
 
   const fernMat = useMemo(() => {
-    if (textures && foliageClumpAtlas) {
-      return createAtlasFloraMaterial("#a888e8", foliageClumpAtlas, false);
+    if (textures && fernAtlas) {
+      return createAtlasFloraMaterial("#a888e8", fernAtlas, false);
     }
     if (!proceduralFernMap) return null;
     const mat = createSolidGrassMaterial();
@@ -96,7 +96,7 @@ export function InstancedSurfaceFlora({
     mat.alphaTest = 0.18;
     mat.depthWrite = false;
     return mat;
-  }, [textures, foliageClumpAtlas, proceduralFernMap]);
+  }, [textures, fernAtlas, proceduralFernMap]);
 
   const grassGeo = useMemo(
     () => (atlasReady ? buildAtlasGrassTuftGeometry() : buildGrassTuftGeometry(6)),
