@@ -7,7 +7,6 @@ import {
   buildHeroTreePlacements,
 } from "@/components/world/surface/BranchingSilverTrees";
 import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
-import { SaraktOnyroHeroTrees } from "@/components/world/surface/SaraktOnyroHeroTrees";
 import { SurfaceAmbientParticles } from "@/components/world/surface/SurfaceAmbientParticles";
 import { SurfaceCanopyGroundShade } from "@/components/world/surface/SurfaceCanopyGroundShade";
 import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
@@ -86,24 +85,15 @@ export function SurfaceFloraAndRocks({
       />
       <SpawnPathAccentTufts />
       <TreeBaseGrassTufts trees={fullTrees} />
-      {surfaceEntered && graphicsTierId === "high" ? (
-        <SaraktOnyroHeroTrees
-          heroes={heroes}
-          cyclePhase={cyclePhase}
-          graphicsTierId={graphicsTierId}
-          manifest={onyroManifest}
-        />
-      ) : null}
+      {/* Hero canopies use painted v3c billboards; Onyro GLB trunks stay disabled until foliage uses same atlas path. */}
       {surfaceEntered ? (
         <SaraktOnyroAccents cyclePhase={cyclePhase} manifest={onyroManifest} />
       ) : null}
       <BranchingSilverForest
         cyclePhase={cyclePhase}
-        heroes={
-          graphicsTierId === "high" && onyroManifest ? [] : heroes
-        }
+        heroes={heroes}
         forest={filterTreesForDefaultSpawnView([...nearForest, ...midForest])}
-        nightEmissiveScale={graphicsTierId === "high" ? 1.48 : 1}
+        nightEmissiveScale={graphicsTierId === "high" ? 1.55 : 1}
       />
       <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
       <SurfaceMetallicRocks count={counts.rocks} />

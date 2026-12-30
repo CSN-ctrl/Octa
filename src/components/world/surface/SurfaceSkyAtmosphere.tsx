@@ -12,6 +12,7 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Uniform,
+  Vector3,
 } from "three";
 import {
   duskHorizonStrength,
@@ -19,6 +20,7 @@ import {
   starfieldIntensity,
 } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
+import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { SKY_STRIP_U_OFFSET } from "@/lib/world/surface-sky-strip";
 import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
 
@@ -44,6 +46,7 @@ uniform float uHasTex;
 uniform float uStripOffset;
 uniform float uShowMoon;
 uniform float uCloudDrift;
+uniform vec3 uPlanetDir;
 varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
@@ -105,15 +108,15 @@ void main() {
   col = mix(col, col * 0.92, cloudMask * uNight * 0.18);
 
   {
-    vec3 planetDir = normalize(vec3(-0.24, 0.9, 0.36));
+    vec3 planetDir = normalize(uPlanetDir);
     float planetAng = acos(clamp(dot(dir, planetDir), -1.0, 1.0));
     float skyHigh = smoothstep(0.48, 0.74, dir.y);
-    float planetDisc = smoothstep(0.017, 0.0095, planetAng) * skyHigh;
+    float planetDisc = smoothstep(0.019, 0.01, planetAng) * skyHigh;
     float planetHalo = smoothstep(0.034, 0.014, planetAng) * (1.0 - planetDisc) * 0.12;
     vec3 planetCol = vec3(0.46, 0.4, 0.58);
     vec3 planetHaloCol = vec3(0.38, 0.34, 0.5);
-    col = mix(col, planetCol, planetDisc * mix(0.28, 0.22, uNight));
-    col += planetHaloCol * planetHalo * mix(0.05, 0.038, uNight);
+    col = mix(col, planetCol, planetDisc * mix(0.34, 0.28, uNight));
+    col += planetHaloCol * planetHalo * mix(0.065, 0.048, uNight);
     if (uHasTex > 0.5) {
       float vPlanet = clamp(0.66 + dir.y * 0.24, 0.56, 0.88);
       vec3 planetSample = mix(sampleSkyStrip(uDayStrip, u, vPlanet), sampleSkyStrip(uNightStrip, u, vPlanet), uNight);
@@ -141,6 +144,15 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }
 `;
+
+/** Dim high planet sits ahead of default spawn look direction. */
+function defaultSkyPlanetDirection(): [number, number, number] {
+  const yaw = DEFAULT_GROUNDED_POSE.yaw;
+  const sinY = Math.sin(yaw);
+  const cosY = Math.cos(yaw);
+  const v = new Vector3(sinY * 0.38, 0.87, cosY * 0.38).normalize();
+  return [v.x, v.y, v.z];
+}
 
 function buildTwinkleStars(count: number): BufferGeometry {
   const positions = new Float32Array(count * 3);
@@ -185,6 +197,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
         uStripOffset: new Uniform(SKY_STRIP_U_OFFSET),
         uShowMoon: new Uniform(1),
         uCloudDrift: new Uniform(0),
+        uPlanetDir: new Uniform(new Vector3(...defaultSkyPlanetDirection())),
       },
       vertexShader: skyVertex,
       fragmentShader: skyFragment,

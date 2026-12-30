@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from "three";
+import { Vector3 } from "three";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 
 export type CanopyVolumeCard = {
@@ -9,79 +9,48 @@ export type CanopyVolumeCard = {
   shapeIndex: number;
 };
 
-const CARDS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [42, 52],
-  hero: [36, 46],
-  forest: [28, 38],
+const CLUMPS_PER_TREE: Record<"framing" | "hero" | "forest", [number, number]> = {
+  framing: [5, 6],
+  hero: [4, 6],
+  forest: [4, 5],
 };
 
-const OUTER_SHELL_EXTRA: Record<"framing" | "hero" | "forest", [number, number]> = {
-  framing: [36, 48],
-  hero: [32, 44],
-  forest: [24, 34],
-};
-
-function pushCard(
-  cards: CanopyVolumeCard[],
-  rnd: () => number,
-  crownR: number,
-  opts: { outer: boolean },
-) {
-  const az = rnd() * Math.PI * 2;
-  const el = (rnd() - 0.15) * 1.1;
-  const rBand = opts.outer ? [0.78, 1.02] : [0.32, 0.72];
-  const r = (rBand[0]! + rnd() * (rBand[1]! - rBand[0]!)) * crownR;
-  const pos = new Vector3(
-    Math.cos(az) * Math.cos(el) * r,
-    (0.22 + rnd() * 0.58) * crownR * 0.88,
-    Math.sin(az) * Math.cos(el) * r,
-  );
-  const yaw = az + (rnd() - 0.5) * 0.4;
-  const pitch = -0.35 + (rnd() - 0.5) * 0.55;
-  const roll = (rnd() - 0.5) * 0.2;
-  const scale = opts.outer ? 0.16 + rnd() * 0.12 : 0.34 + rnd() * 0.22;
-  const tint = opts.outer ? 0.86 + rnd() * 0.14 : 0.88 + rnd() * 0.2;
-  const shapeIndex = Math.floor(rnd() * 4) % 4;
-  cards.push({
-    position: pos,
-    rotation: [pitch, yaw, roll],
-    scale,
-    tint,
-    shapeIndex,
-  });
-}
-
-/** Offsets in a rounded crown ellipsoid (metres, before variant radius scale). */
+/** v3c crowns — 4–6 atlas clumps per tree (varied shapes 0–7). */
 export function canopyVolumeCardsForTree(
   treeSeed: number,
   _clumpCount: number,
   variant: "framing" | "hero" | "forest",
 ): CanopyVolumeCard[] {
   const rnd = seededRandom(4400 + Math.floor(treeSeed * 977) % 100000);
-  const range = CARDS_PER_TREE[variant];
+  const range = CLUMPS_PER_TREE[variant];
   const total = range[0] + Math.floor(rnd() * (range[1] - range[0] + 1));
   const cards: CanopyVolumeCard[] = [];
   const crownR =
     variant === "framing" ? 1.35 : variant === "hero" ? 1.05 : 0.82;
 
-  for (let i = 0; i < total; i++) {
-    pushCard(cards, rnd, crownR, { outer: false });
+  const shapes = [0, 1, 2, 3, 4, 5, 6, 7];
+  for (let i = shapes.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [shapes[i], shapes[j]] = [shapes[j]!, shapes[i]!];
   }
-  const outerRange = OUTER_SHELL_EXTRA[variant];
-  const outerN = outerRange[0] + Math.floor(rnd() * (outerRange[1] - outerRange[0] + 1));
-  for (let i = 0; i < outerN; i++) {
-    pushCard(cards, rnd, crownR, { outer: true });
+
+  for (let i = 0; i < total; i++) {
+    const az = rnd() * Math.PI * 2;
+    const el = (rnd() - 0.2) * 0.95;
+    const r = (0.28 + rnd() * 0.52) * crownR;
+    const pos = new Vector3(
+      Math.cos(az) * Math.cos(el) * r,
+      (0.18 + rnd() * 0.55) * crownR * 0.9,
+      Math.sin(az) * Math.cos(el) * r,
+    );
+    const shapeIndex = shapes[i % shapes.length]!;
+    cards.push({
+      position: pos,
+      rotation: [0, 0, 0],
+      scale: 0.82 + rnd() * 0.38,
+      tint: 0.92 + rnd() * 0.14,
+      shapeIndex,
+    });
   }
   return cards;
-}
-
-export function applyOutwardCardRotation(
-  baseRotation: [number, number, number],
-  cardRotation: [number, number, number],
-): [number, number, number] {
-  const qBase = new Quaternion().setFromEuler(new Euler(...baseRotation, "YXZ"));
-  const qCard = new Quaternion().setFromEuler(new Euler(...cardRotation, "YXZ"));
-  const q = qBase.multiply(qCard);
-  const e = new Euler().setFromQuaternion(q, "YXZ");
-  return [e.x, e.y, e.z];
 }

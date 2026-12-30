@@ -16,7 +16,7 @@ const HERO_IDS = ["hero-beech", "hero-oak", "hero-cherry"] as const;
 const HERO_MODEL_SCALE = 0.26;
 
 function onyroNightEmissiveScale(tier: GraphicsTierId): number {
-  return tier === "high" ? 1.05 : 0.72;
+  return tier === "high" ? 1.52 : 0.72;
 }
 
 type SaraktOnyroHeroTreesProps = {
@@ -71,8 +71,10 @@ function OnyroHeroInstance({
   }, []);
 
   const canopyAtlas = textures?.v3?.foliageCanopyAtlas ?? textures?.leaf.albedo ?? null;
+  const canopyTint = textures?.v3?.foliageCanopyAtlasTint ?? canopyAtlas;
   const leafMat = usePaintedCanopyMaterial(
     canopyAtlas,
+    canopyTint,
     cyclePhase,
     onyroNightEmissiveScale(graphicsTierId),
   );

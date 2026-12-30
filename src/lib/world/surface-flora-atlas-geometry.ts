@@ -7,11 +7,14 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   FERN_ATLAS_UV,
   GRASS_ATLAS_UV,
-  FOLIAGE_CANOPY_ATLAS_UV,
-  FOLIAGE_CANOPY_CLUMP_UVS,
 } from "@/lib/world/sarakt-v3-atlas-regions";
+import {
+  FOLIAGE_CANOPY_V3C_CELL_UVS,
+  foliageCanopyV3cCellUv,
+} from "@/lib/world/sarakt-v3c-canopy-atlas";
 
-export { FOLIAGE_CANOPY_ATLAS_UV, FOLIAGE_CANOPY_CLUMP_UVS };
+export const FOLIAGE_CANOPY_CLUMP_UVS = FOLIAGE_CANOPY_V3C_CELL_UVS;
+export const FOLIAGE_CANOPY_ATLAS_UV = FOLIAGE_CANOPY_V3C_CELL_UVS[0];
 
 /** Map plane UV into an atlas sub-rectangle (texture uses `flipY: true`, matching leaf canopy cards). */
 export function applyAtlasRegion(
@@ -76,13 +79,6 @@ export function buildSingleCanopyAtlasCardGeometry(
   region: { u0: number; u1: number; v0: number; v1: number },
 ): BufferGeometry {
   const geo = new PlaneGeometry(1.05, 1.02, 2, 4);
-  const uv = geo.attributes.uv as BufferAttribute;
-  const local = new Float32Array(uv.count * 2);
-  for (let i = 0; i < uv.count; i++) {
-    local[i * 2] = uv.getX(i);
-    local[i * 2 + 1] = uv.getY(i);
-  }
-  geo.setAttribute("clumpLocalUv", new BufferAttribute(local, 2));
   applyAtlasRegion(geo, region);
   geo.translate(0, 0.42, 0);
   return geo;
@@ -93,7 +89,7 @@ export function buildAtlasFernRosetteGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [];
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI * 0.66 + 0.25;
-    const region = i === 0 ? FERN_ATLAS_UV : FOLIAGE_CANOPY_CLUMP_UVS[(i + 1) % 4]!;
+    const region = i === 0 ? FERN_ATLAS_UV : foliageCanopyV3cCellUv((i + 2) % 8);
     const geo = buildCanopyClumpCrossGeometry(region);
     geo.scale(0.26, 0.22, 0.26);
     geo.rotateX(-0.28);

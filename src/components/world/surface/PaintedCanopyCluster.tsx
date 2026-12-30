@@ -16,9 +16,9 @@ import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilver
 import type { MeshStandardMaterial } from "three";
 
 const BILLBOARD_SCALE: Record<TreeSizeVariant, number> = {
-  framing: 1.02,
-  hero: 0.88,
-  forest: 0.72,
+  framing: 1.18,
+  hero: 1.02,
+  forest: 0.88,
 };
 
 type PaintedCanopyClusterProps = {
@@ -58,8 +58,7 @@ function CanopyBillboardLayer({
       const card = cards[i]!;
       pos.copy(crownCenter).add(card.position);
       quat.copy(camera.quaternion);
-      const shell = card.scale < 0.42 ? 0.88 : 1.0;
-      const s = baseScale * card.scale * 0.48 * card.tint * shell;
+      const s = baseScale * card.scale * 1.12 * card.tint;
       scl.set(s, s, s);
       compose.compose(pos, quat, scl);
       mesh.setMatrixAt(i, compose);
@@ -88,22 +87,28 @@ export function PaintedCanopyCluster({
 }: PaintedCanopyClusterProps) {
   const textures = useSaraktWorldTextures();
   const foliageAtlas = textures?.v3?.foliageCanopyAtlas ?? textures?.leaf.albedo ?? null;
-  const foliageMat = usePaintedCanopyMaterial(foliageAtlas, cyclePhase, nightEmissiveScale);
+  const foliageTint = textures?.v3?.foliageCanopyAtlasTint ?? foliageAtlas;
+  const foliageMat = usePaintedCanopyMaterial(
+    foliageAtlas,
+    foliageTint,
+    cyclePhase,
+    nightEmissiveScale,
+  );
 
   const { crownCenter, buckets } = useMemo(() => {
     const center = new Vector3();
     if (anchors.length === 0) {
       return {
         crownCenter: center,
-        buckets: [[], [], [], []] as CanopyVolumeCard[][],
+        buckets: Array.from({ length: 8 }, () => [] as CanopyVolumeCard[]),
       };
     }
     for (const a of anchors) center.add(a.position);
     center.multiplyScalar(1 / anchors.length);
     const cards = canopyVolumeCardsForTree(treeSeed, anchors.length, sizeVariant);
-    const grouped: CanopyVolumeCard[][] = [[], [], [], []];
+    const grouped = Array.from({ length: 8 }, () => [] as CanopyVolumeCard[]);
     for (const card of cards) {
-      grouped[card.shapeIndex % 4]!.push(card);
+      grouped[card.shapeIndex % 8]!.push(card);
     }
     return { crownCenter: center, buckets: grouped };
   }, [anchors, sizeVariant, treeSeed]);
@@ -115,16 +120,18 @@ export function PaintedCanopyCluster({
 
   return (
     <group>
-      {buckets.map((cards, idx) => (
-        <CanopyBillboardLayer
-          key={`canopy-billboard-${treeSeed}-${idx}`}
-          regionIndex={idx}
-          cards={cards}
-          crownCenter={crownCenter}
-          foliageMat={foliageMat}
-          baseScale={baseScale}
-        />
-      ))}
+      {buckets.map((cards, idx) =>
+        cards.length === 0 ? null : (
+          <CanopyBillboardLayer
+            key={`canopy-billboard-${treeSeed}-${idx}`}
+            regionIndex={idx}
+            cards={cards}
+            crownCenter={crownCenter}
+            foliageMat={foliageMat}
+            baseScale={baseScale}
+          />
+        ),
+      )}
     </group>
   );
 }

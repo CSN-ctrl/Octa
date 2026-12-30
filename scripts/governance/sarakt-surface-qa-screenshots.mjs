@@ -52,17 +52,25 @@ async function captureScene(page, suffix) {
 async function surfaceFlow(page) {
   await page.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
   await enterSurface(page);
+  await setGraphicsTier(page, "medium");
+  await waitMs(1200);
   await clickPreset(page, "day");
-  await captureScene(page, "surface-day");
+  await waitMs(1500);
+  await captureScene(page, "surface-day-medium-default");
   await clickPreset(page, "dusk");
   await captureScene(page, "surface-dusk");
   await clickPreset(page, "night");
   await captureScene(page, "surface-night-medium");
   await setGraphicsTier(page, "high");
-  await waitMs(2800);
-  await captureScene(page, "surface-night-high");
+  await waitMs(3200);
   await clickPreset(page, "day");
-  await waitMs(1200);
+  await waitMs(1500);
+  await captureScene(page, "surface-day-high-default");
+  await clickPreset(page, "night");
+  await waitMs(1800);
+  await captureScene(page, "surface-night-high-default");
+  await clickPreset(page, "day");
+  await waitMs(900);
   const canvas = await page.$("canvas");
   if (canvas) {
     const box = await canvas.boundingBox();
@@ -106,6 +114,7 @@ async function main() {
   await mobile.setViewport(MOBILE);
   await mobile.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
   await enterSurface(mobile);
+  await setGraphicsTier(mobile, "medium");
   await clickPreset(mobile, "day");
   await captureScene(mobile, "surface-day-mobile");
 

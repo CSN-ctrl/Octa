@@ -7,7 +7,12 @@ import {
   Texture,
   TextureLoader,
 } from "three";
-import { SARAKT_WORLD_TEXTURE_FILES } from "@/lib/world/sarakt-world-texture-pack";
+import {
+  SARAKT_WORLD_TEXTURE_CANOPY_FILES,
+  type SaraktSharedTextureKey,
+  saraktSharedTextureFallbackUrl,
+  saraktSharedTextureUrl,
+} from "@/lib/world/sarakt-world-texture-pack";
 
 export type SaraktWorldV3TextureSet = {
   soilAlbedo: Texture;
@@ -17,6 +22,7 @@ export type SaraktWorldV3TextureSet = {
   rock: Texture;
   bark: Texture;
   foliageCanopyAtlas: Texture;
+  foliageCanopyAtlasTint: Texture;
   grassFernAtlas: Texture;
   skyDayStrip: Texture;
   skyNightStrip: Texture;
@@ -72,6 +78,16 @@ function loadOne(
   });
 }
 
+function loadShared(
+  loader: TextureLoader,
+  key: SaraktSharedTextureKey,
+  opts?: { repeat?: boolean },
+): Promise<Texture> {
+  const primary = saraktSharedTextureUrl(key);
+  const fallback = saraktSharedTextureFallbackUrl(key);
+  return loadOne(loader, primary, opts).catch(() => loadOne(loader, fallback, opts));
+}
+
 export type SaraktWorldTextureSetCompat = {
   soil: { albedo: Texture; normal: null; roughness: null; emissive: Texture };
   bark: { albedo: Texture; normal: null; roughness: null };
@@ -85,7 +101,6 @@ export type SaraktWorldTextureSetCompat = {
 
 export async function loadSaraktWorldV3Textures(anisotropy: number): Promise<SaraktWorldTextureSetCompat> {
   const loader = new TextureLoader();
-  const f = SARAKT_WORLD_TEXTURE_FILES;
   const [
     soilAlbedo,
     soilVeinsEmissive,
@@ -94,20 +109,22 @@ export async function loadSaraktWorldV3Textures(anisotropy: number): Promise<Sar
     rock,
     bark,
     foliageCanopyAtlas,
+    foliageCanopyAtlasTint,
     grassFernAtlas,
     skyDayStrip,
     skyNightStrip,
   ] = await Promise.all([
-    loadOne(loader, f.soilAlbedo),
-    loadOne(loader, f.soilVeinsEmissive),
-    loadOne(loader, f.mossAlbedo),
-    loadOne(loader, f.pathAlbedo),
-    loadOne(loader, f.rockAlbedo),
-    loadOne(loader, f.barkAlbedo),
-    loadOne(loader, f.foliageCanopyAtlas, { repeat: false }),
-    loadOne(loader, f.grassFernAtlas, { repeat: false }),
-    loadSkyStrip(loader, f.skyDayStrip),
-    loadSkyStrip(loader, f.skyNightStrip),
+    loadShared(loader, "soilAlbedo"),
+    loadShared(loader, "soilVeinsEmissive"),
+    loadShared(loader, "mossAlbedo"),
+    loadShared(loader, "pathAlbedo"),
+    loadShared(loader, "rockAlbedo"),
+    loadShared(loader, "barkAlbedo"),
+    loadOne(loader, SARAKT_WORLD_TEXTURE_CANOPY_FILES.foliageCanopyAtlas, { repeat: false }),
+    loadOne(loader, SARAKT_WORLD_TEXTURE_CANOPY_FILES.foliageCanopyAtlasTint, { repeat: false }),
+    loadShared(loader, "grassFernAtlas", { repeat: false }),
+    loadShared(loader, "skyDayStrip"),
+    loadShared(loader, "skyNightStrip"),
   ]);
   for (const tex of [soilAlbedo, soilVeinsEmissive, moss, path, rock, bark]) {
     tex.anisotropy = Math.min(anisotropy, 8);
@@ -122,6 +139,7 @@ export async function loadSaraktWorldV3Textures(anisotropy: number): Promise<Sar
     rock,
     bark,
     foliageCanopyAtlas,
+    foliageCanopyAtlasTint,
     grassFernAtlas,
     skyDayStrip,
     skyNightStrip,
