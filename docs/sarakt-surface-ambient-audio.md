@@ -3,7 +3,7 @@
 ## Loading
 
 - **Default:** muted; no `AudioContext` and no `/world` audio code path until the user clicks **Audio on** (`ambient-audio-toggle`).
-- **Lazy module:** `surface-ambient-audio.ts` is loaded via dynamic `import()` inside `resumeAmbientAudioContext()` / `tickAmbientFromSurface()` only after enable.
+- **Lazy module:** `surface-ambient-audio.ts` loads only when `loadSurfaceAudioFromUserGesture()` runs (Audio toggle click). No static imports; the driver mounts only while audio is enabled.
 - **Home `/`:** unchanged — no audio assets or context on the marketing shell.
 
 ## Sources

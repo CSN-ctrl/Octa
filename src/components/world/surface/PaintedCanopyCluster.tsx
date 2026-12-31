@@ -137,11 +137,17 @@ export function PaintedCanopyCluster({
       const region = foliageCanopyV3cCellUv(card.shapeIndex % 8);
       const geo = buildCanopyClumpCrossGeometry(region);
       const offset = card.position.clone().multiplyScalar(R);
-      if (offset.length() > R * 0.96) offset.multiplyScalar((R * 0.96) / offset.length());
-      const worldPos = crownCenter.clone().add(offset);
+      if (offset.length() > R) offset.multiplyScalar(R / offset.length());
       const targetWidth = R * (0.78 + (card.scale - 0.72) * 0.28);
       const cardSize = targetWidth / clumpWidth;
+      const worldPos = crownCenter.clone().add(offset);
       worldPos.y -= cardSize * 0.1;
+      const fromCentroid = worldPos.clone().sub(crownCenter);
+      const maxReach = R * 1.0 + cardSize * 0.42;
+      if (fromCentroid.length() > maxReach) {
+        fromCentroid.multiplyScalar(maxReach / fromCentroid.length());
+        worldPos.copy(crownCenter).add(fromCentroid);
+      }
       const baseEuler = outwardRotation(offset, card.rotation);
       return {
         geo,

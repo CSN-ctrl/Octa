@@ -1,4 +1,11 @@
-import { BufferGeometry, Shape, ShapeGeometry } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Shape,
+  ShapeGeometry,
+} from "three";
+import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z } from "@/lib/world/surface-spawn-anchor";
+import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 /** Low jagged horizon silhouette — dark ridgeline strip (not volumetric cones). */
 export function buildHorizonRidgelineStrip(width = 200, peakY = 16): BufferGeometry {
@@ -58,4 +65,64 @@ export function buildHorizonRidgelineScreenProfile(
   shape.lineTo(-width * 0.5, -0.12);
   shape.closePath();
   return new ShapeGeometry(shape, segments);
+}
+
+/** Inward-facing world-space mountain wall on a ring (continuous soft silhouette). */
+export function buildDistantMountainRingGeometry(
+  radius = 108,
+  radialSegments = 72,
+  peakScale = 22,
+): BufferGeometry {
+  const cx = SURFACE_SPAWN_X;
+  const cz = SURFACE_SPAWN_Z;
+  const baseY = surfaceTerrainHeight(cx, cz) - 0.35;
+  const verts = (radialSegments + 1) * 2;
+  const positions = new Float32Array(verts * 3);
+  const normals = new Float32Array(verts * 3);
+  const indices: number[] = [];
+
+  for (let i = 0; i <= radialSegments; i++) {
+    const t = i / radialSegments;
+    const ang = t * Math.PI * 2;
+    const wave =
+      Math.sin(ang * 2.2 + 0.35) * 0.28 +
+      Math.sin(ang * 5.7 + 1.1) * 0.16 +
+      Math.sin(ang * 9.4) * 0.09 +
+      Math.sin(ang * 13.1 + 0.6) * 0.05;
+    const h = peakScale * (0.48 + wave);
+    const cos = Math.cos(ang);
+    const sin = Math.sin(ang);
+    const x = cx + cos * radius;
+    const z = cz + sin * radius;
+    const bot = i * 2;
+    const top = i * 2 + 1;
+    positions[bot * 3] = x;
+    positions[bot * 3 + 1] = baseY;
+    positions[bot * 3 + 2] = z;
+    positions[top * 3] = x;
+    positions[top * 3 + 1] = baseY + Math.max(4, h);
+    positions[top * 3 + 2] = z;
+    const nx = -cos;
+    const nz = -sin;
+    normals[bot * 3] = nx;
+    normals[bot * 3 + 1] = 0;
+    normals[bot * 3 + 2] = nz;
+    normals[top * 3] = nx;
+    normals[top * 3 + 1] = 0;
+    normals[top * 3 + 2] = nz;
+  }
+
+  for (let i = 0; i < radialSegments; i++) {
+    const a = i * 2;
+    const b = a + 1;
+    const c = a + 2;
+    const d = a + 3;
+    indices.push(a, b, d, a, d, c);
+  }
+
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  return geo;
 }

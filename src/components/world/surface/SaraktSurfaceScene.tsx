@@ -24,6 +24,11 @@ import { SurfaceTerrainMesh } from "@/components/world/surface/SurfaceTerrainMes
 import { useGroundedSurfaceControls } from "@/components/world/surface/useGroundedSurfaceControls";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { SurfaceAmbientAudioDriver } from "@/components/world/surface/SurfaceAmbientAudioDriver";
+import { SurfaceDistantMountains } from "@/components/world/surface/SurfaceDistantMountains";
+import {
+  SaraktSurfaceHorizonDebugProvider,
+  useSaraktHorizonLayerVisible,
+} from "@/components/world/surface/SaraktSurfaceHorizonDebugContext";
 
 type SaraktSurfaceSceneProps = {
   cyclePhase: number;
@@ -35,7 +40,7 @@ type SaraktSurfaceSceneProps = {
   ambientAudioEnabled?: boolean;
 };
 
-export function SaraktSurfaceScene({
+function SaraktSurfaceSceneInner({
   cyclePhase,
   autoCycleEnabled,
   onCyclePhaseChange,
@@ -44,6 +49,7 @@ export function SaraktSurfaceScene({
   surfaceEntered,
   ambientAudioEnabled = false,
 }: SaraktSurfaceSceneProps) {
+  const skyHorizonStrip = useSaraktHorizonLayerVisible("skyHorizonStrip");
   const { camera, scene } = useThree();
   const { pose, pointerHandlers } = useGroundedSurfaceControls(active);
   const hemi = useMemo(() => hemisphereIntensities(cyclePhase), [cyclePhase]);
@@ -125,12 +131,14 @@ export function SaraktSurfaceScene({
 
   return (
     <>
-      <SurfaceAmbientAudioDriver
-        active={active}
-        audioEnabled={ambientAudioEnabled}
-        cyclePhase={cyclePhase}
-        pose={pose}
-      />
+      {ambientAudioEnabled ? (
+        <SurfaceAmbientAudioDriver
+          active={active}
+          audioEnabled
+          cyclePhase={cyclePhase}
+          pose={pose}
+        />
+      ) : null}
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
       <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
       <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
@@ -142,7 +150,10 @@ export function SaraktSurfaceScene({
             cyclePhase={cyclePhase}
             onCyclePhaseChange={onCyclePhaseChange}
           />
-          <SurfaceSkyAtmosphere cyclePhase={cyclePhase} />
+          <SurfaceSkyAtmosphere
+            cyclePhase={cyclePhase}
+            horizonStripMix={skyHorizonStrip ? 1 : 0}
+          />
           <SurfaceSkyPlanetSprite cyclePhase={cyclePhase} />
           <ambientLight intensity={ambientLightIntensity(cyclePhase)} />
           <hemisphereLight
@@ -175,6 +186,7 @@ export function SaraktSurfaceScene({
             distance={90}
             decay={1.5}
           />
+          <SurfaceDistantMountains cyclePhase={cyclePhase} />
           <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
           <SurfaceFloraAndRocks
             cyclePhase={cyclePhase}
@@ -188,5 +200,13 @@ export function SaraktSurfaceScene({
         </SilverRockEnvironmentProvider>
       </SaraktWorldTextureProvider>
     </>
+  );
+}
+
+export function SaraktSurfaceScene(props: SaraktSurfaceSceneProps) {
+  return (
+    <SaraktSurfaceHorizonDebugProvider>
+      <SaraktSurfaceSceneInner {...props} />
+    </SaraktSurfaceHorizonDebugProvider>
   );
 }

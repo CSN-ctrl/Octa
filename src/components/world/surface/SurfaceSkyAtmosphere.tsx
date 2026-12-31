@@ -22,9 +22,11 @@ import {
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { SKY_STRIP_U_OFFSET } from "@/lib/world/surface-sky-strip";
 import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 type SurfaceSkyAtmosphereProps = {
   cyclePhase: number;
+  horizonStripMix?: number;
 };
 
 const skyVertex = /* glsl */ `
@@ -45,6 +47,7 @@ uniform float uHasTex;
 uniform float uStripOffset;
 uniform float uShowMoon;
 uniform float uCloudDrift;
+uniform float uHorizonStripMix;
 varying vec3 vSkyDir;
 
 vec3 sampleSkyStrip(sampler2D tex, float u, float v) {
@@ -83,11 +86,13 @@ void main() {
     vec3 stripNight = sampleSkyStrip(uNightStrip, u, v);
     float stripLuma = max(stripDay.r, max(stripDay.g, stripDay.b));
     float highSkyElev = smoothstep(0.44, 0.72, dir.y);
+    float horizonBand = smoothstep(0.48, 0.1, dir.y);
     float brightStripBlob = smoothstep(0.32, 0.72, stripLuma);
     float stripBlobDamp = brightStripBlob * (1.0 - highSkyElev * 0.94);
-    float horizonBand = smoothstep(0.48, 0.1, dir.y);
-    dayCol = mix(zenith, stripDay, horizonBand * (1.0 - stripBlobDamp * 0.96));
-    nightCol = mix(zenith * 0.65, stripNight, horizonBand * (1.0 - stripBlobDamp * 0.88));
+    stripBlobDamp = max(stripBlobDamp, brightStripBlob * horizonBand * 0.9);
+    float stripMix = uHorizonStripMix * horizonBand * (1.0 - stripBlobDamp);
+    dayCol = mix(zenith, stripDay, stripMix * 0.96);
+    nightCol = mix(zenith * 0.65, stripNight, stripMix * 0.88);
   }
   vec3 col = mix(dayCol, nightCol, uNight);
   float paintedDay = 1.0 - uNight;
@@ -165,7 +170,11 @@ function buildTwinkleStars(count: number): BufferGeometry {
   return geo;
 }
 
-export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) {
+export function SurfaceSkyAtmosphere({
+  cyclePhase,
+  horizonStripMix = 1,
+}: SurfaceSkyAtmosphereProps) {
+  const reducedMotion = usePrefersReducedMotion();
   const domeRef = useRef<Mesh>(null);
   const starsRef = useRef<Points>(null);
   const { camera } = useThree();
@@ -181,6 +190,7 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
         uStripOffset: new Uniform(SKY_STRIP_U_OFFSET),
         uShowMoon: new Uniform(1),
         uCloudDrift: new Uniform(0),
+        uHorizonStripMix: new Uniform(1),
       },
       vertexShader: skyVertex,
       fragmentShader: skyFragment,
@@ -198,7 +208,8 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
     const dusk = duskHorizonStrength(cyclePhase);
     skyMat.uniforms.uNight.value = night;
     skyMat.uniforms.uDusk.value = dusk;
-    skyMat.uniforms.uCloudDrift.value = state.clock.elapsedTime * 0.11;
+    skyMat.uniforms.uCloudDrift.value = reducedMotion ? 0 : state.clock.elapsedTime * 0.11;
+    skyMat.uniforms.uHorizonStripMix.value = horizonStripMix;
     if (textures?.v3?.skyDayStrip) {
       skyMat.uniforms.uDayStrip.value = textures.v3.skyDayStrip;
       skyMat.uniforms.uNightStrip.value = textures.v3.skyNightStrip;
@@ -212,7 +223,10 @@ export function SurfaceSkyAtmosphere({ cyclePhase }: SurfaceSkyAtmosphereProps) 
       const mat = starsRef.current.material as PointsMaterial;
       const starI = starfieldIntensity(cyclePhase);
       mat.opacity = 0.08 + starI * 0.42 * (1 - dusk * 0.55);
-      mat.size = 1.6 + starI * 1.4 + Math.sin(state.clock.elapsedTime * 2) * 0.06 * starI;
+      mat.size =
+        1.6 +
+        starI * 1.4 +
+        (reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 2) * 0.06 * starI);
     }
   });
 

@@ -1,24 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
-import {
-  BranchingSilverForest,
-  buildFarForestImpostorLines,
-} from "@/components/world/surface/BranchingSilverTrees";
+import { BranchingSilverForest } from "@/components/world/surface/BranchingSilverTrees";
 import { buildSurfaceTreePlacements } from "@/lib/world/sarakt-surface-tree-placements";
 import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
 import { SurfaceAmbientParticles } from "@/components/world/surface/SurfaceAmbientParticles";
 import { SurfacePathBiolume } from "@/components/world/surface/SurfacePathBiolume";
 import { SurfaceGroundDressing } from "@/components/world/surface/SurfaceGroundDressing";
-import { SurfaceForestImpostors } from "@/components/world/surface/SurfaceForestImpostors";
+import { useSaraktHorizonLayerVisible } from "@/components/world/surface/SaraktSurfaceHorizonDebugContext";
 import { SurfaceLandmarks } from "@/components/world/surface/SurfaceLandmarks";
 import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfaceFlora";
 import { SpawnPathAccentTufts } from "@/components/world/surface/SpawnPathAccentTufts";
 import { TreeBaseGrassTufts } from "@/components/world/surface/TreeBaseGrassTufts";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
+import { SurfaceCanopyGroundShade } from "@/components/world/surface/SurfaceCanopyGroundShade";
 import { loadSaraktOnyroManifest, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
-import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
 import { filterTreesForDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
 
@@ -33,6 +30,9 @@ export function SurfaceFloraAndRocks({
   graphicsTierId,
   surfaceEntered,
 }: SurfaceFloraAndRocksProps) {
+  const showDressing = useSaraktHorizonLayerVisible("groundDressing");
+  const showRocks = useSaraktHorizonLayerVisible("rocks");
+  const showMidForest = useSaraktHorizonLayerVisible("midForest");
   const counts = surfaceFloraCountsForTier(graphicsTierId);
   const [onyroManifest, setOnyroManifest] = useState<SaraktOnyroManifest | null>(null);
 
@@ -70,7 +70,14 @@ export function SurfaceFloraAndRocks({
     () => fullTrees.filter((t) => t.sizeVariant === "forest" && distXZFromSpawn(t.x, t.z) >= 50),
     [fullTrees],
   );
-  const farImpostors = useMemo(() => buildFarForestImpostorLines(surfaceTerrainHeight), []);
+  const forestTrees = useMemo(
+    () =>
+      filterTreesForDefaultSpawnView([
+        ...nearForest,
+        ...(showMidForest ? midForest : []),
+      ]),
+    [nearForest, midForest, showMidForest],
+  );
 
   return (
     <group>
@@ -88,15 +95,15 @@ export function SurfaceFloraAndRocks({
       {surfaceEntered ? (
         <SaraktOnyroAccents cyclePhase={cyclePhase} manifest={onyroManifest} />
       ) : null}
+      <SurfaceCanopyGroundShade trees={fullTrees} />
       <BranchingSilverForest
         cyclePhase={cyclePhase}
         heroes={heroes}
-        forest={filterTreesForDefaultSpawnView([...nearForest, ...midForest])}
+        forest={forestTrees}
         nightEmissiveScale={graphicsTierId === "high" ? 1.55 : 1}
       />
-      <SurfaceForestImpostors forest={farImpostors} minDistance={0} cyclePhase={cyclePhase} />
-      <SurfaceMetallicRocks count={counts.rocks} />
-      <SurfaceGroundDressing graphicsTierId={graphicsTierId} />
+      {showRocks ? <SurfaceMetallicRocks count={counts.rocks} /> : null}
+      {showDressing ? <SurfaceGroundDressing graphicsTierId={graphicsTierId} /> : null}
       <SurfacePathBiolume cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
       <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
     </group>

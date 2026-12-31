@@ -34,10 +34,9 @@ import {
 } from "@/lib/world/spaceship-flight-gate";
 import type { WorldViewMode } from "@/lib/world/world-view-mode";
 import {
-  disposeAmbientAudio,
-  resumeAmbientAudioContext,
-  setAmbientMuted,
-} from "@/lib/world/ambient-audio-controller";
+  disposeLoadedSurfaceAudio,
+  loadSurfaceAudioFromUserGesture,
+} from "@/lib/world/surface-audio-runtime";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 
 function isNarrowMobileViewport(): boolean {
@@ -79,11 +78,7 @@ export default function World() {
   const [spaceflightModalOpen, setSpaceflightModalOpen] = useState(false);
   const [audioMuted, setAudioMuted] = useState(true);
 
-  useEffect(() => {
-    return () => {
-      disposeAmbientAudio();
-    };
-  }, []);
+  useEffect(() => () => disposeLoadedSurfaceAudio(), []);
 
   useEffect(() => {
     if (prerender) return;
@@ -172,10 +167,11 @@ export default function World() {
   }, []);
 
   const handleToggleAudio = useCallback(async () => {
-    await resumeAmbientAudioContext();
+    const audio = await loadSurfaceAudioFromUserGesture();
+    await audio.startSurfaceAudioContext();
     const nextMuted = !audioMuted;
     setAudioMuted(nextMuted);
-    await setAmbientMuted(nextMuted);
+    audio.setSurfaceAudioMasterMuted(nextMuted);
   }, [audioMuted]);
 
   const handleLandFromGalaxy = useCallback(() => {

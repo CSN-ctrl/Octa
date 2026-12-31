@@ -80,8 +80,9 @@ export function WorldHudChrome({
   }, [isNarrowViewport, reducedMotion]);
 
   const mobileFadeActive = isNarrowViewport && mobileHudFaded && !reducedMotion;
-  const fadeChrome =
-    mobileFadeActive
+  const fadeChrome = reducedMotion
+    ? "opacity-100"
+    : mobileFadeActive
       ? "pointer-events-none opacity-[0.12] transition-opacity duration-500"
       : "opacity-100 transition-opacity duration-300";
 

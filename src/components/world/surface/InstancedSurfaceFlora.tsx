@@ -19,6 +19,7 @@ import {
 import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-procedural-maps";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { placeSparseAccentFloraMatrices } from "@/lib/world/surface-sparse-flora-placement";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 type InstancedSurfaceFloraProps = {
   cyclePhase: number;
@@ -63,6 +64,7 @@ export function InstancedSurfaceFlora({
   graphicsTierId,
   trees,
 }: InstancedSurfaceFloraProps) {
+  const reducedMotion = usePrefersReducedMotion();
   const textures = useSaraktWorldTextures();
   const grassRef = useRef<InstancedMesh>(null);
   const fernRef = useRef<InstancedMesh>(null);
@@ -150,7 +152,7 @@ export function InstancedSurfaceFlora({
     const n = nightBlend(cyclePhase);
     const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
     const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, graphicsTierId);
-    const t = state.clock.elapsedTime;
+    const t = reducedMotion ? 0 : state.clock.elapsedTime;
 
     const tickGrassLike = (mat: MeshStandardMaterial, isFern = false) => {
       if (graphicsTierId === "high" && n > 0.35) {

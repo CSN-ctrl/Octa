@@ -23,7 +23,7 @@ export function buildSurfaceTreePlacements(graphicsTierId: GraphicsTierId): Tree
     99,
     surfaceTerrainHeight,
     48,
-    78,
+    66,
   ).map((t) => ({ ...t, scale: (t.scale ?? 1) * 0.82 }));
   return [...heroes, ...nearForest, ...midForest];
 }

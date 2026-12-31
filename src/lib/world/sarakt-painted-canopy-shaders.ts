@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.5;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v45-crimson-rim";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v46-alpha-rim";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -66,13 +66,18 @@ if ( diffuseColor.a < saraktCut ) discard;
 const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
 vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
+float saraktAlphaEdgeE = smoothstep(0.55, 0.03, diffuseColor.a);
+float saraktLobeBody = smoothstep(0.08, 0.62, diffuseColor.a);
+float saraktLobeFringe = saraktAlphaEdgeE * (1.0 - saraktLobeBody);
+float saraktAdx = dFdx(diffuseColor.a);
+float saraktAdy = dFdy(diffuseColor.a);
+float saraktScreenEdge = smoothstep(0.015, 0.2, sqrt(saraktAdx * saraktAdx + saraktAdy * saraktAdy));
+float saraktCardRim = max(saraktLobeFringe, saraktScreenEdge * saraktAlphaEdgeE);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-float saraktViewRim = smoothstep(0.08, 0.72, 1.0 - saraktNdV);
-float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);
-float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.78, diffuseColor.a));
-float saraktCrownRim = max(saraktViewRim, saraktClusterFringe * 0.92) * 0.52;
+saraktCardRim = max(saraktCardRim, smoothstep(0.82, 0.35, 1.0 - saraktNdV) * saraktAlphaEdgeE * 0.55);
+float saraktCrownRim = clamp(saraktCardRim, 0.0, 1.0) * 0.72;
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 2.85;
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 3.35;
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */

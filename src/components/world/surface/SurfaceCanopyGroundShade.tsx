@@ -15,9 +15,9 @@ function canopyShadeTexture(): CanvasTexture {
   canvas.height = 128;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgb(58, 58, 62)");
-  g.addColorStop(0.35, "rgb(98, 98, 104)");
-  g.addColorStop(0.62, "rgb(168, 168, 174)");
+  g.addColorStop(0, "rgb(140, 138, 148)");
+  g.addColorStop(0.42, "rgb(178, 176, 186)");
+  g.addColorStop(0.72, "rgb(218, 216, 224)");
   g.addColorStop(1, "rgb(255, 255, 255)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -30,7 +30,7 @@ type SurfaceCanopyGroundShadeProps = {
   trees: TreePlacement[];
 };
 
-/** Multiply darkening under crown volumes (~15–25% luminance drop vs open ground). */
+/** Multiply darkening under crown volumes (~45% luminance vs open ground at center). */
 export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProps) {
   const material = useMemo(() => {
     return new MeshBasicMaterial({

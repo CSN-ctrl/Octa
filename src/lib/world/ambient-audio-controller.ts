@@ -1,6 +1,14 @@
 /**
- * Ambient audio facade — muted by default; surface engine loads only after explicit enable.
+ * Ambient audio facade — muted by default; engine chunk loads only via surface-audio-runtime + toggle.
  */
+
+import {
+  disposeLoadedSurfaceAudio,
+  isSurfaceAudioModuleLoaded,
+  loadSurfaceAudioFromUserGesture,
+  tickLoadedSurfaceAudio,
+  type SurfaceAudioListener,
+} from "@/lib/world/surface-audio-runtime";
 
 export type AmbientAudioState = {
   muted: boolean;
@@ -12,25 +20,22 @@ export const DEFAULT_AMBIENT_AUDIO_STATE: AmbientAudioState = {
   contextRunning: false,
 };
 
-export type { SurfaceAudioListener } from "@/lib/world/surface-ambient-audio";
+export type { SurfaceAudioListener };
 
 export async function resumeAmbientAudioContext(): Promise<AudioContext | null> {
-  const { startSurfaceAudioContext } = await import("@/lib/world/surface-ambient-audio");
+  const { startSurfaceAudioContext } = await loadSurfaceAudioFromUserGesture();
   return startSurfaceAudioContext();
 }
 
 export async function setAmbientMuted(muted: boolean): Promise<AmbientAudioState> {
-  const { setSurfaceAudioMasterMuted, readSurfaceAudioState } = await import(
-    "@/lib/world/surface-ambient-audio"
-  );
+  const { setSurfaceAudioMasterMuted, readSurfaceAudioState } =
+    await loadSurfaceAudioFromUserGesture();
   setSurfaceAudioMasterMuted(muted);
   return readSurfaceAudioState();
 }
 
 export function disposeAmbientAudio(): void {
-  void import("@/lib/world/surface-ambient-audio").then(({ disposeSurfaceAudio }) => {
-    disposeSurfaceAudio();
-  });
+  disposeLoadedSurfaceAudio();
 }
 
 export function readAmbientAudioState(): AmbientAudioState {
@@ -38,13 +43,13 @@ export function readAmbientAudioState(): AmbientAudioState {
 }
 
 export async function readAmbientAudioStateAsync(): Promise<AmbientAudioState> {
-  const { readSurfaceAudioState } = await import("@/lib/world/surface-ambient-audio");
+  if (!isSurfaceAudioModuleLoaded()) {
+    return DEFAULT_AMBIENT_AUDIO_STATE;
+  }
+  const { readSurfaceAudioState } = await loadSurfaceAudioFromUserGesture();
   return readSurfaceAudioState();
 }
 
-export async function tickAmbientFromSurface(
-  listener: import("@/lib/world/surface-ambient-audio").SurfaceAudioListener,
-): Promise<void> {
-  const { tickSurfaceAmbientAudio } = await import("@/lib/world/surface-ambient-audio");
-  tickSurfaceAmbientAudio(listener);
+export function tickAmbientFromSurface(listener: SurfaceAudioListener): void {
+  tickLoadedSurfaceAudio(listener);
 }

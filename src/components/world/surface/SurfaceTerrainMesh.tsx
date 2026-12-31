@@ -96,7 +96,9 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     };
     shader.uniforms.uNight.value = night;
     if (shader.uniforms.uVeinPulse) shader.uniforms.uVeinPulse.value = veinPulse;
-    if (shader.uniforms.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
+    if (shader.uniforms.uTime) {
+      shader.uniforms.uTime.value = reducedMotion ? 0 : state.clock.elapsedTime;
+    }
     mat.userData.canopyShadeMap = canopyShadeMap;
     syncTerrainCanopyShadeUniform(mat);
   });
