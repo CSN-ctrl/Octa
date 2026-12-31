@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v56-flatten-lambert";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v57-pass67-near-field";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -115,9 +115,11 @@ float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 
 vec3 plumSoil = vec3(0.165, 0.102, 0.255);
 vec3 soilBase = mix(plumSoil, soilC.rgb * 0.58, 0.88);
+float nearCam = smoothstep(16.0, 2.8, spawnDist);
 float nearSoilVar = smoothstep(16.0, 4.0, spawnDist);
-soilBase = mix(soilBase, soilC.rgb * (0.68 + saraktNoise(xz * 0.22) * 0.28), nearSoilVar * 0.78);
-soilBase = mix(soilBase, mix(vec3(0.2, 0.12, 0.28), vec3(0.28, 0.18, 0.34), saraktNoise(xz * 0.55)), nearSoilVar * 0.42);
+soilBase = mix(soilBase, soilC.rgb * (0.78 + saraktNoise(xz * 0.22) * 0.32), nearSoilVar * 0.88);
+soilBase = mix(soilBase, mix(vec3(0.22, 0.13, 0.32), vec3(0.34, 0.22, 0.42), saraktNoise(xz * 0.55)), nearSoilVar * 0.48);
+soilBase *= 1.0 + nearCam * 0.14;
 vec3 col = soilBase;
 col = mix(col, rockC.rgb * 0.9, rockMask * 0.72);
 
@@ -129,12 +131,14 @@ float mossBlend = smoothstep(0.42, 0.82, mossField);
 mossBlend *= smoothstep(0.18, 0.48, mossField + mossB * 0.35);
 mossBlend *= 1.0 - clamp(pathMask * 1.08, 0.0, 1.0);
 float nearPatch = smoothstep(18.0, 3.5, spawnDist);
-mossBlend = max(mossBlend, nearPatch * (0.52 + mossField * 0.72) * (1.0 - pathMask * 0.92));
+mossBlend = max(mossBlend, nearPatch * (0.62 + mossField * 0.78) * (1.0 - pathMask * 0.92));
 mossBlend *= smoothstep(2.0, 24.0, spawnDist) * 0.42 + 0.48;
-col *= 1.0 + nearPatch * 0.32;
+col *= 1.0 + nearPatch * 0.44;
 
 float soilL = saraktLuma(col);
-vec3 mossTex = mix(col, mossC.rgb * vec3(0.52, 0.48, 0.62), 0.62);
+vec3 violetMoss = mix(mossC.rgb, vec3(0.62, 0.5, 0.86), 0.48 + mossField * 0.28);
+vec3 mossTex = mix(col, violetMoss * vec3(0.58, 0.52, 0.7), 0.68);
+mossTex = mix(mossTex, violetMoss * 1.06, nearPatch * 0.55);
 float mossL = saraktLuma(mossTex);
 float mossCap = soilL * 1.28;
 if (mossL > mossCap) mossTex *= mossCap / max(mossL, 0.001);
@@ -150,7 +154,7 @@ if (pathMix < 0.35 && outL > pathL * 0.86) {
 }
 
 float ao = 0.88 + 0.12 * saraktNoise(xz * 0.038);
-col *= ao;
+col *= mix(ao, min(ao + 0.14, 1.02), nearCam * 0.72);
 
 float veinLuma = max(veinC.r, max(veinC.g, veinC.b)) * (0.55 + veinC.a * 0.45);
 vec3 veinViolet = vec3(0.541, 0.275, 0.847);
@@ -161,7 +165,7 @@ vec3 veinGlow = veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42)) * (1.0 - n
 veinGlow *= mix(1.0, veinPulse, uNight * uVeinPulse * 0.85);
 col += veinGlow;
 
-col = mix(col, col * vec3(0.88, 0.84, 0.96), uNight * 0.08);
+col = mix(col, col * vec3(0.88, 0.84, 0.96), uNight * 0.08 * (1.0 - nearCam * 0.82));
 
 // Canopy shade mask disabled — was a diagonal seam on path/ground at lower right.
 
@@ -215,7 +219,8 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
     if (!shader.fragmentShader.includes("saraktFlatTerrainLight")) {
       shader.fragmentShader = shader.fragmentShader.replace(
         "vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;",
-        `vec3 saraktFlatTerrainLight = reflectedLight.directDiffuse * 0.32 + reflectedLight.indirectDiffuse;
+        `float saraktNearBoost = 1.0 + smoothstep(14.0, 2.5, length(vSaraktWorldPos.xz - uSpawnXZ)) * 0.2;
+	vec3 saraktFlatTerrainLight = (reflectedLight.directDiffuse * 0.36 + reflectedLight.indirectDiffuse) * saraktNearBoost;
 	vec3 outgoingLight = saraktFlatTerrainLight + totalEmissiveRadiance;`,
       );
     }
