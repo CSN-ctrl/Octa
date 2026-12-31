@@ -28,7 +28,7 @@ export function createPaintedCanopyMaterial(
     roughness: 0.92,
     metalness: 0,
     transparent: true,
-    alphaTest: 0.008,
+    alphaTest: 0.042,
     alphaToCoverage: false,
     side: DoubleSide,
     depthWrite: false,

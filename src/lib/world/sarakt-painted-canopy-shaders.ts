@@ -8,7 +8,7 @@ import { readSaraktRimDebugForce } from "@/lib/world/sarakt-surface-rim-debug";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v50-rim-night";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v51-flake-cull";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -32,6 +32,7 @@ const CANOPY_MAP_FRAGMENT = /* glsl */ `
 vec4 saraktCanopyTex = texture2D(uPaintedAlbedo, vPaintedCanopyUv);
 vec4 saraktTintTex = texture2D(uPaintedTintAlbedo, vPaintedCanopyUv);
 float texSoftA = saraktCanopyTex.a * smoothstep(0.04, 0.28, saraktCanopyTex.a);
+if (texSoftA < 0.052) discard;
 saraktCanopyTex.a = texSoftA;
 diffuseColor *= saraktCanopyTex;
 diffuseColor.a = texSoftA;
@@ -209,6 +210,7 @@ export function updatePaintedCanopyMaterialFrame(
           uTipGlow?: { value: number };
           uNightCanopy?: { value: number };
           uDuskCanopy?: { value: number };
+          uRimDebug?: { value: number };
         };
       }
     | undefined;
