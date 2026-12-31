@@ -61,7 +61,7 @@ export function PaintedCanopyCluster({
   const textures = useSaraktWorldTextures();
   const foliageAtlas = textures?.v3?.foliageCanopyAtlas ?? textures?.leaf.albedo ?? null;
   const foliageTint = textures?.v3?.foliageCanopyAtlasTint ?? foliageAtlas;
-  const coreBlobMat = useCanopyBlobMaterial(cyclePhase, nightEmissiveScale * 0.28);
+  const coreBlobMat = useCanopyBlobMaterial(cyclePhase, nightEmissiveScale * 0.12);
   const cardMat = usePaintedCanopyMaterial(
     foliageAtlas,
     foliageTint,
@@ -128,7 +128,7 @@ export function PaintedCanopyCluster({
               Math.sin(ang) * R * 0.14,
             ),
           ),
-        radius: coreR * (0.92 + (i % 3) * 0.06),
+        radius: coreR * (0.88 + (i % 3) * 0.05),
         key: `core-${i}`,
       });
     }
