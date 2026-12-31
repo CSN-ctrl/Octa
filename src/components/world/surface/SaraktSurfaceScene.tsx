@@ -11,6 +11,7 @@ import {
   Vector3,
   type DirectionalLight,
   type InstancedMesh,
+  type Mesh,
   type PointLight,
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
@@ -223,7 +224,10 @@ function SaraktSurfaceSceneInner({
         const hit = hits.find((h) => h.object.visible) ?? hits[0];
         if (!hit) return { error: "no hits", hitCount: hits.length };
         const obj = hit.object;
-        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        const meshLike = obj as Mesh;
+        const mat = Array.isArray(meshLike.material)
+          ? meshLike.material[0]
+          : meshLike.material;
         const payload: Record<string, unknown> = {
           hitCount: hits.length,
           distance: hit.distance,
