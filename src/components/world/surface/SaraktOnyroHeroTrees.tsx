@@ -7,6 +7,7 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { applyPaintedBarkShader } from "@/lib/world/sarakt-bark-material-shader";
+import { useCyclePhaseRef } from "@/lib/planet-hud/use-cycle-phase-ref";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
@@ -57,10 +58,11 @@ function OnyroHeroInstance({
 }) {
   const { scene } = useGLTF(url);
   const cloned = useMemo(() => scene.clone(true), [scene]);
+  const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
 
   const barkMat = useMemo(() => {
     const bark = new MeshStandardMaterial({
-      color: "#f8f6fc",
+      color: "#d8d0e4",
       roughness: 0.88,
       metalness: 0.02,
       flatShading: true,
@@ -93,8 +95,8 @@ function OnyroHeroInstance({
   }, [cloned, barkMat, leafMat]);
 
   useFrame(() => {
-    const n = nightBlend(cyclePhase);
-    barkMat.color.copy(new Color("#f8f6fc").lerp(new Color("#f4f0fa"), n * 0.12));
+    const n = nightBlend(cyclePhaseRef.current);
+    barkMat.color.copy(new Color("#d8d0e4").lerp(new Color("#c8c0d8"), n * 0.12));
     barkMat.emissive.set("#000000");
     barkMat.emissiveIntensity = 0;
   });

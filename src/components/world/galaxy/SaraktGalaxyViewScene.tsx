@@ -73,7 +73,11 @@ export function SaraktGalaxyViewScene({
   return (
     <>
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
-      <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
+      <WorldScenePostProcessing
+        enabled={active}
+        graphicsTierId={graphicsTierId}
+        cyclePhase={cyclePhase}
+      />
       <color attach="background" args={[dayNight.backdropColor]} />
       <fog attach="fog" args={["#06040c", 6, 44]} />
       <GalaxyCinematicBackdrop />

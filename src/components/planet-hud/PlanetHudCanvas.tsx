@@ -45,10 +45,14 @@ export function PlanetHudCanvas({ children, className, graphicsTier }: PlanetHud
             near: 0.05,
             far: 200,
           }}
-          gl={{ antialias: graphicsTier.pixelRatioCap > 1, alpha: false, powerPreference: "high-performance" }}
+          gl={{
+            antialias: graphicsTier.pixelRatioCap > 1,
+            alpha: false,
+            powerPreference: "high-performance",
+            preserveDrawingBuffer: true,
+          }}
           onCreated={onCreated}
         >
-          <color attach="background" args={["#09080c"]} />
           {children}
         </Canvas>
       </Suspense>

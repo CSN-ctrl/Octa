@@ -61,11 +61,30 @@ async function expandHudIfNeeded(page) {
   await waitMs(400);
 }
 
+async function waitForPhaseLabel(page, label) {
+  await page.waitForFunction(
+    (l) => {
+      const text = document.querySelector('[data-testid="day-night-phase-badge"]')?.textContent ?? "";
+      return text.toLowerCase().includes(l);
+    },
+    { timeout: 20_000 },
+    label,
+  );
+  await waitMs(label === "night" ? 3200 : 2200);
+}
+
 async function clickPreset(page, key) {
   await expandHudIfNeeded(page);
   await page.waitForSelector(`[data-testid="day-night-preset-${key}"]`, { timeout: 15_000 });
   await page.click(`[data-testid="day-night-preset-${key}"]`);
-  await waitMs(1500);
+  await waitForPhaseLabel(page, key);
+}
+
+async function verifyDayNightToggle(page) {
+  await clickPreset(page, "day");
+  await clickPreset(page, "night");
+  await clickPreset(page, "day");
+  await clickPreset(page, "night");
 }
 
 async function setGraphicsTier(page, tier) {
@@ -102,13 +121,12 @@ async function surfaceFlow(page) {
 
   await setGraphicsTier(page, "high");
   await waitMs(3200);
+  await verifyDayNightToggle(page);
   await resetCamera(page);
   await clickPreset(page, "day");
-  await waitMs(1500);
   await captureScene(page, "surface-day-high-default");
   await resetCamera(page);
   await clickPreset(page, "night");
-  await waitMs(2200);
   await captureScene(page, "surface-night-high-default");
 
   await page.goto(`${baseUrl}/world?saraktRimDebug=1`, { waitUntil: "networkidle2", timeout: 60_000 });
@@ -152,8 +170,10 @@ async function main() {
   await mobile.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
   await enterSurface(mobile);
   await setGraphicsTier(mobile, "medium");
+  await waitMs(2400);
   await resetCamera(mobile);
   await clickPreset(mobile, "day");
+  await waitMs(2800);
   await captureScene(mobile, "surface-day-mobile");
   await waitMs(4200);
   await captureScene(mobile, "surface-day-mobile-faded");

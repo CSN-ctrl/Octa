@@ -221,7 +221,7 @@ export default function World() {
               surfaceEntered={worldEntered}
               cyclePhase={cyclePhase}
               autoCycleEnabled={autoCycleEnabled}
-              onCyclePhaseChange={setCyclePhase}
+              onCyclePhaseChange={handleCyclePhaseChange}
               graphicsTierId={graphicsTierId}
               ambientAudioEnabled={!audioMuted}
             />

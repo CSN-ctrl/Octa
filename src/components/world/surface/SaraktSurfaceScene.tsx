@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Color, FogExp2, Object3D, Vector3, type DirectionalLight, type PointLight } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { SurfaceSkyAtmosphere } from "@/components/world/surface/SurfaceSkyAtmosphere";
@@ -9,12 +9,16 @@ import { WorldRendererTone } from "@/components/world/WorldRendererTone";
 import { WorldScenePostProcessing } from "@/components/world/WorldScenePostProcessing";
 import {
   ambientLightIntensity,
+  cyclePhaseToHour,
   directionalLightIntensity,
   hemisphereIntensities,
   nightBlend,
+  phaseLabel,
   surfaceMoonFillLightIntensity,
   sunDirectionFromPhase,
 } from "@/lib/planet-hud/day-night-cycle";
+import { useCyclePhaseRef } from "@/lib/planet-hud/use-cycle-phase-ref";
+import { writeSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { SilverRockEnvironmentProvider } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { AlienCampfire } from "@/components/world/surface/AlienCampfire";
 import { SurfaceFloraAndRocks } from "@/components/world/surface/SurfaceFloraAndRocks";
@@ -40,6 +44,29 @@ type SaraktSurfaceSceneProps = {
   ambientAudioEnabled?: boolean;
 };
 
+function SurfaceCyclePhaseFrameSync({
+  active,
+  cyclePhase,
+}: {
+  active: boolean;
+  cyclePhase: number;
+}) {
+  const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    if (active) writeSurfaceFrameCyclePhase(cyclePhase);
+    if (typeof document !== "undefined") {
+      document.body.dataset.saraktSurfaceCycleHour = cyclePhaseToHour(cyclePhase).toFixed(2);
+    }
+    invalidate();
+  }, [active, cyclePhase, invalidate]);
+  useFrame(() => {
+    if (!active) return;
+    writeSurfaceFrameCyclePhase(cyclePhaseRef.current);
+  }, -200);
+  return null;
+}
+
 function SaraktSurfaceSceneInner({
   cyclePhase,
   autoCycleEnabled,
@@ -54,6 +81,7 @@ function SaraktSurfaceSceneInner({
   const { pose, pointerHandlers } = useGroundedSurfaceControls(active);
   const hemi = useMemo(() => hemisphereIntensities(cyclePhase), [cyclePhase]);
   const sunDir = useMemo(() => sunDirectionFromPhase(cyclePhase), [cyclePhase]);
+  const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
   const n = nightBlend(cyclePhase);
   const sunLightRef = useRef<DirectionalLight>(null);
   const sunTargetRef = useRef<Object3D>(null);
@@ -61,12 +89,13 @@ function SaraktSurfaceSceneInner({
   const moonFill = surfaceMoonFillLightIntensity(cyclePhase);
 
   const fogColor = useMemo(
-    () => new Color("#c8a8e8").lerp(new Color("#1a1430"), n * 0.92),
+    () => new Color("#7a58b8").lerp(new Color("#1a1430"), n * 0.92),
     [n],
   );
 
   useFrame(() => {
     if (!active) return;
+    const nFrame = nightBlend(cyclePhaseRef.current);
     const look = new Vector3(
       pose.x + Math.sin(pose.yaw) * Math.cos(pose.pitch),
       pose.y + Math.sin(pose.pitch),
@@ -74,19 +103,20 @@ function SaraktSurfaceSceneInner({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
-    const daySkyBg = new Color("#9b72d8");
+    const daySkyBg = new Color("#6f4eb8");
     const nightSkyBg = new Color("#08070d");
-    scene.background = daySkyBg.clone().lerp(nightSkyBg, n * 0.94);
+    scene.background = daySkyBg.clone().lerp(nightSkyBg, nFrame * 0.94);
     if (scene.fog instanceof FogExp2) {
-      scene.fog.color.copy(fogColor);
+      const fog = new Color("#7a58b8").lerp(new Color("#1a1430"), nFrame * 0.92);
+      scene.fog.color.copy(fog);
       const dayDensity = 0.0034;
       const nightDensity = 0.0085;
-      scene.fog.density = dayDensity + n * (nightDensity - dayDensity);
+      scene.fog.density = dayDensity + nFrame * (nightDensity - dayDensity);
     }
     const sun = sunLightRef.current;
     const sunTarget = sunTargetRef.current;
     if (sun && sunTarget) {
-      sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), n * 0.72);
+      sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), nFrame * 0.72);
       const ty = surfaceTerrainHeight(pose.x, pose.z) + 0.2;
       sunTarget.position.set(
         pose.x + Math.sin(pose.yaw) * 22,
@@ -108,15 +138,24 @@ function SaraktSurfaceSceneInner({
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
+    const nLayout = nightBlend(cyclePhase);
+    const daySkyBg = new Color("#6f4eb8");
+    const nightSkyBg = new Color("#08070d");
+    scene.background = daySkyBg.clone().lerp(nightSkyBg, nLayout * 0.94);
     const dayDensity = 0.0034;
     const nightDensity = 0.0085;
-    scene.fog = new FogExp2(fogColor.getHex(), dayDensity + n * (nightDensity - dayDensity));
+    const fog = new Color("#7a58b8").lerp(new Color("#1a1430"), nLayout * 0.92);
+    scene.fog = new FogExp2(fog.getHex(), dayDensity + nLayout * (nightDensity - dayDensity));
+  }, [active, cyclePhase, scene]);
+
+  useEffect(() => {
+    if (!active) return;
     return () => {
       scene.fog = null;
     };
-  }, [active, fogColor, n, scene]);
+  }, [active, scene]);
 
   const campfires: [number, number, number][] = useMemo(
     () => [
@@ -131,6 +170,7 @@ function SaraktSurfaceSceneInner({
 
   return (
     <>
+      <SurfaceCyclePhaseFrameSync active={active} cyclePhase={cyclePhase} />
       {ambientAudioEnabled ? (
         <SurfaceAmbientAudioDriver
           active={active}
@@ -141,10 +181,14 @@ function SaraktSurfaceSceneInner({
       ) : null}
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
       <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
-      <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />
+      <WorldScenePostProcessing
+        enabled={active}
+        graphicsTierId={graphicsTierId}
+        cyclePhase={cyclePhase}
+      />
       <SaraktWorldTextureProvider active={active && surfaceEntered}>
         <SilverRockEnvironmentProvider active={active && surfaceEntered}>
-        <group {...pointerHandlers}>
+        <group key={phaseLabel(cyclePhase)} {...pointerHandlers}>
           <DayNightDriver
             autoCycleEnabled={autoCycleEnabled}
             cyclePhase={cyclePhase}
@@ -163,7 +207,7 @@ function SaraktSurfaceSceneInner({
           <directionalLight
             ref={sunLightRef}
             position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
-            intensity={directionalLightIntensity(cyclePhase) * (n < 0.2 ? 1.12 : 1)}
+            intensity={directionalLightIntensity(cyclePhase) * (nightBlend(cyclePhase) < 0.2 ? 1.12 : 1)}
             castShadow={graphicsTierId !== "low"}
             shadow-mapSize-width={graphicsTierId === "high" ? 1024 : 512}
             shadow-mapSize-height={graphicsTierId === "high" ? 1024 : 512}

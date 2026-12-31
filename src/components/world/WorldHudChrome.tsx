@@ -6,6 +6,7 @@ import { Volume2, VolumeX, Rocket, ChevronDown } from "lucide-react";
 import {
   cyclePhaseToHour,
   hourToCyclePhase,
+  nightBlend,
   phaseLabel,
   DAY_NIGHT_PRESETS,
 } from "@/lib/planet-hud/day-night-cycle";
@@ -123,6 +124,7 @@ export function WorldHudChrome({
             variant="outline"
             className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
             data-testid="day-night-phase-badge"
+            data-night-blend={nightBlend(cyclePhase).toFixed(3)}
           >
             {phase} · {cycleHour.toFixed(1)}h
           </Badge>

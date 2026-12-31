@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import {
   buildCosmicPmremEnvironment,
   type CosmicPmremPair,
@@ -14,6 +15,12 @@ type SurfacePmremEnvironmentProps = {
 export function SurfacePmremEnvironment({ cyclePhase, active }: SurfacePmremEnvironmentProps) {
   const { gl, scene } = useThree();
   const pairRef = useRef<CosmicPmremPair | null>(null);
+
+  useLayoutEffect(() => {
+    if (!active || !pairRef.current) return;
+    scene.environment =
+      nightBlend(cyclePhase) > 0.52 ? pairRef.current.night : pairRef.current.day;
+  }, [active, cyclePhase, scene]);
 
   useEffect(() => {
     if (!active || typeof document === "undefined") return;
@@ -29,8 +36,9 @@ export function SurfacePmremEnvironment({ cyclePhase, active }: SurfacePmremEnvi
 
   useFrame(() => {
     if (!active || !pairRef.current) return;
+    const phase = readSurfaceFrameCyclePhase();
     scene.environment =
-      nightBlend(cyclePhase) > 0.52 ? pairRef.current.night : pairRef.current.day;
+      nightBlend(phase) > 0.52 ? pairRef.current.night : pairRef.current.day;
   });
 
   return null;

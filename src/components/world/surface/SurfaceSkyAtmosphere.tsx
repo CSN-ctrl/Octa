@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   BackSide,
@@ -98,12 +98,19 @@ void main() {
   float paintedDay = 1.0 - uNight;
   vec3 dayZenLo = vec3(0.541, 0.373, 0.816);
   vec3 dayZenHi = vec3(0.608, 0.435, 0.878);
-  vec3 dayHorLo = vec3(0.82, 0.71, 0.92);
-  vec3 dayHorHi = vec3(0.847, 0.769, 0.941);
+  vec3 dayHorLo = vec3(0.68, 0.55, 0.82);
+  vec3 dayHorHi = vec3(0.74, 0.62, 0.86);
   float skyElev = clamp(dir.y * 0.9 + 0.08, 0.0, 1.0);
   vec3 paintedDaySky = mix(dayHorLo, dayHorHi, smoothstep(0.05, 0.38, skyElev));
-  paintedDaySky = mix(paintedDaySky, mix(dayZenLo, dayZenHi, skyElev), smoothstep(0.32, 0.95, skyElev));
-  col = mix(col, paintedDaySky, paintedDay * (0.88 - uDusk * 0.42));
+  paintedDaySky = mix(paintedDaySky, mix(dayZenLo, dayZenHi, skyElev), smoothstep(0.28, 0.92, skyElev));
+  float zenithBoost = smoothstep(0.42, 0.98, skyElev);
+  paintedDaySky = mix(paintedDaySky, dayZenHi, zenithBoost * 0.72);
+  col = mix(col, paintedDaySky, paintedDay * (0.98 - uDusk * 0.35));
+  if (uNight < 0.08) {
+    float zen = clamp(dir.y * 0.88 + 0.1, 0.0, 1.0);
+    vec3 zenithPop = vec3(0.541, 0.373, 0.816);
+    col = mix(col, zenithPop, smoothstep(0.45, 0.98, zen) * 0.72);
+  }
   vec3 horizonMagenta = vec3(0.753, 0.282, 0.565);
   vec3 horizonViolet = vec3(0.427, 0.176, 0.867);
   float horizon = smoothstep(0.08, 0.62, 1.0 - abs(dir.y));
@@ -134,6 +141,13 @@ void main() {
   }
   col += aurora * auroraBand * uNight * 0.48;
   col += nebula * smoothstep(0.35, 0.72, dir.y) * uNight * 0.32;
+
+  if (uNight > 0.62) {
+    float nightEl = clamp(dir.y * 0.92 + 0.06, 0.0, 1.0);
+    vec3 nightZen = vec3(0.035, 0.028, 0.07);
+    vec3 nightHor = vec3(0.11, 0.07, 0.16);
+    col = mix(nightHor, nightZen, smoothstep(0.12, 0.82, nightEl));
+  }
 
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
@@ -207,6 +221,9 @@ export function SurfaceSkyAtmosphere({
       fragmentShader: skyFragment,
       side: BackSide,
       depthWrite: false,
+      depthTest: true,
+      toneMapped: false,
+      fog: false,
     });
   }, [textures]);
 
@@ -214,11 +231,14 @@ export function SurfaceSkyAtmosphere({
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
   const starSprite = useMemo(() => createSurfaceSoftSpriteTexture(), []);
 
-  useFrame((state) => {
+  useLayoutEffect(() => {
     const night = skyNightBlend(cyclePhase);
     const dusk = duskHorizonStrength(cyclePhase);
     skyMat.uniforms.uNight.value = night;
     skyMat.uniforms.uDusk.value = dusk;
+  }, [cyclePhase, skyMat]);
+
+  useFrame((state) => {
     skyMat.uniforms.uCloudDrift.value = reducedMotion ? 0 : state.clock.elapsedTime * 0.11;
     skyMat.uniforms.uHorizonStripMix.value = horizonStripMix;
     if (textures?.v3?.skyDayStrip) {
@@ -233,7 +253,8 @@ export function SurfaceSkyAtmosphere({
       starsRef.current.position.copy(camera.position);
       const mat = starsRef.current.material as PointsMaterial;
       const starI = starfieldIntensity(cyclePhase);
-      mat.opacity = 0.08 + starI * 0.42 * (1 - dusk * 0.55);
+      const dusk = duskHorizonStrength(cyclePhase);
+      mat.opacity = 0.12 + starI * 0.55 * (1 - dusk * 0.45);
       mat.size =
         1.6 +
         starI * 1.4 +
@@ -242,8 +263,8 @@ export function SurfaceSkyAtmosphere({
   });
 
   return (
-    <group renderOrder={-3}>
-      <mesh ref={domeRef} geometry={domeGeo} material={skyMat} frustumCulled={false} />
+    <group renderOrder={-1000}>
+      <mesh ref={domeRef} geometry={domeGeo} material={skyMat} frustumCulled={false} renderOrder={-1000} />
       <points ref={starsRef} geometry={starGeo} frustumCulled={false} renderOrder={-2}>
         <pointsMaterial
           map={starSprite}

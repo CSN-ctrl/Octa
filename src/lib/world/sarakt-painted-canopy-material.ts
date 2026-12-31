@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import {
   Color,
   DoubleSide,
@@ -69,7 +70,7 @@ export function usePaintedCanopyMaterial(
     const m = matRef.current;
     if (!m) return;
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
-    updatePaintedCanopyMaterialFrame(m, cyclePhase, nightEmissiveScale, t);
+    updatePaintedCanopyMaterialFrame(m, readSurfaceFrameCyclePhase(), nightEmissiveScale, t);
   });
 
   return mat;

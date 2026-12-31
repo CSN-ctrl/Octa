@@ -12,6 +12,7 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import { applyPaintedBarkShader } from "@/lib/world/sarakt-bark-material-shader";
+import { useCyclePhaseRef } from "@/lib/planet-hud/use-cycle-phase-ref";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 import {
   SURFACE_CAMERA_CLEAR_RADIUS,
@@ -81,11 +82,12 @@ function trunkSpec(sizeVariant: TreeSizeVariant): { height: number; radius: numb
 
 function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   const textures = useSaraktWorldTextures();
+  const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
   const matRef = useRef<MeshStandardMaterial | null>(null);
   const mat = useMemo(() => {
     const m = new MeshStandardMaterial({
-      color: "#f8f6fc",
-      roughness: 0.82,
+      color: "#d8d0e4",
+      roughness: 0.88,
       metalness: 0.02,
       flatShading: false,
       map: saraktShaderFallbackTexture(),
@@ -110,8 +112,8 @@ function useBarkMaterial(cyclePhase: number): MeshStandardMaterial {
   useFrame(() => {
     const m = matRef.current;
     if (!m) return;
-    const n = nightBlend(cyclePhase);
-    m.color.copy(new Color("#f8f6fc").lerp(new Color("#f4f0fa"), n * 0.08));
+    const n = nightBlend(cyclePhaseRef.current);
+    m.color.copy(new Color("#d8d0e4").lerp(new Color("#c8c0d8"), n * 0.12));
   });
 
   return mat;
