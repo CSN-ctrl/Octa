@@ -20,8 +20,8 @@ type SurfaceGroundDressingProps = {
 };
 
 function countsForTier(tier: GraphicsTierId): { leaves: number; pebbles: number } {
-  if (tier === "high") return { leaves: 220, pebbles: 95 };
-  if (tier === "medium") return { leaves: 160, pebbles: 72 };
+  if (tier === "high") return { leaves: 260, pebbles: 118 };
+  if (tier === "medium") return { leaves: 195, pebbles: 88 };
   return { leaves: 72, pebbles: 38 };
 }
 
@@ -75,9 +75,9 @@ export function SurfaceGroundDressing({ graphicsTierId }: SurfaceGroundDressingP
     return new MeshBasicMaterial({
       map,
       alphaMap: map,
-      color: new Color("#6e42a8").lerp(new Color("#9a6cd4"), 0.35),
+      color: new Color("#6e42a8").lerp(new Color("#9a6cd4"), 0.42),
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.94,
       depthWrite: false,
       side: DoubleSide,
     });
@@ -86,9 +86,9 @@ export function SurfaceGroundDressing({ graphicsTierId }: SurfaceGroundDressingP
   const pebbleMat = useMemo(
     () =>
       new MeshBasicMaterial({
-        color: "#a8a4b0",
+        color: "#9490a0",
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.92,
         depthWrite: false,
         side: DoubleSide,
       }),

@@ -74,13 +74,13 @@ function SaraktSurfaceSceneInner({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
-    const daySkyBg = new Color("#ddd0f0");
-    const nightSkyBg = new Color("#09080c");
+    const daySkyBg = new Color("#9b72d8");
+    const nightSkyBg = new Color("#08070d");
     scene.background = daySkyBg.clone().lerp(nightSkyBg, n * 0.94);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      const dayDensity = 0.0052;
-      const nightDensity = 0.016;
+      const dayDensity = 0.0034;
+      const nightDensity = 0.0085;
       scene.fog.density = dayDensity + n * (nightDensity - dayDensity);
     }
     const sun = sunLightRef.current;
@@ -110,8 +110,8 @@ function SaraktSurfaceSceneInner({
 
   useEffect(() => {
     if (!active) return;
-    const dayDensity = 0.0052;
-    const nightDensity = 0.016;
+    const dayDensity = 0.0034;
+    const nightDensity = 0.0085;
     scene.fog = new FogExp2(fogColor.getHex(), dayDensity + n * (nightDensity - dayDensity));
     return () => {
       scene.fog = null;

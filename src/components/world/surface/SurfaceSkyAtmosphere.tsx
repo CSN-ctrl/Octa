@@ -78,7 +78,7 @@ void main() {
   if (dir.y < 0.03) discard;
   float u = atan(dir.z, dir.x) / 6.28318530718 + 0.5;
   float v = clamp(dir.y * 0.52 + 0.46, 0.04, 0.96);
-  vec3 zenith = mix(vec3(0.427, 0.176, 0.867), vec3(0.03, 0.02, 0.06), uNight);
+  vec3 zenith = mix(vec3(0.541, 0.373, 0.816), vec3(0.04, 0.03, 0.07), uNight);
   vec3 dayCol = zenith;
   vec3 nightCol = zenith;
   if (uHasTex > 0.5) {
@@ -96,14 +96,14 @@ void main() {
   }
   vec3 col = mix(dayCol, nightCol, uNight);
   float paintedDay = 1.0 - uNight;
-  vec3 dayZenLo = vec3(0.427, 0.176, 0.867);
-  vec3 dayZenHi = vec3(0.541, 0.275, 0.847);
-  vec3 dayHorLo = vec3(0.733, 0.702, 0.800);
-  vec3 dayHorHi = vec3(0.816, 0.635, 0.918);
+  vec3 dayZenLo = vec3(0.541, 0.373, 0.816);
+  vec3 dayZenHi = vec3(0.608, 0.435, 0.878);
+  vec3 dayHorLo = vec3(0.82, 0.71, 0.92);
+  vec3 dayHorHi = vec3(0.847, 0.769, 0.941);
   float skyElev = clamp(dir.y * 0.9 + 0.08, 0.0, 1.0);
   vec3 paintedDaySky = mix(dayHorLo, dayHorHi, smoothstep(0.05, 0.38, skyElev));
   paintedDaySky = mix(paintedDaySky, mix(dayZenLo, dayZenHi, skyElev), smoothstep(0.32, 0.95, skyElev));
-  col = mix(col, paintedDaySky, paintedDay * (0.94 - uDusk * 0.45));
+  col = mix(col, paintedDaySky, paintedDay * (0.88 - uDusk * 0.42));
   vec3 horizonMagenta = vec3(0.753, 0.282, 0.565);
   vec3 horizonViolet = vec3(0.427, 0.176, 0.867);
   float horizon = smoothstep(0.08, 0.62, 1.0 - abs(dir.y));
@@ -112,17 +112,28 @@ void main() {
   col = mix(col, mix(dayCol, nightCol, 0.35), uDusk * 0.42);
   float h = dir.y * 0.5 + 0.5;
   col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2 * uNight);
-  float cloudLayer = smoothstep(0.28, 0.72, dir.y);
+  float cloudLayer = smoothstep(0.22, 0.78, dir.y);
+  vec3 cloudPaint = vec3(0.0);
+  if (uHasTex > 0.5) {
+    cloudPaint = sampleSkyStrip(uDayStrip, u, v + 0.08);
+  }
   float cloudNoise = sin(dir.x * 9.0 + uCloudDrift) * sin(dir.z * 7.0 - uCloudDrift * 0.62);
   cloudNoise += sin(dir.x * 14.0 - uCloudDrift * 0.4 + dir.z * 5.0) * 0.45;
-  float cloudMask = smoothstep(0.15, 0.55, cloudNoise) * cloudLayer * horizon;
-  col = mix(col, mix(col, vec3(0.88, 0.84, 0.96), 0.55), cloudMask * (1.0 - uNight) * 0.42);
-  col = mix(col, col * 0.92, cloudMask * uNight * 0.18);
+  float cloudMask = smoothstep(0.08, 0.52, cloudNoise) * cloudLayer;
+  vec3 softCloud = mix(vec3(0.72, 0.62, 0.88), cloudPaint, 0.55);
+  col = mix(col, softCloud, cloudMask * (1.0 - uNight) * 0.38);
+  col = mix(col, col * 0.94, cloudMask * uNight * 0.1);
 
-  float auroraBand = smoothstep(0.22, 0.48, dir.y) * smoothstep(0.62, 0.38, dir.y);
+  float auroraBand = smoothstep(0.18, 0.52, dir.y) * smoothstep(0.68, 0.32, dir.y);
   float auroraWave = sin(dir.x * 5.5 + uCloudDrift * 0.4) * 0.5 + 0.5;
-  vec3 aurora = mix(vec3(0.32, 0.12, 0.52), vec3(0.55, 0.18, 0.72), auroraWave);
-  col += aurora * auroraBand * uNight * 0.28;
+  vec3 aurora = mix(vec3(0.38, 0.14, 0.58), vec3(0.62, 0.22, 0.82), auroraWave);
+  vec3 nebula = vec3(0.0);
+  if (uHasTex > 0.5) {
+    nebula = sampleSkyStrip(uNightStrip, u * 1.02 + 0.04, clamp(v * 0.85 + 0.12, 0.05, 0.95));
+    nebula *= vec3(0.85, 0.55, 1.05);
+  }
+  col += aurora * auroraBand * uNight * 0.48;
+  col += nebula * smoothstep(0.35, 0.72, dir.y) * uNight * 0.32;
 
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));

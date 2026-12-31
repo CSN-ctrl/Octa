@@ -18,7 +18,7 @@ export function WorldRendererTone({ active, cyclePhase }: WorldRendererToneProps
     }
     gl.toneMapping = ACESFilmicToneMapping;
     const n = nightBlend(cyclePhase);
-    gl.toneMappingExposure = 1.12 - n * 0.22;
+    gl.toneMappingExposure = 0.96 - n * 0.12;
   }, [active, cyclePhase, gl]);
   return null;
 }

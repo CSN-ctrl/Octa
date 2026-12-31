@@ -70,7 +70,7 @@ export function SurfacePathBiolume({ cyclePhase, graphicsTierId }: SurfacePathBi
         return new MeshStandardMaterial({
           color: c,
           emissive: c,
-          emissiveIntensity: 0.35,
+          emissiveIntensity: 0.42,
           roughness: 0.92,
           metalness: 0,
           transparent: true,
@@ -86,14 +86,14 @@ export function SurfacePathBiolume({ cyclePhase, graphicsTierId }: SurfacePathBi
     const pulse = reducedMotion
       ? 0.5
       : 0.48 + Math.sin(state.clock.elapsedTime * 2.1) * 0.12;
-    const intensity = n * pulse * 0.55;
+    const intensity = n * pulse * 0.72;
     for (const mat of materials) {
-      mat.emissiveIntensity = 0.06 + intensity * 0.65;
-      mat.opacity = 0.18 + n * 0.42;
+      mat.emissiveIntensity = 0.1 + intensity * 0.88;
+      mat.opacity = 0.22 + n * 0.55;
     }
   });
 
-  if (graphicsTierId === "low" || n < 0.35) return null;
+  if (graphicsTierId === "low" || n < 0.22) return null;
 
   return (
     <group ref={groupRef}>
@@ -117,7 +117,7 @@ export function SurfacePathBiolume({ cyclePhase, graphicsTierId }: SurfacePathBi
             ) : null}
             <mesh
               position={[0, s.scale * (s.stalk ? 0.72 : 0.38), 0]}
-              scale={s.scale * 0.3}
+              scale={s.scale * 0.36}
               material={mat}
             >
               <sphereGeometry args={[1, 6, 5]} />

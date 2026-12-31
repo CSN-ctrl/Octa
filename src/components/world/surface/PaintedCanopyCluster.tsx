@@ -1,12 +1,18 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { type Mesh, MeshStandardMaterial, Vector3 } from "three";
+import {
+  BufferAttribute,
+  type BufferGeometry,
+  type Mesh,
+  MeshStandardMaterial,
+  Vector3,
+} from "three";
 import type { CanopyClumpAnchor } from "@/lib/world/sarakt-tree-branches";
-import type { BufferGeometry } from "three";
 import { buildCanopyClumpCrossGeometry } from "@/lib/world/surface-flora-atlas-geometry";
 import { foliageCanopyV3cCellUv } from "@/lib/world/sarakt-v3c-canopy-atlas";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
+import { syncPaintedCanopyCrownCenterUniform } from "@/lib/world/sarakt-painted-canopy-shaders";
 import { canopyVolumeCardsForTree } from "@/lib/world/sarakt-canopy-volume-cards";
 import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilverTrees";
 
@@ -17,7 +23,7 @@ const TRUNK_HEIGHT: Record<TreeSizeVariant, number> = {
 };
 
 const J25 = (25 * Math.PI) / 180;
-const BILLBOARD_BLEND = 0.35;
+const BILLBOARD_BLEND = 0.66;
 
 function crownRadius(trunkH: number): number {
   return trunkH * 0.5;
@@ -50,6 +56,25 @@ function outwardRotation(
     yaw + jitter[1] * J25,
     jitter[2] * J25 * 0.45,
   ];
+}
+
+function cardValueMult(cardIndex: number, treeSeed: number): number {
+  const t = Math.sin(cardIndex * 12.9898 + treeSeed * 78.233) * 43758.5453;
+  const f = t - Math.floor(t);
+  return 1 + (f - 0.5) * 0.24;
+}
+
+function geometryWithValueTint(geo: BufferGeometry, mult: number): BufferGeometry {
+  const g = geo.clone();
+  const pos = g.getAttribute("position");
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    colors[i * 3] = mult;
+    colors[i * 3 + 1] = mult;
+    colors[i * 3 + 2] = mult;
+  }
+  g.setAttribute("color", new BufferAttribute(colors, 3));
+  return g;
 }
 
 type CrownCardProps = {
@@ -89,9 +114,14 @@ function CrownCard({
       camera.position.x - mesh.position.x,
       camera.position.z - mesh.position.z,
     );
+    const camPitch = Math.atan2(
+      camera.position.y - mesh.position.y,
+      Math.hypot(camera.position.x - mesh.position.x, camera.position.z - mesh.position.z),
+    );
+    const b = BILLBOARD_BLEND;
     mesh.rotation.set(
-      baseEuler[0],
-      baseEuler[1] * (1 - BILLBOARD_BLEND) + camYaw * BILLBOARD_BLEND,
+      baseEuler[0] * (1 - b) + camPitch * b * 0.62,
+      baseEuler[1] * (1 - b) + camYaw * b,
       baseEuler[2],
     );
   });
@@ -152,7 +182,10 @@ export function PaintedCanopyCluster({
     const clumpWidth = 1.12;
     return volumeCards.map((card, idx) => {
       const region = foliageCanopyV3cCellUv(card.shapeIndex % 8);
-      const geo = buildCanopyClumpCrossGeometry(region);
+      const geo = geometryWithValueTint(
+        buildCanopyClumpCrossGeometry(region),
+        cardValueMult(idx, treeSeed),
+      );
       const offset = card.position.clone().multiplyScalar(R);
       if (offset.length() > R) offset.multiplyScalar(R / offset.length());
       const targetWidth = R * (0.78 + (card.scale - 0.72) * 0.28);
@@ -176,7 +209,11 @@ export function PaintedCanopyCluster({
         key: `card-${idx}-${card.shapeIndex}`,
       };
     });
-  }, [crownCenter, volumeCards, R]);
+  }, [crownCenter, volumeCards, R, treeSeed]);
+
+  useFrame(() => {
+    syncPaintedCanopyCrownCenterUniform(cardMat, crownCenter);
+  });
 
   if (!textures) return null;
   if (cardMeshes.length === 0) return null;

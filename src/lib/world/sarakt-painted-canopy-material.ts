@@ -24,8 +24,8 @@ export function createPaintedCanopyMaterial(
   tintMap: Texture | null = null,
 ): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({
-    color: DAY_VIOLET,
-    roughness: 0.92,
+    color: "#ffffff",
+    roughness: 0.9,
     metalness: 0,
     transparent: true,
     alphaTest: 0.008,
@@ -33,7 +33,7 @@ export function createPaintedCanopyMaterial(
     side: DoubleSide,
     depthWrite: false,
     fog: false,
-    vertexColors: false,
+    vertexColors: true,
     map: map ?? saraktShaderFallbackTexture(),
   });
   mat.userData.tintMap = tintMap ?? saraktShaderFallbackTexture();
