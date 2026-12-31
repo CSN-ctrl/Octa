@@ -12,6 +12,7 @@ import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfa
 import { SpawnPathAccentTufts } from "@/components/world/surface/SpawnPathAccentTufts";
 import { TreeBaseGrassTufts } from "@/components/world/surface/TreeBaseGrassTufts";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
+import { InstancedSpawnPathDecor } from "@/components/world/surface/InstancedSpawnPathDecor";
 import { loadSaraktOnyroManifest, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
@@ -89,6 +90,7 @@ export function SurfaceFloraAndRocks({
         trees={fullTrees}
       />
       <SpawnPathAccentTufts />
+      <InstancedSpawnPathDecor graphicsTierId={graphicsTierId} />
       <TreeBaseGrassTufts trees={fullTrees} />
       {/* Hero canopies use painted v3c billboards; Onyro GLB trunks stay disabled until foliage uses same atlas path. */}
       {surfaceEntered ? (

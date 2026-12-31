@@ -127,8 +127,14 @@ function rockEdgeSpots(): { x: number; z: number; species: "grass" | "fern" }[] 
 
 function tierScale(tier: GraphicsTierId): number {
   if (tier === "high") return 1.24;
-  if (tier === "medium") return 1.16;
-  return 1.08;
+  if (tier === "medium") return 1.18;
+  return 1.06;
+}
+
+function tierFarFieldCap(tier: GraphicsTierId): { countCap: number; distM: number } {
+  if (tier === "high") return { countCap: 160, distM: 52 };
+  if (tier === "medium") return { countCap: 132, distM: 46 };
+  return { countCap: 88, distM: 28 };
 }
 
 function composeMatrix(x: number, z: number, scale: number, yaw: number): Matrix4 {
@@ -175,7 +181,8 @@ export function placeSparseAccentFloraMatrices(
     if (isOnSpawnPath(x, z)) return false;
     if (opts.species === "fern" && opts.tier === "high" && distXZFromSpawn(x, z) < 36) return false;
     if (distXZFromSpawn(x, z) < SURFACE_GROUND_COVER_MIN_RADIUS) return false;
-    if (matrices.length >= 96 && distXZFromSpawn(x, z) > 26) return false;
+    const { countCap, distM } = tierFarFieldCap(opts.tier);
+    if (matrices.length >= countCap && distXZFromSpawn(x, z) > distM) return false;
     const heightM = 0.3 + rnd() * 0.7;
     let s = (0.34 + heightM * 0.58) * scaleMul * bias;
     if (opts.species === "grass" && distXZFromSpawn(x, z) < 12) {
@@ -199,10 +206,12 @@ export function placeSparseAccentFloraMatrices(
       if (tryPlace(x, z, 1.14)) placed += 1;
     } else if (mode < 0.58) {
       const ang = rnd() * Math.PI * 2;
-      const r = 2.8 + rnd() * 14;
+      const rMin = opts.tier === "low" ? 2.8 : 4.5;
+      const rMax = opts.tier === "low" ? 14 : opts.tier === "medium" ? 38 : 44;
+      const r = rMin + rnd() * (rMax - rMin);
       const x = SURFACE_SPAWN_X + Math.cos(ang) * r;
       const z = SURFACE_SPAWN_Z + Math.sin(ang) * r;
-      if (tryPlace(x, z, 1.1)) placed += 1;
+      if (tryPlace(x, z, opts.tier === "medium" ? 1.12 : 1.1)) placed += 1;
     } else if (opts.trees.length > 0) {
       const tree = opts.trees[Math.floor(rnd() * opts.trees.length)]!;
       const ang = rnd() * Math.PI * 2;

@@ -10,7 +10,7 @@ import {
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v69c-pass68-ceo-tune";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v70-pass70-crimson-glow";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -87,16 +87,17 @@ if (uCanopyTexDebug > 0.5) {
   float topBias = mix(cardGrad, hemUp, 0.52);
   float duskFade = 1.0 - uDuskCanopy * 0.52;
   float nightLeaf = uNightCanopy * duskFade;
-  float glowWeight = leafMask * (0.38 + topBias * 0.48 + radialOut * 0.42);
+  float edgeTop = topBias * 0.58 + radialOut * 0.42 + cardGrad * 0.22;
+  float glowWeight = leafMask * (0.42 + edgeTop * 0.78);
   glowWeight = clamp(glowWeight * nightLeaf, 0.0, 1.0);
   vec3 nightLeafLo = vec3(0.753, 0.282, 0.565);
-  vec3 nightLeafHi = vec3(0.847, 0.345, 0.628);
-  vec3 nightLeafCol = mix(nightLeafLo, nightLeafHi, topBias * 0.72 + radialOut * 0.28);
-  float glowMix = glowWeight * (0.9 + topBias * 0.16);
-  diffuseColor.rgb = mix(diffuseColor.rgb, nightLeafCol, glowMix * 0.96);
-  diffuseColor.rgb = mix(diffuseColor.rgb, nightLeafHi, glowWeight * topBias * 0.34);
-  diffuseColor.rgb = max(diffuseColor.rgb, nightLeafLo * glowWeight * 0.72);
-  saraktTintGlowAcc = glowWeight * (0.72 + topBias * 0.32 + radialOut * 0.26);
+  vec3 nightLeafHi = vec3(0.898, 0.392, 0.667);
+  vec3 nightLeafCol = mix(nightLeafLo, nightLeafHi, edgeTop * 0.82 + 0.12);
+  float glowMix = glowWeight * (0.96 + topBias * 0.22 + radialOut * 0.14);
+  diffuseColor.rgb = mix(diffuseColor.rgb, nightLeafCol, glowMix * 1.02);
+  diffuseColor.rgb = mix(diffuseColor.rgb, nightLeafHi, glowWeight * edgeTop * 0.42);
+  diffuseColor.rgb = max(diffuseColor.rgb, nightLeafLo * glowWeight * 0.88);
+  saraktTintGlowAcc = glowWeight * (0.82 + topBias * 0.38 + radialOut * 0.34);
   if (uRimDebug > 0.5) {
     diffuseColor.rgb = vec3(1.0, 0.0, 0.0);
     saraktTintGlowAcc = 0.0;
@@ -114,12 +115,12 @@ if ( diffuseColor.a < saraktCut ) discard;
 
 const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
-vec3 saraktLeafEmissive = mix(vec3(0.753, 0.282, 0.565), vec3(0.847, 0.345, 0.628), clamp(saraktTintGlowAcc * 1.15, 0.0, 1.0));
-float saraktEmissiveAmt = saraktTintGlowAcc * uNightCanopy * (1.0 - uDuskCanopy * 0.42);
+vec3 saraktLeafEmissive = mix(vec3(0.753, 0.282, 0.565), vec3(0.898, 0.392, 0.667), clamp(saraktTintGlowAcc * 1.22, 0.0, 1.0));
+float saraktEmissiveAmt = saraktTintGlowAcc * uNightCanopy * (1.0 - uDuskCanopy * 0.4);
 if (uRimDebug > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 0.35;
 } else {
-  totalEmissiveRadiance += saraktLeafEmissive * saraktEmissiveAmt * 0.52;
+  totalEmissiveRadiance += saraktLeafEmissive * saraktEmissiveAmt * 0.62;
 }
 `;
 

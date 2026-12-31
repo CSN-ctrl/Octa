@@ -6,10 +6,10 @@ import {
 
 describe("surface-visual-quality", () => {
   it("uses sparse accent flora counts per tier", () => {
-    expect(surfaceFloraCountsForTier("low").grass).toBe(72);
-    expect(surfaceFloraCountsForTier("medium").grass).toBe(64);
-    expect(surfaceFloraCountsForTier("high").grass).toBe(42);
-    expect(surfaceFloraCountsForTier("medium").fern).toBe(52);
+    expect(surfaceFloraCountsForTier("low").grass).toBe(78);
+    expect(surfaceFloraCountsForTier("medium").grass).toBe(118);
+    expect(surfaceFloraCountsForTier("high").grass).toBe(48);
+    expect(surfaceFloraCountsForTier("medium").fern).toBe(82);
   });
 
   it("enables bloom on medium and high only", () => {

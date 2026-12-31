@@ -30,6 +30,7 @@ import { SurfaceTerrainMesh } from "@/components/world/surface/SurfaceTerrainMes
 import { useGroundedSurfaceControls } from "@/components/world/surface/useGroundedSurfaceControls";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { SurfaceAmbientAudioDriver } from "@/components/world/surface/SurfaceAmbientAudioDriver";
+import { SurfacePerfProbe } from "@/components/world/surface/SurfacePerfProbe";
 import { SurfaceDistantMountains } from "@/components/world/surface/SurfaceDistantMountains";
 import { SurfaceHorizonRidgelines } from "@/components/world/surface/SurfaceHorizonRidgelines";
 import {
@@ -232,6 +233,7 @@ function SaraktSurfaceSceneInner({
         <SilverRockEnvironmentProvider active={active && surfaceEntered}>
         <group {...pointerHandlers}>
           <SaraktSurfaceWorldMountProbe />
+          <SurfacePerfProbe graphicsTierId={graphicsTierId} active={active} />
           <DayNightDriver
             autoCycleEnabled={autoCycleEnabled}
             cyclePhase={cyclePhase}

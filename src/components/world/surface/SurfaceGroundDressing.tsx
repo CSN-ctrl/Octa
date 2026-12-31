@@ -20,9 +20,9 @@ type SurfaceGroundDressingProps = {
 };
 
 function countsForTier(tier: GraphicsTierId): { leaves: number; pebbles: number } {
-  if (tier === "high") return { leaves: 260, pebbles: 118 };
-  if (tier === "medium") return { leaves: 195, pebbles: 88 };
-  return { leaves: 72, pebbles: 38 };
+  if (tier === "high") return { leaves: 280, pebbles: 128 };
+  if (tier === "medium") return { leaves: 228, pebbles: 108 };
+  return { leaves: 78, pebbles: 42 };
 }
 
 function scatterMatrices(
