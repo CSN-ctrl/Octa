@@ -5,8 +5,8 @@ import {
   type BufferGeometry,
   type Group,
   type Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
+  ShaderMaterial,
   Vector3,
 } from "three";
 import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
@@ -90,7 +90,7 @@ type CrownCardProps = {
   scale: number;
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
-  rimShellMaterial: MeshBasicMaterial;
+  rimShellMaterial: ShaderMaterial;
   rimShellVisible: boolean;
 };
 
@@ -133,10 +133,13 @@ function CrownCard({
       baseEuler[1] * (1 - b) + camYaw * b,
       baseEuler[2],
     );
+    const dist = camera.position.distanceTo(clampedPos);
+    const nearBoost = 1 + Math.max(0, 1 - dist / 14) * 0.55;
+    rimShellMaterial.uniforms.uOpacity.value = 0.2 * nearBoost;
   });
 
-  const showRim =
-    rimShellVisible && nightBlend(readSurfaceFrameCyclePhase()) > 0.5;
+  const nightU = nightBlend(readSurfaceFrameCyclePhase());
+  const showRim = rimShellVisible && nightU > 0.48;
 
   return (
     <group ref={groupRef} frustumCulled={false}>
@@ -152,8 +155,8 @@ function CrownCard({
         <mesh
           geometry={geometry}
           material={rimShellMaterial}
-          scale={[scale * 1.11, scale * 1.13, scale * 1.11]}
-          renderOrder={6}
+          scale={[scale * 1.04, scale * 1.06, scale * 1.04]}
+          renderOrder={4}
           frustumCulled={false}
         />
       ) : null}
@@ -187,7 +190,13 @@ export function PaintedCanopyCluster({
     nightEmissiveScale,
   );
   const rimShellMat = useCrownCrimsonRimShellMaterial(foliageAtlas);
-  const rimShellVisible = nightBlend(cyclePhase) > 0.52;
+  const rimShellVisible = nightBlend(cyclePhase) > 0.48;
+
+  useFrame(() => {
+    if (foliageAtlas) rimShellMat.uniforms.uMap.value = foliageAtlas;
+    const n = nightBlend(readSurfaceFrameCyclePhase());
+    rimShellMat.uniforms.uOpacity.value = 0.18 + Math.min(1, n) * 0.08;
+  });
 
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const R = crownRadius(trunkH);

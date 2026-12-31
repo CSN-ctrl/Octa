@@ -80,7 +80,8 @@ void main() {
   vec3 dir = normalize(vSkyDir);
   if (dir.y < 0.03) discard;
 
-  if (uNightFull > 0.52) {
+  float nightGate = max(uNight, uNightFull);
+  if (nightGate > 0.4) {
     float nightEl = clamp(dir.y, 0.0, 1.0);
     vec3 nightZen = vec3(0.035, 0.031, 0.067);
     vec3 nightHor = vec3(0.14, 0.12, 0.24);
@@ -89,17 +90,18 @@ void main() {
     if (skyLuma > 0.2) {
       col *= 0.2 / max(skyLuma, 0.0001);
     }
-    float auroraBand = smoothstep(0.26, 0.36, dir.y) * smoothstep(0.6, 0.42, dir.y);
+    float auroraBand = smoothstep(0.08, 0.22, dir.y) * smoothstep(0.58, 0.32, dir.y);
     float auroraWave =
-      sin(dir.x * 8.2 + uCloudDrift * 0.42) * 0.5 + 0.5;
-    auroraWave *= 0.45 + 0.55 * sin(dir.z * 5.4 - uCloudDrift * 0.55 + 0.9);
-    auroraWave *= 0.6 + 0.4 * sin(dir.x * 11.5 - dir.z * 3.2 + uCloudDrift * 0.25);
-    vec3 aurora = mix(vec3(0.36, 0.09, 0.46), vec3(0.52, 0.14, 0.58), auroraWave);
-    float auroraStrength = auroraBand * (0.2 + auroraWave * 0.22);
-    col += aurora * auroraStrength;
+      sin(dir.x * 7.5 + uCloudDrift * 0.48) * 0.5 + 0.5;
+    auroraWave *= 0.42 + 0.58 * sin(dir.z * 5.0 - uCloudDrift * 0.62 + 1.1);
+    auroraWave *= 0.55 + 0.45 * sin(dir.x * 10.5 - dir.z * 2.8 + uCloudDrift * 0.3);
+    vec3 aurora = mix(vec3(0.4, 0.11, 0.5), vec3(0.58, 0.17, 0.64), auroraWave);
+    float curtain = auroraBand * (0.68 + auroraWave * 0.55);
+    col += aurora * curtain;
     float finalLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    if (finalLuma > 0.32) {
-      col *= 0.32 / max(finalLuma, 0.0001);
+    float cap = mix(0.4, 0.24, smoothstep(0.48, 0.1, dir.y));
+    if (finalLuma > cap) {
+      col *= cap / max(finalLuma, 0.0001);
     }
     gl_FragColor = vec4(col, 1.0);
     return;
@@ -174,17 +176,17 @@ void main() {
     col = mix(col, nightBase, smoothstep(0.35, 0.92, uNight));
   }
 
-  float auroraBand = smoothstep(0.34, 0.44, dir.y) * smoothstep(0.62, 0.5, dir.y);
+  float auroraBand = smoothstep(0.08, 0.22, dir.y) * smoothstep(0.58, 0.32, dir.y);
   float auroraWave =
-    sin(dir.x * 7.0 + uCloudDrift * 0.35) * 0.5 + 0.5;
-  auroraWave *= 0.5 + 0.5 * sin(dir.z * 4.8 - uCloudDrift * 0.48 + 0.7);
-  auroraWave *= 0.62 + 0.38 * sin(dir.x * 11.0 - dir.z * 3.5 + uCloudDrift * 0.2);
-  vec3 aurora = mix(vec3(0.32, 0.08, 0.38), vec3(0.52, 0.14, 0.55), auroraWave);
-  float auroraAmt = auroraBand * uNight * 0.22;
-  col = mix(col, aurora, auroraAmt);
+    sin(dir.x * 7.5 + uCloudDrift * 0.48) * 0.5 + 0.5;
+  auroraWave *= 0.42 + 0.58 * sin(dir.z * 5.0 - uCloudDrift * 0.62 + 1.1);
+  auroraWave *= 0.55 + 0.45 * sin(dir.x * 10.5 - dir.z * 2.8 + uCloudDrift * 0.3);
+  vec3 aurora = mix(vec3(0.4, 0.11, 0.5), vec3(0.58, 0.17, 0.64), auroraWave);
+  float auroraAmt = auroraBand * (0.55 + auroraWave * 0.45) * uNight;
+  col += aurora * auroraAmt;
 
   float skyLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  float skyLumaCap = mix(0.92, 0.2, smoothstep(0.4, 0.95, uNight));
+  float skyLumaCap = mix(0.92, 0.36, smoothstep(0.4, 0.95, uNight));
   if (skyLuma > skyLumaCap) {
     col *= skyLumaCap / max(skyLuma, 0.0001);
   }

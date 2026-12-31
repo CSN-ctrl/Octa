@@ -12,7 +12,7 @@ import type { Vector3 } from "three";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v65-shell-debug";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v67-shell-emissive-low";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -91,7 +91,7 @@ if (uCanopyTexDebug > 0.5) {
   float saraktRimEdge = smoothstep(0.42, 0.04, texSoftA) * (1.0 - smoothstep(0.0, 0.78, texSoftA));
   float saraktRimNight = max(saraktRimThin, saraktRimEdge * 0.72) * uNightCanopy * (1.0 - uDuskCanopy * 0.3);
   vec3 saraktRimColor = vec3(0.902, 0.173, 0.102);
-  float saraktRimAmt = clamp(saraktRimNight * 0.92, 0.0, 0.88);
+  float saraktRimAmt = clamp(saraktRimNight * 0.92, 0.0, 0.88) * (1.0 - uNightCanopy * 0.92);
   if (uRimDebug > 0.5) {
     saraktRimColor = vec3(1.0, 0.0, 0.0);
     saraktRimAmt = 0.0;
@@ -120,7 +120,7 @@ float saraktAlphaEdgeE = smoothstep(0.58, 0.04, diffuseColor.a);
 float saraktSolidFill = smoothstep(0.55, 0.92, diffuseColor.a);
 float saraktRimMask = saraktRimFresnel * saraktAlphaEdgeE * (1.0 - saraktSolidFill * 0.82);
 float saraktRimNight = uNightCanopy * (1.0 - uDuskCanopy * 0.32);
-float saraktGlowAmt = saraktRimMask * saraktRimNight * 14.0;
+float saraktGlowAmt = saraktRimMask * saraktRimNight * 1.4;
 if (uRimDebug > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 1.8;
 } else {
