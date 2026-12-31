@@ -118,7 +118,7 @@ void main() {
   float ridgelineMask = smoothstep(0.16, 0.045, horizonElev) * smoothstep(0.02, 0.09, horizonElev);
   ridgelineMask *= 1.0 - smoothstep(0.92, 0.99, horizonElev);
   vec3 ridgeCol = mix(vec3(0.07, 0.025, 0.12), vec3(0.12, 0.05, 0.18), uNight);
-  col = mix(col, ridgeCol, ridgelineMask * (0.82 + uNight * 0.18));
+  col = mix(col, ridgeCol, ridgelineMask * (0.9 + uNight * 0.12) * (1.0 - uNight * 0.05));
 
   float auroraBand = smoothstep(0.22, 0.48, dir.y) * smoothstep(0.62, 0.38, dir.y);
   float auroraWave = sin(dir.x * 5.5 + uCloudDrift * 0.4) * 0.5 + 0.5;

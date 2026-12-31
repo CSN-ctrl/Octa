@@ -74,7 +74,7 @@ export function SaraktSurfaceScene({
     scene.background = daySkyBg.clone().lerp(nightSkyBg, n * 0.94);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      const dayDensity = 0.0065;
+      const dayDensity = 0.0052;
       const nightDensity = 0.016;
       scene.fog.density = dayDensity + n * (nightDensity - dayDensity);
     }
@@ -105,7 +105,7 @@ export function SaraktSurfaceScene({
 
   useEffect(() => {
     if (!active) return;
-    const dayDensity = 0.0065;
+    const dayDensity = 0.0052;
     const nightDensity = 0.016;
     scene.fog = new FogExp2(fogColor.getHex(), dayDensity + n * (nightDensity - dayDensity));
     return () => {

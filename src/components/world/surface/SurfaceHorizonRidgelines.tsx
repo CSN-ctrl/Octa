@@ -19,7 +19,7 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   const n = nightBlend(cyclePhase);
   const nightColor = useMemo(() => new Color("#34315a"), []);
 
-  const geo = useMemo(() => buildHorizonRidgelineScreenProfile(1, 0.52), []);
+  const geo = useMemo(() => buildHorizonRidgelineScreenProfile(1, 0.58), []);
 
   const mat = useMemo(
     () =>
@@ -37,7 +37,7 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const dist = 88;
+    const dist = 96;
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
     const horizonScreen = 0.405;
