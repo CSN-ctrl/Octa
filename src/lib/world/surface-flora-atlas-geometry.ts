@@ -129,7 +129,7 @@ export function buildCanopyClumpCrossGeometry(
     }
     pos.needsUpdate = true;
     geo.computeVertexNormals();
-    geo.translate(0, h * 0.42, 0);
+    geo.translate(0, h * 0.16, 0);
     geo.rotateY(rotY);
     parts.push(geo);
   }

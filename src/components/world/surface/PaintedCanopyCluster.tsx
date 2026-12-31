@@ -24,7 +24,7 @@ function crownRadius(trunkH: number): number {
 
 /** Crown centroid — bottom ~58–62% up trunk. */
 function crownCentroid(trunkH: number, R: number, anchors: CanopyClumpAnchor[]): Vector3 {
-  const targetY = trunkH * 0.6 + R * 0.38;
+  const targetY = trunkH * 0.58 + R * 0.34;
   if (anchors.length === 0) {
     return new Vector3(0, targetY, 0);
   }
@@ -79,7 +79,7 @@ export function PaintedCanopyCluster({
   const coreMatRef = useRef<MeshStandardMaterial | null>(null);
   const coreMat = useMemo(() => {
     const m = new MeshStandardMaterial({
-      color: "#3a2848",
+      color: "#2e2238",
       roughness: 0.97,
       metalness: 0,
       flatShading: false,
@@ -124,8 +124,9 @@ export function PaintedCanopyCluster({
       const offset = card.position.clone().multiplyScalar(R);
       if (offset.length() > R * 0.96) offset.multiplyScalar((R * 0.96) / offset.length());
       const worldPos = crownCenter.clone().add(offset);
-      const targetWidth = R * (0.72 + (card.scale - 0.72) * 0.35);
+      const targetWidth = R * (0.78 + (card.scale - 0.72) * 0.28);
       const cardSize = targetWidth / clumpWidth;
+      worldPos.y -= cardSize * 0.12;
       return {
         geo,
         position: [worldPos.x, worldPos.y, worldPos.z] as [number, number, number],

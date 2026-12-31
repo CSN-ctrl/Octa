@@ -38,12 +38,12 @@ function buildBiolumeCaps(): CapSpot[] {
     const count = 3 + Math.floor(rnd() * 5);
     for (let j = 0; j < count; j++) {
       const hueRoll = rnd();
-      const hue = hueRoll < 0.08 ? 3 : hueRoll < 0.38 ? 0 : hueRoll < 0.72 ? 1 : 2;
+      const hue = hueRoll < 0.05 ? 3 : hueRoll < 0.4 ? 0 : hueRoll < 0.75 ? 1 : 2;
       caps.push({
         x: cx + (rnd() - 0.5) * 0.55,
         z: cz + (rnd() - 0.5) * 0.45,
         yOff: 0.04 + rnd() * 0.08,
-        scale: 0.12 + rnd() * 0.2,
+        scale: 0.1 + rnd() * 0.14,
         hue,
         stalk: rnd() > 0.35,
       });
@@ -88,8 +88,8 @@ export function SurfacePathBiolume({ cyclePhase, graphicsTierId }: SurfacePathBi
       : 0.48 + Math.sin(state.clock.elapsedTime * 2.1) * 0.12;
     const intensity = n * pulse * 0.55;
     for (const mat of materials) {
-      mat.emissiveIntensity = 0.08 + intensity;
-      mat.opacity = 0.22 + n * 0.52;
+      mat.emissiveIntensity = 0.06 + intensity * 0.65;
+      mat.opacity = 0.18 + n * 0.42;
     }
   });
 
@@ -117,7 +117,7 @@ export function SurfacePathBiolume({ cyclePhase, graphicsTierId }: SurfacePathBi
             ) : null}
             <mesh
               position={[0, s.scale * (s.stalk ? 0.72 : 0.38), 0]}
-              scale={s.scale * 0.42}
+              scale={s.scale * 0.3}
               material={mat}
             >
               <sphereGeometry args={[1, 6, 5]} />
