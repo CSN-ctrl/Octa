@@ -64,7 +64,23 @@ export function buildHorizonRidgelineScreenProfile(
   shape.lineTo(width * 0.5, -0.12);
   shape.lineTo(-width * 0.5, -0.12);
   shape.closePath();
-  return new ShapeGeometry(shape, segments);
+  const geo = new ShapeGeometry(shape, segments);
+  const pos = geo.attributes.position;
+  if (pos) {
+    const alphas = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const ridge = smoothstep(peakY * 0.22, peakY * 0.92, y);
+      alphas[i] = ridge;
+    }
+    geo.setAttribute("alpha", new BufferAttribute(alphas, 1));
+  }
+  return geo;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / Math.max(1e-6, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
 function triWave(ang: number, freq: number): number {

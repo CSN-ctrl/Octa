@@ -80,8 +80,7 @@ void main() {
   vec3 dir = normalize(vSkyDir);
   if (dir.y < 0.03) discard;
 
-  float nightGate = max(uNight, uNightFull);
-  if (nightGate > 0.45) {
+  if (uNightFull > 0.58 && uDusk < 0.22) {
     float nightEl = clamp(dir.y, 0.0, 1.0);
     vec3 nightZen = vec3(0.035, 0.031, 0.067);
     vec3 nightHor = vec3(0.14, 0.12, 0.24);
@@ -135,8 +134,10 @@ void main() {
   vec3 horizonViolet = vec3(0.427, 0.176, 0.867);
   float horizon = smoothstep(0.08, 0.62, 1.0 - abs(dir.y));
   vec3 duskGrad = mix(horizonMagenta, horizonViolet, smoothstep(-0.15, 0.45, dir.y));
-  col = mix(col, duskGrad * 1.12, uDusk * horizon * 0.78);
-  col = mix(col, mix(dayCol, nightCol, 0.35), uDusk * 0.42);
+  col = mix(col, duskGrad * 1.18, uDusk * horizon * 0.92);
+  vec3 duskWarmZen = mix(vec3(0.62, 0.44, 0.82), vec3(0.48, 0.32, 0.68), smoothstep(0.2, 0.85, skyElev));
+  col = mix(col, duskWarmZen, uDusk * smoothstep(0.35, 0.92, skyElev) * 0.55);
+  col = mix(col, mix(dayCol, nightCol, 0.22), uDusk * 0.34);
   float h = dir.y * 0.5 + 0.5;
   col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.04 * uNight);
   float cloudLayer = smoothstep(0.22, 0.78, dir.y);

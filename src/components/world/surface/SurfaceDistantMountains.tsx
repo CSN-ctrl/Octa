@@ -41,6 +41,8 @@ const mountainFragment = /* glsl */ `
     fogFactor = mix(fogFactor, fogFactor * 0.12, peakLift);
     fogFactor = clamp(fogFactor, 0.0, 0.22);
     col = mix(col, uFogColor, fogFactor);
+    float skyRim = smoothstep(0.58, 0.96, vColor.b);
+    col = mix(col, uFogColor, skyRim * (0.62 + uNight * 0.18));
     gl_FragColor = vec4(col, 1.0);
   }
 `;

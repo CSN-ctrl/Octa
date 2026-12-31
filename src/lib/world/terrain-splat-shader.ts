@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v58-pass67-moss-blobs";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v59-pass68-moss-read";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -145,21 +145,29 @@ if (mossL > mossCap) mossTex *= mossCap / max(mossL, 0.001);
 col = mix(col, mossTex, mossBlend * mossBlend);
 
 float nearMoss15 = smoothstep(15.0, 2.0, spawnDist);
-vec2 blobGrid = xz * 0.32 + vec2(2.7, 5.1);
+vec2 blobGrid = xz * 0.28 + vec2(2.7, 5.1);
 vec2 blobCell = floor(blobGrid);
 float blobSeed = saraktHash(blobCell);
 vec2 blobLocal = fract(blobGrid);
 vec2 blobCenter = vec2(saraktHash(blobCell + 1.7), saraktHash(blobCell + 4.9));
-float blobRadius = 0.24 + blobSeed * 0.34;
+float blobRadius = 0.28 + blobSeed * 0.38;
 float blobDist = length(blobLocal - blobCenter);
+float pathEdge = smoothstep(2.4, 0.35, pathAcross) * smoothstep(-1.5, 8.0, pathAlong);
 float blobMask =
-  step(0.26, blobSeed) *
-  smoothstep(blobRadius, blobRadius * 0.28, blobDist) *
+  step(0.16, blobSeed) *
+  smoothstep(blobRadius, blobRadius * 0.26, blobDist) *
   nearMoss15 *
-  (1.0 - pathMask);
-vec3 patchViolet = vec3(0.427, 0.290, 0.627);
-vec3 patchCol = patchViolet * (1.08 + saraktNoise(xz * 1.15 + blobCell) * 0.12);
-col = mix(col, patchCol, blobMask * 0.94);
+  (1.0 - pathMask * 0.72);
+blobMask = max(blobMask, pathEdge * nearMoss15 * step(0.22, blobSeed) * (1.0 - pathMask) * 0.55);
+vec3 patchViolet = vec3(0.58, 0.38, 0.78);
+vec3 patchHi = vec3(0.68, 0.48, 0.9);
+vec3 patchCol = mix(patchViolet, patchHi, 0.42 + saraktNoise(xz * 1.15 + blobCell) * 0.35);
+float patchMix = blobMask * 0.97;
+col = mix(col, patchCol, patchMix);
+float soilForPatch = saraktLuma(col);
+if (patchMix > 0.08 && saraktLuma(patchCol) > soilForPatch * 1.12) {
+  col = mix(col, patchCol, patchMix * 0.88);
+}
 
 vec3 pathCol = mix(pathTile.rgb, vec3(0.82, 0.76, 0.9), 0.45) * 1.35 + vec3(0.06, 0.05, 0.07);
 float pathMix = clamp(pathMask, 0.0, 1.0);

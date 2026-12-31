@@ -11,8 +11,10 @@ import {
   ambientLightIntensity,
   cyclePhaseToHour,
   directionalLightIntensity,
+  duskHorizonStrength,
   hemisphereIntensities,
   nightBlend,
+  skyNightBlend,
   phaseLabel,
   surfaceMoonFillLightIntensity,
   sunDirectionFromPhase,
@@ -111,6 +113,8 @@ function SaraktSurfaceSceneInner({
   useFrame(() => {
     if (!active) return;
     const nFrame = nightBlend(cyclePhaseRef.current);
+    const skyN = skyNightBlend(cyclePhaseRef.current);
+    const dusk = duskHorizonStrength(cyclePhaseRef.current);
     const pose = poseRef.current;
     const look = new Vector3(
       pose.x + Math.sin(pose.yaw) * Math.cos(pose.pitch),
@@ -122,20 +126,22 @@ function SaraktSurfaceSceneInner({
     (window as unknown as { __THREE_CAMERA__?: typeof camera }).__THREE_CAMERA__ = camera;
     const daySkyBg = new Color("#6f4eb8");
     const nightSkyBg = new Color("#09080c");
-    scene.background = daySkyBg.clone().lerp(nightSkyBg, nFrame * 0.98);
+    scene.background = daySkyBg.clone().lerp(nightSkyBg, skyN * 0.95);
     if (scene.fog instanceof FogExp2) {
-      const fog = new Color("#7a58b8").lerp(new Color("#1a1430"), nFrame * 0.92);
+      const duskFog = new Color("#9a78c8").lerp(new Color("#5a4878"), dusk * 0.35);
+      const fog = duskFog.clone().lerp(new Color("#1a1430"), skyN * 0.88);
       scene.fog.color.copy(fog);
       const dayDensity = 0.0034;
       const nightDensity = 0.0085;
-      scene.fog.density = dayDensity + nFrame * (nightDensity - dayDensity);
+      scene.fog.density =
+        dayDensity + skyN * (nightDensity - dayDensity) - dusk * 0.0012;
     }
     const sunDirFrame = sunDirectionFromPhase(cyclePhaseRef.current);
     const sun = sunLightRef.current;
     const sunTarget = sunTargetRef.current;
     if (sun && sunTarget) {
-      const daySunScale = 0.1 + nFrame * 0.9;
-      const keyMul = 0.32 + nFrame * 0.68;
+      const daySunScale = 0.12 + skyN * 0.78 + dusk * 0.28;
+      const keyMul = 0.34 + skyN * 0.52 + dusk * 0.32;
       sun.intensity =
         directionalLightIntensity(cyclePhaseRef.current) * daySunScale * keyMul;
       sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), nFrame * 0.72);
