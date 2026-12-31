@@ -56,24 +56,24 @@ function bendAtlasBlade(
   geo.computeVertexNormals();
 }
 
-/** Short dense grass mound — soft fanning clumps (not vertical pickets). */
-export function buildAtlasGrassTuftGeometry(blades = 13): BufferGeometry {
+/** Short dense grass mound — blades fan 15–45° from a shared base (not vertical pickets). */
+export function buildAtlasGrassTuftGeometry(blades = 17): BufferGeometry {
   const parts: BufferGeometry[] = [];
   for (let i = 0; i < blades; i++) {
-    const a = (i / blades) * Math.PI * 2 + ((i % 5) * 0.11 - 0.2);
-    const fanDeg = 15 + (i % 7) * 5 + (i % 3) * 2;
-    const fan = (fanDeg * Math.PI) / 180;
-    const hScale = 0.5 + ((i * 17) % 9) * 0.09;
-    const bladeH = 0.34 * hScale;
-    const width = 0.1 + (i % 4) * 0.012;
-    const geo = new PlaneGeometry(width, bladeH, 1, 5);
+    const a = (i / blades) * Math.PI * 2 + ((i % 5) * 0.09 - 0.15);
+    const fanDeg = 15 + (i % 9) * 3.5 + (i % 4) * 2;
+    const fan = (Math.min(45, fanDeg) * Math.PI) / 180;
+    const hScale = 0.42 + ((i * 13) % 11) * 0.08;
+    const bladeH = 0.36 * hScale;
+    const width = 0.09 + (i % 5) * 0.011;
+    const geo = new PlaneGeometry(width, bladeH, 1, 6);
     applyAtlasRegion(geo, GRASS_ATLAS_UV);
-    bendAtlasBlade(geo, bladeH, 0.16 + (i % 3) * 0.04, 0.38 + fan * 0.35);
+    bendAtlasBlade(geo, bladeH, 0.2 + (i % 4) * 0.05, 0.42 + fan * 0.55);
     geo.rotateY(a);
-    geo.rotateX(-fan * (0.55 + (i % 4) * 0.12));
-    geo.rotateZ((i % 2 === 0 ? 1 : -1) * fan * 0.22);
-    const baseR = 0.04 + (i % 5) * 0.018;
-    geo.translate(Math.cos(a) * baseR, bladeH * 0.22, Math.sin(a) * baseR);
+    geo.rotateX(-fan * (0.75 + (i % 3) * 0.14));
+    geo.rotateZ((i % 2 === 0 ? 1 : -1) * fan * 0.28);
+    const baseR = 0.02 + (i % 4) * 0.01;
+    geo.translate(Math.cos(a) * baseR, bladeH * 0.14, Math.sin(a) * baseR);
     parts.push(geo);
   }
   const merged = mergeGeometries(parts, false);

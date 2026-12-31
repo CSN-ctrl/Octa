@@ -8,7 +8,6 @@ import { buildSurfaceTreePlacements } from "@/lib/world/sarakt-surface-tree-plac
 import { SaraktOnyroAccents } from "@/components/world/surface/SaraktOnyroAccents";
 import { SurfaceAmbientParticles } from "@/components/world/surface/SurfaceAmbientParticles";
 import { SurfacePathBiolume } from "@/components/world/surface/SurfacePathBiolume";
-import { SurfaceContactShadows } from "@/components/world/surface/SurfaceContactShadows";
 import { SurfaceGroundDressing } from "@/components/world/surface/SurfaceGroundDressing";
 import { SurfaceForestImpostors } from "@/components/world/surface/SurfaceForestImpostors";
 import { SurfaceLandmarks } from "@/components/world/surface/SurfaceLandmarks";
@@ -100,10 +99,6 @@ export function SurfaceFloraAndRocks({
       <SurfaceGroundDressing graphicsTierId={graphicsTierId} />
       <SurfacePathBiolume cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
       <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
-      <SurfaceContactShadows
-        trees={fullTrees.filter((t) => distXZFromSpawn(t.x, t.z) < 82)}
-        graphicsTierId={graphicsTierId}
-      />
     </group>
   );
 }

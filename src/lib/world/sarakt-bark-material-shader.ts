@@ -14,9 +14,9 @@ const BARK_FRAGMENT = /* glsl */ `
 vec4 saraktBarkTex = texture2D(uPaintedAlbedo, vSaraktBarkUv);
 diffuseColor *= saraktBarkTex;
 float barkH = clamp(vSaraktBarkUv.y, 0.0, 1.0);
-float rootAo = mix(0.72, 1.02, smoothstep(0.0, 0.58, barkH));
+float rootAo = mix(0.88, 1.0, smoothstep(0.0, 0.62, barkH));
 diffuseColor.rgb *= rootAo;
-diffuseColor.rgb *= vec3(1.1, 1.08, 1.12);
+diffuseColor.rgb *= vec3(1.06, 1.05, 1.08);
 `;
 
 export function applyPaintedBarkShader(material: MeshStandardMaterial): void {

@@ -13,7 +13,8 @@ import {
 import { SURFACE_HALF_EXTENT } from "@/lib/world/surface-terrain";
 
 const MASK_SIZE = 256;
-const MIN_ALBEDO_MUL = 0.22;
+/** Center albedo multiplier — lower = darker pools (1.0 = no shade). */
+const MIN_ALBEDO_MUL = 0.16;
 
 function canopyFootprintRadius(tree: TreePlacement): number {
   const variant = tree.sizeVariant ?? "forest";
