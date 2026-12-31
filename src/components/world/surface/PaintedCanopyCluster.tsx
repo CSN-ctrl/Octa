@@ -7,10 +7,6 @@ import { buildCanopyClumpCrossGeometry } from "@/lib/world/surface-flora-atlas-g
 import { foliageCanopyV3cCellUv } from "@/lib/world/sarakt-v3c-canopy-atlas";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
-import {
-  CANOPY_SHELL_CLAMP_R,
-  canopyCentroidMaxReach,
-} from "@/lib/world/sarakt-canopy-card-cull";
 import { canopyVolumeCardsForTree } from "@/lib/world/sarakt-canopy-volume-cards";
 import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilverTrees";
 
@@ -154,7 +150,7 @@ export function PaintedCanopyCluster({
 
   const cardMeshes = useMemo(() => {
     const clumpWidth = 1.12;
-    return volumeCards.flatMap((card, idx) => {
+    return volumeCards.map((card, idx) => {
       const region = foliageCanopyV3cCellUv(card.shapeIndex % 8);
       const geo = buildCanopyClumpCrossGeometry(region);
       const offset = card.position.clone().multiplyScalar(R);
@@ -164,24 +160,21 @@ export function PaintedCanopyCluster({
       const worldPos = crownCenter.clone().add(offset);
       worldPos.y -= cardSize * 0.1;
       const fromCentroid = worldPos.clone().sub(crownCenter);
-      const maxReach = canopyCentroidMaxReach(R, cardSize, CANOPY_SHELL_CLAMP_R);
+      const maxReach = R * 1.0;
       if (fromCentroid.length() > maxReach) {
         fromCentroid.multiplyScalar(maxReach / fromCentroid.length());
         worldPos.copy(crownCenter).add(fromCentroid);
       }
-      if (maxReach < R * 0.38) return [];
       const baseEuler = outwardRotation(offset, card.rotation);
-      return [
-        {
-          geo,
-          position: worldPos,
-          crownCenter: crownCenter.clone(),
-          maxReach,
-          baseEuler,
-          scale: cardSize,
-          key: `card-${idx}-${card.shapeIndex}`,
-        },
-      ];
+      return {
+        geo,
+        position: worldPos,
+        crownCenter: crownCenter.clone(),
+        maxReach,
+        baseEuler,
+        scale: cardSize,
+        key: `card-${idx}-${card.shapeIndex}`,
+      };
     });
   }, [crownCenter, volumeCards, R]);
 

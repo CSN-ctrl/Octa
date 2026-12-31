@@ -1,5 +1,4 @@
 import { Vector3 } from "three";
-import { pruneCanopyVolumeCards } from "@/lib/world/sarakt-canopy-card-cull";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 
 export type CanopyVolumeCard = {
@@ -93,5 +92,5 @@ export function canopyVolumeCardsForTree(
     });
   }
 
-  return pruneCanopyVolumeCards(cards);
+  return cards;
 }
