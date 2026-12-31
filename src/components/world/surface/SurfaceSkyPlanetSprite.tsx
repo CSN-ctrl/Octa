@@ -59,20 +59,20 @@ function SkyPlanetDisc({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
     const mesh = meshRef.current;
     if (!mesh) return;
     const night = skyNightBlend(cyclePhase);
-    const dist = 42;
+    const dist = 58;
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
-    const angularRadius = (2.5 * Math.PI) / 180;
-    const discSize = Math.tan(angularRadius) * dist * 2.05;
-    const screenY = 0.76;
-    const screenX = 0.14;
+    const angularRadius = (2.15 * Math.PI) / 180;
+    const discSize = Math.tan(angularRadius) * dist * 2.0;
+    const screenY = 0.84;
+    const screenX = 0.11;
     const thetaY = (screenY - 0.5) * vFov;
     const localY = Math.tan(thetaY) * dist;
     const localX = -Math.tan(hFov / 2) * dist * (1 - screenX * 2);
 
     mesh.position.set(localX, localY, -dist);
     mesh.scale.set(discSize, discSize, 1);
-    mat.opacity = 0.3 + night * 0.22;
+    mat.opacity = 0.28 + night * 0.2;
   });
 
   return (

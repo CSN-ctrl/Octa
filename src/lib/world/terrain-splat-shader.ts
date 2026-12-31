@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v42-canopy-shade-strong";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v43-shade-uv-crown";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -152,7 +152,9 @@ col += veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42)) * (1.0 - nearSpawn 
 
 col = mix(col, col * vec3(0.82, 0.78, 0.92), uNight * 0.14);
 
-vec2 shadeUv = (xz + vec2(uShadeExtent)) / (2.0 * uShadeExtent);
+float shadeU = (xz.x + uShadeExtent) / (2.0 * uShadeExtent);
+float shadeV = 1.0 - (xz.y + uShadeExtent) / (2.0 * uShadeExtent);
+vec2 shadeUv = clamp(vec2(shadeU, shadeV), 0.002, 0.998);
 col *= texture2D(uCanopyShade, shadeUv).r;
 
 diffuseColor.rgb = col;

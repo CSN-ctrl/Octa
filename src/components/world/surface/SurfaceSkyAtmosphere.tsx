@@ -114,6 +114,12 @@ void main() {
   col = mix(col, mix(col, vec3(0.88, 0.84, 0.96), 0.55), cloudMask * (1.0 - uNight) * 0.42);
   col = mix(col, col * 0.92, cloudMask * uNight * 0.18);
 
+  float horizonElev = dir.y;
+  float ridgelineMask = smoothstep(0.16, 0.045, horizonElev) * smoothstep(0.02, 0.09, horizonElev);
+  ridgelineMask *= 1.0 - smoothstep(0.92, 0.99, horizonElev);
+  vec3 ridgeCol = mix(vec3(0.07, 0.025, 0.12), vec3(0.12, 0.05, 0.18), uNight);
+  col = mix(col, ridgeCol, ridgelineMask * (0.72 + uNight * 0.2));
+
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
     float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));

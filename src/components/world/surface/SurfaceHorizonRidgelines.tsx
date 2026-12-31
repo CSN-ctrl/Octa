@@ -24,7 +24,7 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   const mat = useMemo(
     () =>
       new MeshBasicMaterial({
-        color: "#1a082e",
+        color: "#07031a",
         fog: false,
         depthWrite: false,
         depthTest: false,
@@ -35,12 +35,12 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const dist = 55;
+    const dist = 62;
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
-    const horizonScreen = 0.435;
-    const bandTopScreen = horizonScreen + 0.095;
-    const bandBotScreen = horizonScreen + 0.018;
+    const horizonScreen = 0.405;
+    const bandTopScreen = horizonScreen + 0.11;
+    const bandBotScreen = horizonScreen + 0.012;
     const centerScreen = (bandTopScreen + bandBotScreen) * 0.5;
     const thetaY = (centerScreen - 0.5) * vFov;
     const localY = Math.tan(thetaY) * dist;
@@ -50,11 +50,11 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
 
     mesh.position.set(0, localY, -dist);
     mesh.scale.set(planeW, planeH, 1);
-    mat.color.set("#1a082e").lerp(nightColor, n * 0.88);
+    mat.color.set("#07031a").lerp(nightColor, n * 0.88);
   });
 
   return (
-    <mesh ref={meshRef} geometry={geo} material={mat} renderOrder={4} frustumCulled={false} />
+    <mesh ref={meshRef} geometry={geo} material={mat} renderOrder={6} frustumCulled={false} />
   );
 }
 

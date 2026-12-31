@@ -30,8 +30,9 @@ export const SARAKT_WORLD_TEXTURE_SHARED_FILES = {
 
 export type SaraktSharedTextureKey = keyof typeof SARAKT_WORLD_TEXTURE_SHARED_FILES;
 
+/** Shared terrain/sky maps live in v3b — v3c only ships canopy atlases (avoids 404 probes). */
 export function saraktSharedTextureUrl(key: SaraktSharedTextureKey): string {
-  return `${ACTIVE_BASE}/${SARAKT_WORLD_TEXTURE_SHARED_FILES[key]}`;
+  return `${FALLBACK_BASE}/${SARAKT_WORLD_TEXTURE_SHARED_FILES[key]}`;
 }
 
 export function saraktSharedTextureFallbackUrl(key: SaraktSharedTextureKey): string {

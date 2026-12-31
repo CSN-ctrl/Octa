@@ -145,9 +145,10 @@ export function BranchingSilverTree({
     [branchDefs, radius, sizeVariant],
   );
   const roots = useMemo(() => {
-    const flare = sizeVariant === "framing" ? 1.35 : sizeVariant === "hero" ? 1.12 : 1;
-    return [0, 1, 2, 3, 4, 5].map((i) => {
-      const a = (i / 6) * Math.PI * 2 + 0.15;
+    if (sizeVariant !== "forest") return [];
+    const flare = 1;
+    return [0, 1, 2, 3].map((i) => {
+      const a = (i / 4) * Math.PI * 2 + 0.15;
       const start = new Vector3(0, 0.06, 0);
       const curl = 0.22 + (i % 3) * 0.06;
       const dir = new Vector3(
@@ -159,7 +160,7 @@ export function BranchingSilverTree({
         start,
         dir,
         len: (0.78 + (i % 2) * 0.12) * flare,
-        radius: sizeVariant === "framing" ? 0.11 : 0.085,
+        radius: 0.08,
       });
     });
   }, [sizeVariant]);
@@ -167,12 +168,12 @@ export function BranchingSilverTree({
   const limbGeos = useMemo(() => branchDefs.map((def) => buildBranchGeometry(def)), [branchDefs]);
 
   const flareRadius =
-    sizeVariant === "framing" ? 0.3 : sizeVariant === "hero" ? 0.26 : 0.19;
+    sizeVariant === "framing" ? 0.22 : sizeVariant === "hero" ? 0.2 : 0.17;
 
   return (
     <group scale={scale} rotation={[0, yaw, 0]}>
-      <mesh position={[0, 0.14, 0]} material={barkMat} castShadow>
-        <cylinderGeometry args={[flareRadius, flareRadius * 0.48, 0.48, 12]} />
+      <mesh position={[0, 0.1, 0]} material={barkMat} receiveShadow castShadow={false}>
+        <cylinderGeometry args={[flareRadius, flareRadius * 0.55, 0.32, 10]} />
       </mesh>
       <mesh geometry={trunkGeo} material={barkMat} castShadow />
       {roots.map((geo, i) => (

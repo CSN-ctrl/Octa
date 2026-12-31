@@ -10,7 +10,6 @@ import {
 import {
   SARAKT_WORLD_TEXTURE_CANOPY_FILES,
   type SaraktSharedTextureKey,
-  saraktSharedTextureFallbackUrl,
   saraktSharedTextureUrl,
 } from "@/lib/world/sarakt-world-texture-pack";
 
@@ -83,9 +82,7 @@ function loadShared(
   key: SaraktSharedTextureKey,
   opts?: { repeat?: boolean },
 ): Promise<Texture> {
-  const primary = saraktSharedTextureUrl(key);
-  const fallback = saraktSharedTextureFallbackUrl(key);
-  return loadOne(loader, primary, opts).catch(() => loadOne(loader, fallback, opts));
+  return loadOne(loader, saraktSharedTextureUrl(key), opts);
 }
 
 export type SaraktWorldTextureSetCompat = {

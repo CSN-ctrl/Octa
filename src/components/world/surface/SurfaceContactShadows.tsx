@@ -12,6 +12,7 @@ import {
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { DEFAULT_HERO_ROCK_POSITIONS } from "@/components/world/surface/SurfaceMetallicRocks";
+import { canopyShadeFootprintCenter } from "@/lib/world/sarakt-canopy-shade-mask";
 import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
@@ -38,9 +39,9 @@ type SurfaceContactShadowsProps = {
 };
 
 function blobOpacityForTier(tier: GraphicsTierId | undefined): number {
-  if (tier === "low") return 0.52;
-  if (tier === "medium") return 0.16;
-  return 0.1;
+  if (tier === "low") return 0.38;
+  if (tier === "medium") return 0.06;
+  return 0.05;
 }
 
 export function SurfaceContactShadows({
@@ -75,7 +76,11 @@ export function SurfaceContactShadows({
       pts.push({ x, z, radius });
     };
     for (const t of trees) {
-      push(t.x, t.z, 0.88 * (t.scale ?? 1));
+      const c = canopyShadeFootprintCenter(t);
+      const variant = t.sizeVariant ?? "forest";
+      const baseR =
+        variant === "framing" ? 0.72 : variant === "hero" ? 0.62 : 0.48;
+      push(c.x, c.z, baseR * (t.scale ?? 1));
     }
     if (includeHeroRocks) {
       for (const [hx, hz, hs] of DEFAULT_HERO_ROCK_POSITIONS) {
