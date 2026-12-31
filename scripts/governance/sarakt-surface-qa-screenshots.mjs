@@ -250,7 +250,8 @@ async function main() {
   await captureScene(mobile, "surface-day-mobile");
   await wakeMobileHud(mobile);
   await mobile.click('[data-testid="world-hud-panel-expand"]');
-  await waitMs(600);
+  await mobile.waitForSelector('[data-testid="world-hud-panel-collapse"]', { visible: true, timeout: 8000 });
+  await waitMs(500);
   await captureScene(mobile, "surface-mobile-controls-visible");
   await waitMs(4200);
   await captureScene(mobile, "surface-mobile-controls-faded");
