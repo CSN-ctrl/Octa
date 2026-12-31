@@ -36,24 +36,17 @@ export function SurfaceForestImpostors({
     <group>
       {far.map((t, i) => {
         const yaw = t.yaw ?? 0;
-        const tx = Math.cos(yaw);
-        const tz = Math.sin(yaw);
         const baseY = t.y + 2.1 * (t.scale ?? 1);
         const scale = 1.05 * (t.scale ?? 1);
-        const offsets = [-3.2, -1.1, 1.4, 3.8];
         const shape = i % impostorGeos.length;
         return (
-          <group key={`impostor-line-${i}`}>
-            {offsets.map((off, j) => (
-              <group
-                key={j}
-                position={[t.x + tx * off, baseY, t.z + tz * off]}
-                scale={scale * (0.82 + (j % 3) * 0.08)}
-                rotation={[0, yaw + (j % 2) * 0.4, 0]}
-              >
-                <mesh geometry={impostorGeos[shape]!} material={mat} />
-              </group>
-            ))}
+          <group
+            key={`impostor-line-${i}`}
+            position={[t.x, baseY, t.z]}
+            scale={scale * 1.75}
+            rotation={[0, yaw, 0]}
+          >
+            <mesh geometry={impostorGeos[shape]!} material={mat} />
           </group>
         );
       })}

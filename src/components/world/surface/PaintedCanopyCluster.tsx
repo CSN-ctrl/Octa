@@ -7,7 +7,6 @@ import { buildCanopyClumpCrossGeometry } from "@/lib/world/surface-flora-atlas-g
 import { foliageCanopyV3cCellUv } from "@/lib/world/sarakt-v3c-canopy-atlas";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
-import { buildCanopyBlobGeometry } from "@/lib/world/sarakt-canopy-blob-geometry";
 import { canopyVolumeCardsForTree } from "@/lib/world/sarakt-canopy-volume-cards";
 import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilverTrees";
 
@@ -101,7 +100,7 @@ type PaintedCanopyClusterProps = {
   treeSeed: number;
 };
 
-/** v3c crown — depth-only core + outward-tilted cards (shell silhouette). */
+/** v3c crown — outward-tilted cards only (shell silhouette). */
 export function PaintedCanopyCluster({
   cyclePhase,
   anchors,
@@ -119,30 +118,12 @@ export function PaintedCanopyCluster({
     nightEmissiveScale,
   );
 
-  const coreMat = useMemo(() => {
-    const m = new MeshStandardMaterial({
-      color: "#1a1020",
-      roughness: 1,
-      metalness: 0,
-      flatShading: false,
-      fog: false,
-    });
-    m.colorWrite = false;
-    m.depthWrite = true;
-    return m;
-  }, []);
-
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const R = crownRadius(trunkH);
 
   const crownCenter = useMemo(
     () => crownCentroid(trunkH, R, anchors),
     [anchors, trunkH, R],
-  );
-
-  const coreGeo = useMemo(
-    () => buildCanopyBlobGeometry(treeSeed * 17.3 + 0.41, 4),
-    [treeSeed],
   );
 
   const volumeCards = useMemo(
@@ -172,23 +153,11 @@ export function PaintedCanopyCluster({
     });
   }, [crownCenter, volumeCards, R]);
 
-  const coreRadius = R * 0.35;
-
   if (!textures) return null;
   if (cardMeshes.length === 0) return null;
 
   return (
     <group>
-      <mesh
-        geometry={coreGeo}
-        material={coreMat}
-        position={[crownCenter.x, crownCenter.y, crownCenter.z]}
-        scale={coreRadius * 0.92}
-        renderOrder={1}
-        castShadow={false}
-        receiveShadow={false}
-        frustumCulled={false}
-      />
       {cardMeshes.map((c) => (
         <CrownCard
           key={c.key}

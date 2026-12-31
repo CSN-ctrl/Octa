@@ -22,7 +22,7 @@ type SurfaceAmbientParticlesProps = {
 
 /** World-space point size — ~2–4 px spores, ~3–6 px fireflies at typical view distances. */
 const SPORE_WORLD_SIZE = 0.028;
-const FIREFLY_WORLD_SIZE = 0.056;
+const FIREFLY_WORLD_SIZE = 0.068;
 
 function particleCount(tier: GraphicsTierId, kind: "spore" | "firefly"): number {
   if (tier === "low") return 0;
@@ -107,7 +107,7 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
         vertexColors: true,
         size: FIREFLY_WORLD_SIZE,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.88,
         depthWrite: false,
         sizeAttenuation: true,
         alphaTest: 0.08,
@@ -158,9 +158,9 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
         attr.needsUpdate = true;
       }
       flyMat.opacity = staticFireflies
-        ? 0.55 * n
-        : 0.58 * n + Math.sin(t * 3) * 0.08 * n;
-      clampSize(flyMat, FIREFLY_WORLD_SIZE, 8);
+        ? 0.72 * Math.min(1, n * 1.15)
+        : 0.78 * Math.min(1, n * 1.12) + Math.sin(t * 3) * 0.06 * n;
+      clampSize(flyMat, FIREFLY_WORLD_SIZE, 10);
     }
   });
 

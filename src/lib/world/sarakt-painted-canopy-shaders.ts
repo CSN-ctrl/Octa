@@ -70,9 +70,9 @@ float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1
 float saraktViewRim = smoothstep(0.08, 0.72, 1.0 - saraktNdV);
 float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.78, diffuseColor.a));
-float saraktCrownRim = max(saraktViewRim, saraktClusterFringe * 0.9) * 0.48;
-float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.32);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 2.4;
+float saraktCrownRim = max(saraktViewRim, saraktClusterFringe * 0.92) * 0.52;
+float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 2.85;
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */
@@ -181,7 +181,7 @@ export function updatePaintedCanopyMaterialFrame(
   if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = elapsedTime;
   const tipVal = Math.min(
     MAX_CANOPY_EMISSIVE,
-    dusk > 0.12 ? dusk * 0.1 : n < 0.12 ? 0 : nightForShader * (0.4 + 0.14 * scale),
+    dusk > 0.12 ? dusk * 0.12 : n < 0.12 ? 0 : nightForShader * (0.52 + 0.18 * scale),
   );
   const tip = material.userData.tipGlowUniform as { value: number } | undefined;
   if (tip) tip.value = tipVal;
