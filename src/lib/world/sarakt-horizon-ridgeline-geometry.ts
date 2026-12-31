@@ -103,10 +103,10 @@ export function buildDistantMountainRingGeometry(
     const facet = ((bucket * 11 + 5) % 8) / 7;
     const hNorm = Math.min(1, Math.max(0, 0.12 + jagged * 0.32 + facet * 0.48));
     const bandBase = heightMin + bandSpan * (0.28 + hNorm * 0.42);
-    const macroCell = (ang / (Math.PI * 2)) * 7;
+    const macroCell = (ang / (Math.PI * 2)) * 8;
     const macroFrac = macroCell - Math.floor(macroCell);
     const macroTri = 1 - Math.abs(macroFrac * 2 - 1);
-    const macroBoost = macroTri * bandSpan * 2.85;
+    const macroBoost = macroTri * bandSpan * 3.35;
     const topRipple =
       triWave(ang, 9) * 0.42 +
       triWave(ang, 17) * 0.28 +
@@ -114,22 +114,25 @@ export function buildDistantMountainRingGeometry(
       triWave(ang + 1.1, 43) * 0.1;
     const rippleNorm = topRipple * 0.5 + 0.5;
     const peakH =
-      bandBase + macroBoost + (rippleNorm - 0.5) * bandSpan * 0.42;
+      bandBase + macroBoost + (rippleNorm - 0.5) * bandSpan * 0.55;
     minTop = Math.min(minTop, bandBase);
     maxTop = Math.max(maxTop, peakH);
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
-    const x = cx + cos * radius;
-    const z = cz + sin * radius;
-    const baseY = surfaceTerrainHeight(x, z) - 0.15;
+    const topRadius = radius - bandSpan * macroTri * 2.35;
+    const bx = cx + cos * radius;
+    const bz = cz + sin * radius;
+    const tx = cx + cos * topRadius;
+    const tz = cz + sin * topRadius;
+    const baseY = surfaceTerrainHeight(bx, bz) - 0.15;
     const bot = i * 2;
     const top = i * 2 + 1;
-    positions[bot * 3] = x;
+    positions[bot * 3] = bx;
     positions[bot * 3 + 1] = baseY;
-    positions[bot * 3 + 2] = z;
-    positions[top * 3] = x;
+    positions[bot * 3 + 2] = bz;
+    positions[top * 3] = tx;
     positions[top * 3 + 1] = baseY + peakH;
-    positions[top * 3 + 2] = z;
+    positions[top * 3 + 2] = tz;
     const nx = -cos;
     const nz = -sin;
     normals[bot * 3] = nx;

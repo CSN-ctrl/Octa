@@ -30,13 +30,12 @@ const NIGHT_PATH_CLOSEUP_POSE = {
   pitch: -0.31,
 };
 
-/** Frame one painted crown edge against the night sky (crimson rim read). */
-/** Left framing giant — stand close, yaw toward trunk, pitch up into crown silhouette vs sky. */
+/** West of left framing giant — side angle on crown edge vs night sky (not under trunk). */
 const NIGHT_CROWN_RIM_CLOSEUP_POSE = {
-  x: -3.75,
-  z: -8.15,
-  yaw: Math.atan2(-5.15 - -3.75, -10.05 - -8.15),
-  pitch: 0.58,
+  x: -7.1,
+  z: -10.05,
+  yaw: Math.atan2(-5.15 - -7.1, -10.05 - -10.05),
+  pitch: 0.12,
 };
 
 async function waitMs(ms) {

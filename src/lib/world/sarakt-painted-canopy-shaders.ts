@@ -12,7 +12,7 @@ import type { Vector3 } from "three";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v62-crimson-fresnel";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v64-viewdir-fresnel";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -24,16 +24,22 @@ export function canopyNightShaderBlend(cyclePhase: number): number {
 const VERT_DECL = /* glsl */ `
 varying vec2 vPaintedCanopyUv;
 varying vec3 vSaraktModelPos;
+varying vec3 vSaraktViewDir;
 uniform vec3 uCrownCenter;
 `;
 const FRAG_DECL = /* glsl */ `
 varying vec2 vPaintedCanopyUv;
 varying vec3 vSaraktModelPos;
+varying vec3 vSaraktViewDir;
 uniform vec3 uCrownCenter;
 `;
 const VERT_ASSIGN = /* glsl */ `
 #include <uv_vertex>
 vPaintedCanopyUv = uv;
+`;
+const VERT_VIEWDIR = /* glsl */ `
+vec4 saraktMvPosition = modelViewMatrix * vec4(transformed, 1.0);
+vSaraktViewDir = normalize(-saraktMvPosition.xyz);
 `;
 
 const NORMAL_SPHERE = /* glsl */ `
@@ -107,22 +113,14 @@ if ( diffuseColor.a < saraktCut ) discard;
 
 const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
-vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
-float saraktAlphaEdgeE = smoothstep(0.55, 0.03, diffuseColor.a);
-float saraktLobeBody = smoothstep(0.08, 0.62, diffuseColor.a);
-float saraktLobeFringe = saraktAlphaEdgeE * (1.0 - saraktLobeBody);
-float saraktAdx = dFdx(diffuseColor.a);
-float saraktAdy = dFdy(diffuseColor.a);
-float saraktScreenEdge = smoothstep(0.015, 0.2, sqrt(saraktAdx * saraktAdx + saraktAdy * saraktAdy));
-float saraktCardRim = max(saraktLobeFringe, saraktScreenEdge * saraktAlphaEdgeE);
-float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-float saraktFresnel = pow(1.0 - saraktNdV, 3.2);
-float saraktSilhouette = smoothstep(0.58, 0.94, saraktFresnel) * saraktAlphaEdgeE;
-saraktCardRim = max(saraktCardRim * 0.42, saraktSilhouette);
-float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 2.1);
-float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
 vec3 saraktGlowCol = vec3(0.902, 0.173, 0.102);
-float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * 22.0;
+float saraktNdV = clamp(dot(normalize(normal), normalize(vSaraktViewDir)), 0.0, 1.0);
+float saraktRimFresnel = pow(1.0 - saraktNdV, 2.5);
+float saraktAlphaEdgeE = smoothstep(0.58, 0.04, diffuseColor.a);
+float saraktSolidFill = smoothstep(0.55, 0.92, diffuseColor.a);
+float saraktRimMask = saraktRimFresnel * saraktAlphaEdgeE * (1.0 - saraktSolidFill * 0.82);
+float saraktRimNight = uNightCanopy * (1.0 - uDuskCanopy * 0.32);
+float saraktGlowAmt = saraktRimMask * saraktRimNight * 14.0;
 if (uRimDebug > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 1.8;
 } else {
@@ -173,6 +171,12 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
           `#include <begin_vertex>\n${modelPosLine}`,
         );
       }
+    }
+    if (!shader.vertexShader.includes("vSaraktViewDir = normalize")) {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `${VERT_VIEWDIR}\n#include <project_vertex>`,
+      );
     }
     if (!shader.fragmentShader.includes("vPaintedCanopyUv")) {
       const tipUniform = shader.fragmentShader.includes("uniform float uTipGlow")
@@ -244,10 +248,10 @@ export function updatePaintedCanopyMaterialFrame(
     material.emissive.set("#000000");
     material.emissiveIntensity = 0;
   } else {
-    // Shader map/tint owns night plum; keep multiply neutral so crimson rim is not crushed.
+    // Shader map/tint owns night plum; emissiveIntensity must stay >0 so rim emissive in the shader is not zeroed.
     material.color.set("#ffffff");
     material.emissive.set("#000000");
-    material.emissiveIntensity = 0;
+    material.emissiveIntensity = nightForShader > 0.42 ? 1 : 0;
   }
 
   const shader = material.userData.shader as

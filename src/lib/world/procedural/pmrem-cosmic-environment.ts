@@ -63,8 +63,8 @@ function paintEquirectNight(ctx: CanvasRenderingContext2D): void {
     ctx.fill();
   }
 
-  const bounce = ctx.createRadialGradient(EQ_W * 0.5, EQ_H, EQ_W * 0.1, EQ_W * 0.5, EQ_H, EQ_W * 0.45);
-  bounce.addColorStop(0, "rgba(180, 40, 55, 0.22)");
+  const bounce = ctx.createRadialGradient(EQ_W * 0.5, EQ_H, EQ_W * 0.08, EQ_W * 0.5, EQ_H, EQ_W * 0.28);
+  bounce.addColorStop(0, "rgba(42, 22, 58, 0.06)");
   bounce.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = bounce;
   ctx.fillRect(0, 0, EQ_W, EQ_H);

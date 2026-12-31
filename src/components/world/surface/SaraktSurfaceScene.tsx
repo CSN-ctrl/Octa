@@ -29,6 +29,7 @@ import { useGroundedSurfaceControls } from "@/components/world/surface/useGround
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { SurfaceAmbientAudioDriver } from "@/components/world/surface/SurfaceAmbientAudioDriver";
 import { SurfaceDistantMountains } from "@/components/world/surface/SurfaceDistantMountains";
+import { SurfaceHorizonRidgelines } from "@/components/world/surface/SurfaceHorizonRidgelines";
 import {
   SaraktSurfaceHorizonDebugProvider,
   useSaraktHorizonLayerVisible,
@@ -119,8 +120,8 @@ function SaraktSurfaceSceneInner({
     camera.lookAt(look);
     (window as unknown as { __THREE_CAMERA__?: typeof camera }).__THREE_CAMERA__ = camera;
     const daySkyBg = new Color("#6f4eb8");
-    const nightSkyBg = new Color("#08070d");
-    scene.background = daySkyBg.clone().lerp(nightSkyBg, nFrame * 0.94);
+    const nightSkyBg = new Color("#09080c");
+    scene.background = daySkyBg.clone().lerp(nightSkyBg, nFrame * 0.98);
     if (scene.fog instanceof FogExp2) {
       const fog = new Color("#7a58b8").lerp(new Color("#1a1430"), nFrame * 0.92);
       scene.fog.color.copy(fog);
@@ -132,8 +133,8 @@ function SaraktSurfaceSceneInner({
     const sun = sunLightRef.current;
     const sunTarget = sunTargetRef.current;
     if (sun && sunTarget) {
-      sun.intensity =
-        directionalLightIntensity(cyclePhaseRef.current) * (nFrame < 0.2 ? 1.12 : 1);
+      const daySunScale = 0.34 + nFrame * 0.66;
+      sun.intensity = directionalLightIntensity(cyclePhaseRef.current) * daySunScale;
       sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), nFrame * 0.72);
       const ty = surfaceTerrainHeight(pose.x, pose.z) + 0.2;
       sunTarget.position.set(pose.x, ty, pose.z);
@@ -152,7 +153,7 @@ function SaraktSurfaceSceneInner({
     }
     const moon = moonLightRef.current;
     if (moon) {
-      moon.position.set(pose.x + 6, pose.y + 24, pose.z - 16);
+      moon.position.set(pose.x + 1.5, pose.y + 22, pose.z - 3);
       moon.intensity = surfaceMoonFillLightIntensity(cyclePhaseRef.current);
     }
   });
@@ -228,9 +229,10 @@ function SaraktSurfaceSceneInner({
             ref={sunLightRef}
             position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
             intensity={
-              directionalLightIntensity(cyclePhase) * (nightBlend(cyclePhase) < 0.2 ? 1.12 : 1)
+              directionalLightIntensity(cyclePhase) *
+              (0.34 + nightBlend(cyclePhase) * 0.66)
             }
-            castShadow={graphicsTierId !== "low"}
+            castShadow={false}
             shadow-mapSize-width={graphicsTierId === "high" ? 2048 : 512}
             shadow-mapSize-height={graphicsTierId === "high" ? 2048 : 512}
             shadow-camera-left={-72}
@@ -254,6 +256,7 @@ function SaraktSurfaceSceneInner({
             decay={1.5}
           />
           <SurfaceDistantMountains cyclePhase={cyclePhase} />
+          <SurfaceHorizonRidgelines cyclePhase={cyclePhase} />
           <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
           <SurfaceFloraAndRocks
             key={`sarakt-flora-${phaseLabel(cyclePhase)}`}

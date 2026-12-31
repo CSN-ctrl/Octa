@@ -19,7 +19,7 @@ export function SurfacePmremEnvironment({ cyclePhase, active }: SurfacePmremEnvi
   useLayoutEffect(() => {
     if (!active || !pairRef.current) return;
     scene.environment =
-      nightBlend(cyclePhase) > 0.52 ? pairRef.current.night : pairRef.current.day;
+      nightBlend(cyclePhase) > 0.52 ? null : pairRef.current.day;
   }, [active, cyclePhase, scene]);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function SurfacePmremEnvironment({ cyclePhase, active }: SurfacePmremEnvi
     if (!active || !pairRef.current) return;
     const phase = readSurfaceFrameCyclePhase();
     scene.environment =
-      nightBlend(phase) > 0.52 ? pairRef.current.night : pairRef.current.day;
+      nightBlend(phase) > 0.52 ? null : pairRef.current.day;
   });
 
   return null;

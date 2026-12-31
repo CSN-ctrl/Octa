@@ -19,7 +19,7 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   const n = nightBlend(cyclePhase);
   const nightColor = useMemo(() => new Color("#34315a"), []);
 
-  const geo = useMemo(() => buildHorizonRidgelineScreenProfile(1, 0.36), []);
+  const geo = useMemo(() => buildHorizonRidgelineScreenProfile(1, 0.48), []);
 
   const mat = useMemo(
     () =>

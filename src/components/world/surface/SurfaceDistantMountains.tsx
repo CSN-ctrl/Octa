@@ -36,9 +36,10 @@ const mountainFragment = /* glsl */ `
     vec3 topRim = mix(topLift, vec3(0.85, 0.72, 1.0), smoothstep(0.78, 1.0, vColor.b) * 0.85);
     vec3 col = mix(topRim, vec3(0.1, 0.08, 0.14), uNight * 0.82);
     float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
-    float peakLift = smoothstep(0.55, 1.0, vColor.b);
-    fogFactor = mix(fogFactor, fogFactor * 0.42, peakLift);
-    fogFactor = clamp(fogFactor, 0.0, 0.52);
+    float peakLift = smoothstep(0.5, 1.0, vColor.b);
+    fogFactor = mix(fogFactor, fogFactor * 0.22, peakLift);
+    fogFactor = mix(fogFactor, fogFactor * 0.12, peakLift);
+    fogFactor = clamp(fogFactor, 0.0, 0.22);
     col = mix(col, uFogColor, fogFactor);
     gl_FragColor = vec4(col, 1.0);
   }
@@ -49,7 +50,7 @@ export function SurfaceDistantMountains({ cyclePhase }: SurfaceDistantMountainsP
   const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
   const visible = useSaraktHorizonLayerVisible("mountains");
   const meshRef = useRef<Mesh>(null);
-  const geo = useMemo(() => buildDistantMountainRingGeometry(152, 108, 2.6, 4.4), []);
+  const geo = useMemo(() => buildDistantMountainRingGeometry(142, 88, 1.8, 7.2), []);
   const mat = useMemo(
     () =>
       new ShaderMaterial({

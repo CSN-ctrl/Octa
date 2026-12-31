@@ -140,7 +140,7 @@ export function cityEmissiveIntensity(cyclePhase: number, baseNight = 1.6, baseD
   return baseDay + n * (baseNight - baseDay);
 }
 
-export function directionalLightIntensity(cyclePhase: number, peak = 2.6, nightFloor = 0.22): number {
+export function directionalLightIntensity(cyclePhase: number, peak = 1.45, nightFloor = 0.14): number {
   const elev = sunElevationRadians(cyclePhase);
   const dayAmt = smoothstep01((elev + 0.08) / 0.55);
   return nightFloor + dayAmt * (peak - nightFloor);
@@ -149,7 +149,7 @@ export function directionalLightIntensity(cyclePhase: number, peak = 2.6, nightF
 /** Cool moon fill for readable silhouettes at night. */
 export function surfaceMoonFillLightIntensity(cyclePhase: number): number {
   const n = nightBlend(cyclePhase);
-  return n * 0.95;
+  return n * 0.28;
 }
 
 export function hemisphereIntensities(cyclePhase: number): {
@@ -182,7 +182,7 @@ export function hemisphereIntensities(cyclePhase: number): {
 
 export function ambientLightIntensity(cyclePhase: number): number {
   const n = nightBlend(cyclePhase);
-  return 0.05 + (1 - n) * 0.05 + n * 0.26;
+  return 0.14 + (1 - n) * 0.12 + n * 0.24;
 }
 
 export function phaseLabel(cyclePhase: number): DayNightPhaseLabel {
