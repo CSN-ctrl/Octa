@@ -61,6 +61,20 @@ async function surfaceFlow(page) {
   await captureScene(page, "surface-dusk");
   await clickPreset(page, "night");
   await captureScene(page, "surface-night-medium");
+  {
+    const canvas = await page.$("canvas");
+    if (canvas) {
+      const box = await canvas.boundingBox();
+      if (box) {
+        await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.55);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width * 0.48, box.y + box.height * 0.35, { steps: 14 });
+        await page.mouse.up();
+      }
+    }
+  }
+  await waitMs(900);
+  await captureScene(page, "surface-night-closeup");
   await setGraphicsTier(page, "high");
   await waitMs(3200);
   await clickPreset(page, "day");
