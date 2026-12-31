@@ -32,10 +32,10 @@ const NIGHT_PATH_CLOSEUP_POSE = {
 
 /** West of left framing giant — side angle on crown edge vs night sky (not under trunk). */
 const NIGHT_CROWN_RIM_CLOSEUP_POSE = {
-  x: -7.1,
-  z: -10.05,
-  yaw: Math.atan2(-5.15 - -7.1, -10.05 - -10.05),
-  pitch: 0.12,
+  x: -4.2,
+  z: -6.8,
+  yaw: Math.PI * 0.78,
+  pitch: 0.2,
 };
 
 async function waitMs(ms) {
