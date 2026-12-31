@@ -40,7 +40,7 @@ diffuseColor.rgb *= vColor;
 float saraktAlphaEdge = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktSolidCrown = step(0.85, diffuseColor.a);
 float topGrad = smoothstep(0.12, 0.92, vPaintedCanopyUv.y);
-vec3 saraktCrimsonMul = vec3(0.902, 0.11, 0.09);
+vec3 saraktCrimsonMul = vec3(0.902, 0.173, 0.102);
 float nightTintMix = uNightCanopy * (1.0 - uDuskCanopy * 0.92);
 vec3 dayVioletTop = vec3(0.82, 0.72, 0.96);
 vec3 dayVioletUnder = vec3(0.32, 0.18, 0.52);
@@ -78,7 +78,7 @@ if ( diffuseColor.a < saraktCut ) discard;
 
 const CANOPY_TIP_EMISSIVE = /* glsl */ `
 #include <emissive_fragment>
-vec3 saraktCrimsonGlow = vec3(0.902, 0.11, 0.09);
+vec3 saraktCrimsonGlow = vec3(0.902, 0.173, 0.102);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
 float saraktViewRim = smoothstep(0.08, 0.72, 1.0 - saraktNdV);
 float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);

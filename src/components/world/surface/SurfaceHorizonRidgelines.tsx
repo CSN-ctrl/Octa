@@ -24,10 +24,10 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   const mat = useMemo(
     () =>
       new MeshBasicMaterial({
-        color: "#0c0b20",
+        color: "#1a082e",
         fog: false,
         depthWrite: false,
-        depthTest: true,
+        depthTest: false,
       }),
     [],
   );
@@ -35,30 +35,30 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const dist = 48;
+    const dist = 55;
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
-    const horizonScreen = 0.41;
-    const bandTopScreen = horizonScreen + 0.075;
-    const bandBotScreen = horizonScreen + 0.028;
+    const horizonScreen = 0.435;
+    const bandTopScreen = horizonScreen + 0.095;
+    const bandBotScreen = horizonScreen + 0.018;
     const centerScreen = (bandTopScreen + bandBotScreen) * 0.5;
     const thetaY = (centerScreen - 0.5) * vFov;
     const localY = Math.tan(thetaY) * dist;
-    const planeW = Math.tan(hFov / 2) * dist * 2.6;
+    const planeW = Math.tan(hFov / 2) * dist * 2.85;
     const bandFrac = bandTopScreen - bandBotScreen;
-    const planeH = Math.max(1.8, Math.tan(bandFrac * vFov) * dist * 1.1);
+    const planeH = Math.max(2.4, Math.tan(bandFrac * vFov) * dist * 1.25);
 
     mesh.position.set(0, localY, -dist);
     mesh.scale.set(planeW, planeH, 1);
-    mat.color.set("#0c0b20").lerp(nightColor, n * 0.92);
+    mat.color.set("#1a082e").lerp(nightColor, n * 0.88);
   });
 
   return (
-    <mesh ref={meshRef} geometry={geo} material={mat} renderOrder={2} frustumCulled={false} />
+    <mesh ref={meshRef} geometry={geo} material={mat} renderOrder={4} frustumCulled={false} />
   );
 }
 
-/** Jagged horizon band in camera space — darker than sky (day), slightly lighter at night. */
+/** Jagged horizon band — darker than day lilac sky; drawn after sky dome. */
 export function SurfaceHorizonRidgelines({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
   return (
     <SurfaceCameraPortal>

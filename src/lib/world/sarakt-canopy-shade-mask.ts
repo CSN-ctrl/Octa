@@ -9,14 +9,14 @@ import type { TreePlacement } from "@/components/world/surface/BranchingSilverTr
 import { SURFACE_HALF_EXTENT } from "@/lib/world/surface-terrain";
 
 const MASK_SIZE = 256;
-const MIN_ALBEDO_MUL = 0.38;
+const MIN_ALBEDO_MUL = 0.26;
 
 function canopyFootprintRadius(tree: TreePlacement): number {
   const variant = tree.sizeVariant ?? "forest";
   const scale = tree.scale ?? 1;
-  if (variant === "framing") return 3.85 * scale;
-  if (variant === "hero") return 3.25 * scale;
-  return 2.4 * scale;
+  if (variant === "framing") return 4.25 * scale;
+  if (variant === "hero") return 3.65 * scale;
+  return 2.75 * scale;
 }
 
 function smoothFalloff(t: number): number {

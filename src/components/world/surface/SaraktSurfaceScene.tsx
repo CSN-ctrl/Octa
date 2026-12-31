@@ -53,7 +53,7 @@ export function SaraktSurfaceScene({
   const moonFill = surfaceMoonFillLightIntensity(cyclePhase);
 
   const fogColor = useMemo(
-    () => new Color("#3d2880").lerp(new Color("#1a1430"), n * 0.72),
+    () => new Color("#c8a8e8").lerp(new Color("#1a1430"), n * 0.92),
     [n],
   );
 
@@ -66,10 +66,12 @@ export function SaraktSurfaceScene({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
-    scene.background = new Color("#1b1a41").lerp(new Color("#09080c"), n);
+    scene.background = new Color("#6d2cdd").lerp(new Color("#09080c"), n);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
-      scene.fog.density = (0.014 + n * 0.005) * (1.0 - n * 0.32);
+      const dayDensity = 0.0065;
+      const nightDensity = 0.016;
+      scene.fog.density = dayDensity + n * (nightDensity - dayDensity);
     }
     const sun = sunLightRef.current;
     const sunTarget = sunTargetRef.current;
@@ -98,7 +100,9 @@ export function SaraktSurfaceScene({
 
   useEffect(() => {
     if (!active) return;
-    scene.fog = new FogExp2(fogColor.getHex(), (0.011 + n * 0.005) * (1.0 - n * 0.32));
+    const dayDensity = 0.0065;
+    const nightDensity = 0.016;
+    scene.fog = new FogExp2(fogColor.getHex(), dayDensity + n * (nightDensity - dayDensity));
     return () => {
       scene.fog = null;
     };

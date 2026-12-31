@@ -1,16 +1,12 @@
 import { useMemo } from "react";
 import type { CanopyClumpAnchor } from "@/lib/world/sarakt-tree-branches";
-import {
-  FOLIAGE_CANOPY_CLUMP_UVS,
-  buildSingleCanopyAtlasCardGeometry,
-} from "@/lib/world/surface-flora-atlas-geometry";
+import { buildCanopyClumpCrossGeometry } from "@/lib/world/surface-flora-atlas-geometry";
+import { foliageCanopyV3cCellUv } from "@/lib/world/sarakt-v3c-canopy-atlas";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
 import { useCanopyBlobMaterial } from "@/lib/world/sarakt-canopy-blob-material";
-import {
-  buildCanopyBlobGeometry,
-  fringeCardsOnBlob,
-} from "@/lib/world/sarakt-canopy-blob-geometry";
+import { buildCanopyBlobGeometry } from "@/lib/world/sarakt-canopy-blob-geometry";
+import { canopyVolumeCardsForTree } from "@/lib/world/sarakt-canopy-volume-cards";
 import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilverTrees";
 
 const TRUNK_HEIGHT: Record<TreeSizeVariant, number> = {
@@ -27,7 +23,7 @@ type PaintedCanopyClusterProps = {
   treeSeed: number;
 };
 
-/** v3c crown — overlapping 3D blobs plus sparse normal-aligned atlas fringe. */
+/** v3c crown — 12–20 painted clump cards + small inner violet blob cores (gap fill only). */
 export function PaintedCanopyCluster({
   cyclePhase,
   anchors,
@@ -39,7 +35,7 @@ export function PaintedCanopyCluster({
   const foliageAtlas = textures?.v3?.foliageCanopyAtlas ?? textures?.leaf.albedo ?? null;
   const foliageTint = textures?.v3?.foliageCanopyAtlasTint ?? foliageAtlas;
   const blobMat = useCanopyBlobMaterial(cyclePhase, nightEmissiveScale);
-  const fringeMat = usePaintedCanopyMaterial(
+  const cardMat = usePaintedCanopyMaterial(
     foliageAtlas,
     foliageTint,
     cyclePhase,
@@ -49,61 +45,76 @@ export function PaintedCanopyCluster({
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const crownDiameter = trunkH * 0.74;
   const blobBase = crownDiameter / 3.1;
-  const blobDetail = sizeVariant === "forest" ? 2 : sizeVariant === "hero" ? 4 : 4;
+  const blobDetail = sizeVariant === "forest" ? 2 : 4;
 
   const blobGeo = useMemo(
     () => buildCanopyBlobGeometry(treeSeed * 17.3 + 0.41, blobDetail),
     [treeSeed, blobDetail],
   );
 
-  const crowns = useMemo(() => {
-    return anchors.slice(0, 6).map((anchor, idx) => {
-      const radius = blobBase * anchor.scale * 0.52;
-      const center = anchor.position;
-      const fringe = fringeCardsOnBlob(
-        treeSeed + idx * 1.73,
-        radius,
-        center,
-        anchor.shapeIndex,
-      ).map((f) => {
-        const region = FOLIAGE_CANOPY_CLUMP_UVS[f.shapeIndex % 8]!;
-        const geo = buildSingleCanopyAtlasCardGeometry(region);
-        return { ...f, geo };
-      });
-      return { anchor, radius, fringe };
+  const volumeCards = useMemo(
+    () => canopyVolumeCardsForTree(treeSeed, sizeVariant),
+    [treeSeed, sizeVariant],
+  );
+
+  const cardMeshes = useMemo(() => {
+    if (anchors.length === 0) return [];
+    const cardScaleMul = blobBase * 0.92;
+    return volumeCards.map((card, idx) => {
+      const anchor = anchors[idx % anchors.length]!;
+      const region = foliageCanopyV3cCellUv(card.shapeIndex % 8);
+      const geo = buildCanopyClumpCrossGeometry(region);
+      return {
+        geo,
+        position: [
+          anchor.position.x + card.position.x * cardScaleMul,
+          anchor.position.y + card.position.y * cardScaleMul,
+          anchor.position.z + card.position.z * cardScaleMul,
+        ] as [number, number, number],
+        rotation: card.rotation,
+        scale: card.scale * cardScaleMul * (0.88 + anchor.scale * 0.12),
+        key: `card-${idx}-${card.shapeIndex}`,
+      };
     });
-  }, [anchors, blobBase, treeSeed]);
+  }, [anchors, volumeCards, blobBase]);
+
+  const innerBlobs = useMemo(() => {
+    return anchors.slice(0, 6).map((anchor, idx) => ({
+      anchor,
+      radius: blobBase * anchor.scale * 0.36,
+      key: `core-${idx}`,
+    }));
+  }, [anchors, blobBase]);
 
   if (!textures) return null;
-  if (crowns.length === 0) return null;
+  if (cardMeshes.length === 0) return null;
 
   return (
     <group>
-      {crowns.map((c, i) => (
-        <group key={`canopy-blob-${i}`}>
-          <mesh
-            geometry={blobGeo}
-            material={blobMat}
-            position={[c.anchor.position.x, c.anchor.position.y, c.anchor.position.z]}
-            scale={c.radius}
-            castShadow
-            receiveShadow
-            frustumCulled={false}
-          />
-          {c.fringe.map((f, fi) => (
-            <mesh
-              key={`fringe-${i}-${fi}`}
-              geometry={f.geo}
-              material={fringeMat}
-              position={[f.position.x, f.position.y, f.position.z]}
-              quaternion={f.quaternion}
-              scale={[f.scale * 1.12, f.scale * 1.08, 1]}
-              renderOrder={2}
-              castShadow={false}
-              frustumCulled={false}
-            />
-          ))}
-        </group>
+      {innerBlobs.map((c) => (
+        <mesh
+          key={c.key}
+          geometry={blobGeo}
+          material={blobMat}
+          position={[c.anchor.position.x, c.anchor.position.y, c.anchor.position.z]}
+          scale={c.radius}
+          castShadow={false}
+          receiveShadow
+          frustumCulled={false}
+        />
+      ))}
+      {cardMeshes.map((c) => (
+        <mesh
+          key={c.key}
+          geometry={c.geo}
+          material={cardMat}
+          position={c.position}
+          rotation={c.rotation}
+          scale={[c.scale, c.scale * 1.04, c.scale]}
+          renderOrder={2}
+          castShadow={false}
+          frustumCulled={false}
+        />
       ))}
     </group>
   );

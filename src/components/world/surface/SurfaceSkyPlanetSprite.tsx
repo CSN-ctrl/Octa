@@ -21,9 +21,9 @@ function planetDiscTexture(): CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, "rgba(232, 224, 248, 0.95)");
-  g.addColorStop(0.55, "rgba(210, 198, 236, 0.82)");
-  g.addColorStop(0.78, "rgba(178, 168, 210, 0.35)");
+  g.addColorStop(0, "rgba(210, 198, 236, 0.7)");
+  g.addColorStop(0.55, "rgba(190, 178, 220, 0.45)");
+  g.addColorStop(0.82, "rgba(160, 150, 195, 0.12)");
   g.addColorStop(1, "rgba(140, 130, 180, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
@@ -46,7 +46,7 @@ function SkyPlanetDisc({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
       new MeshBasicMaterial({
         map,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.3,
         fog: false,
         depthTest: true,
         depthWrite: false,
@@ -62,14 +62,17 @@ function SkyPlanetDisc({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
     const dist = 42;
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
-    const angularRadius = (3.6 * Math.PI) / 180;
-    const discSize = Math.tan(angularRadius) * dist * 2.2;
-    const localX = -Math.tan(hFov / 2) * dist * 0.34;
-    const localY = Math.tan(vFov / 2) * dist * 0.3;
+    const angularRadius = (2.5 * Math.PI) / 180;
+    const discSize = Math.tan(angularRadius) * dist * 2.05;
+    const screenY = 0.76;
+    const screenX = 0.14;
+    const thetaY = (screenY - 0.5) * vFov;
+    const localY = Math.tan(thetaY) * dist;
+    const localX = -Math.tan(hFov / 2) * dist * (1 - screenX * 2);
 
     mesh.position.set(localX, localY, -dist);
     mesh.scale.set(discSize, discSize, 1);
-    mat.opacity = 0.35 + night * 0.25;
+    mat.opacity = 0.3 + night * 0.22;
   });
 
   return (
@@ -79,7 +82,7 @@ function SkyPlanetDisc({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
   );
 }
 
-/** Camera-fixed sky planet (~3.5°), upper-left third. */
+/** Camera-fixed sky planet (~2.5°), upper-left sky. */
 export function SurfaceSkyPlanetSprite({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
   return (
     <SurfaceCameraPortal>

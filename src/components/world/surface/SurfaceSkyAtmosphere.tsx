@@ -75,7 +75,7 @@ void main() {
   if (dir.y < 0.03) discard;
   float u = atan(dir.z, dir.x) / 6.28318530718 + 0.5;
   float v = clamp(dir.y * 0.52 + 0.46, 0.04, 0.96);
-  vec3 zenith = mix(vec3(0.09, 0.08, 0.17), vec3(0.03, 0.02, 0.06), uNight);
+  vec3 zenith = mix(vec3(0.427, 0.176, 0.867), vec3(0.03, 0.02, 0.06), uNight);
   vec3 dayCol = zenith;
   vec3 nightCol = zenith;
   if (uHasTex > 0.5) {
@@ -90,6 +90,15 @@ void main() {
     nightCol = mix(zenith * 0.65, stripNight, horizonBand * (1.0 - stripBlobDamp * 0.88));
   }
   vec3 col = mix(dayCol, nightCol, uNight);
+  float paintedDay = 1.0 - uNight;
+  vec3 dayZenLo = vec3(0.427, 0.176, 0.867);
+  vec3 dayZenHi = vec3(0.541, 0.275, 0.847);
+  vec3 dayHorLo = vec3(0.733, 0.702, 0.800);
+  vec3 dayHorHi = vec3(0.816, 0.635, 0.918);
+  float skyElev = clamp(dir.y * 0.9 + 0.08, 0.0, 1.0);
+  vec3 paintedDaySky = mix(dayHorLo, dayHorHi, smoothstep(0.05, 0.38, skyElev));
+  paintedDaySky = mix(paintedDaySky, mix(dayZenLo, dayZenHi, skyElev), smoothstep(0.32, 0.95, skyElev));
+  col = mix(col, paintedDaySky, paintedDay * (0.94 - uDusk * 0.45));
   vec3 horizonMagenta = vec3(0.753, 0.282, 0.565);
   vec3 horizonViolet = vec3(0.427, 0.176, 0.867);
   float horizon = smoothstep(0.08, 0.62, 1.0 - abs(dir.y));
@@ -97,7 +106,7 @@ void main() {
   col = mix(col, duskGrad * 1.12, uDusk * horizon * 0.78);
   col = mix(col, mix(dayCol, nightCol, 0.35), uDusk * 0.42);
   float h = dir.y * 0.5 + 0.5;
-  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2);
+  col = mix(col, zenith, smoothstep(0.0, 0.22, 1.0 - h) * 0.2 * uNight);
   float cloudLayer = smoothstep(0.28, 0.72, dir.y);
   float cloudNoise = sin(dir.x * 9.0 + uCloudDrift) * sin(dir.z * 7.0 - uCloudDrift * 0.62);
   cloudNoise += sin(dir.x * 14.0 - uCloudDrift * 0.4 + dir.z * 5.0) * 0.45;
