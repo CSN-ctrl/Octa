@@ -23,6 +23,7 @@ import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTe
 import { SKY_STRIP_U_OFFSET } from "@/lib/world/surface-sky-strip";
 import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useCyclePhaseRef } from "@/lib/planet-hud/use-cycle-phase-ref";
 
 type SurfaceSkyAtmosphereProps = {
   cyclePhase: number;
@@ -127,27 +128,32 @@ void main() {
   float cloudNoise = sin(dir.x * 9.0 + uCloudDrift) * sin(dir.z * 7.0 - uCloudDrift * 0.62);
   cloudNoise += sin(dir.x * 14.0 - uCloudDrift * 0.4 + dir.z * 5.0) * 0.45;
   float cloudMask = smoothstep(0.08, 0.52, cloudNoise) * cloudLayer;
+  float cloudNoise2 =
+    sin(dir.x * 5.4 + uCloudDrift * 0.62 + 1.8) * sin(dir.z * 4.2 - uCloudDrift * 0.38 + 0.6);
+  float cloudMask2 = smoothstep(0.18, 0.55, cloudNoise2) * cloudLayer;
   vec3 softCloud = mix(vec3(0.72, 0.62, 0.88), cloudPaint, 0.55);
-  col = mix(col, softCloud, cloudMask * (1.0 - uNight) * 0.38);
-  col = mix(col, col * 0.94, cloudMask * uNight * 0.1);
+  float dayCloudMix = max(cloudMask, cloudMask2 * 0.72);
+  col = mix(col, softCloud, dayCloudMix * (1.0 - uNight) * 0.5);
+  col = mix(col, col * 0.94, dayCloudMix * uNight * 0.08);
 
-  float auroraBand = smoothstep(0.18, 0.52, dir.y) * smoothstep(0.68, 0.32, dir.y);
-  float auroraWave = sin(dir.x * 5.5 + uCloudDrift * 0.4) * 0.5 + 0.5;
-  vec3 aurora = mix(vec3(0.38, 0.14, 0.58), vec3(0.62, 0.22, 0.82), auroraWave);
-  vec3 nebula = vec3(0.0);
-  if (uHasTex > 0.5) {
-    nebula = sampleSkyStrip(uNightStrip, u * 1.02 + 0.04, clamp(v * 0.85 + 0.12, 0.05, 0.95));
-    nebula *= vec3(0.85, 0.55, 1.05);
-  }
-  col += aurora * auroraBand * uNight * 0.48;
-  col += nebula * smoothstep(0.35, 0.72, dir.y) * uNight * 0.32;
-
-  if (uNight > 0.62) {
+  if (uNight > 0.5) {
     float nightEl = clamp(dir.y * 0.92 + 0.06, 0.0, 1.0);
     vec3 nightZen = vec3(0.035, 0.028, 0.07);
     vec3 nightHor = vec3(0.11, 0.07, 0.16);
-    col = mix(nightHor, nightZen, smoothstep(0.12, 0.82, nightEl));
+    vec3 nightBase = mix(nightHor, nightZen, smoothstep(0.12, 0.82, nightEl));
+    col = mix(col, nightBase, smoothstep(0.42, 0.95, uNight));
   }
+
+  float auroraBand = smoothstep(0.34, 0.7, dir.y) * smoothstep(0.9, 0.5, dir.y);
+  float auroraWave = sin(dir.x * 5.5 + uCloudDrift * 0.4) * 0.5 + 0.5;
+  vec3 aurora = mix(vec3(0.55, 0.16, 0.62), vec3(0.78, 0.28, 0.9), auroraWave);
+  vec3 nebula = vec3(0.0);
+  if (uHasTex > 0.5) {
+    nebula = sampleSkyStrip(uNightStrip, u * 1.02 + 0.04, clamp(v * 0.85 + 0.12, 0.05, 0.95));
+    nebula *= vec3(0.95, 0.58, 1.12);
+  }
+  col += aurora * auroraBand * uNight * 1.45;
+  col += nebula * smoothstep(0.32, 0.82, dir.y) * uNight * 0.95;
 
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
@@ -199,6 +205,10 @@ export function SurfaceSkyAtmosphere({
   cyclePhase,
   horizonStripMix = 1,
 }: SurfaceSkyAtmosphereProps) {
+  const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
+  const skyDuskForStars = duskHorizonStrength(cyclePhase);
+  const starOpacity =
+    0.12 + starfieldIntensity(cyclePhase) * 0.55 * (1 - skyDuskForStars * 0.45);
   const reducedMotion = usePrefersReducedMotion();
   const domeRef = useRef<Mesh>(null);
   const starsRef = useRef<Points>(null);
@@ -227,24 +237,38 @@ export function SurfaceSkyAtmosphere({
     });
   }, [textures]);
 
+  const skyMatRef = useRef(skyMat);
+  skyMatRef.current = skyMat;
+  const texturesRef = useRef(textures);
+  texturesRef.current = textures;
+
   const domeGeo = useMemo(() => new SphereGeometry(120, 64, 40), []);
   const starGeo = useMemo(() => buildTwinkleStars(5200), []);
   const starSprite = useMemo(() => createSurfaceSoftSpriteTexture(), []);
 
   useLayoutEffect(() => {
+    const mat = skyMatRef.current;
     const night = skyNightBlend(cyclePhase);
     const dusk = duskHorizonStrength(cyclePhase);
-    skyMat.uniforms.uNight.value = night;
-    skyMat.uniforms.uDusk.value = dusk;
-  }, [cyclePhase, skyMat]);
+    mat.uniforms.uNight.value = night;
+    mat.uniforms.uDusk.value = dusk;
+    if (domeRef.current) domeRef.current.material = mat;
+  }, [cyclePhase]);
 
   useFrame((state) => {
-    skyMat.uniforms.uCloudDrift.value = reducedMotion ? 0 : state.clock.elapsedTime * 0.11;
-    skyMat.uniforms.uHorizonStripMix.value = horizonStripMix;
-    if (textures?.v3?.skyDayStrip) {
-      skyMat.uniforms.uDayStrip.value = textures.v3.skyDayStrip;
-      skyMat.uniforms.uNightStrip.value = textures.v3.skyNightStrip;
-      skyMat.uniforms.uHasTex.value = 1;
+    const mat = skyMatRef.current;
+    const phase = cyclePhaseRef.current;
+    const night = skyNightBlend(phase);
+    const dusk = duskHorizonStrength(phase);
+    mat.uniforms.uNight.value = night;
+    mat.uniforms.uDusk.value = dusk;
+    mat.uniforms.uCloudDrift.value = reducedMotion ? 0 : state.clock.elapsedTime * 0.11;
+    mat.uniforms.uHorizonStripMix.value = horizonStripMix;
+    const tex = texturesRef.current;
+    if (tex?.v3?.skyDayStrip) {
+      mat.uniforms.uDayStrip.value = tex.v3.skyDayStrip;
+      mat.uniforms.uNightStrip.value = tex.v3.skyNightStrip;
+      mat.uniforms.uHasTex.value = 1;
     }
     if (domeRef.current) {
       domeRef.current.position.copy(camera.position);
@@ -252,9 +276,9 @@ export function SurfaceSkyAtmosphere({
     if (starsRef.current) {
       starsRef.current.position.copy(camera.position);
       const mat = starsRef.current.material as PointsMaterial;
-      const starI = starfieldIntensity(cyclePhase);
-      const dusk = duskHorizonStrength(cyclePhase);
-      mat.opacity = 0.12 + starI * 0.55 * (1 - dusk * 0.45);
+      const starI = starfieldIntensity(phase);
+      const duskStrength = duskHorizonStrength(phase);
+      mat.opacity = 0.12 + starI * 0.55 * (1 - duskStrength * 0.45);
       mat.size =
         1.6 +
         starI * 1.4 +
@@ -273,7 +297,7 @@ export function SurfaceSkyAtmosphere({
           size={2.4}
           sizeAttenuation={false}
           transparent
-          opacity={0.2}
+          opacity={starOpacity}
           alphaTest={0.04}
           depthWrite={false}
           fog={false}

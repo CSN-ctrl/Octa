@@ -20,7 +20,7 @@ export function SurfaceDistantMountains({ cyclePhase }: SurfaceDistantMountainsP
   const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
   const visible = useSaraktHorizonLayerVisible("mountains");
   const meshRef = useRef<Mesh>(null);
-  const geo = useMemo(() => buildDistantMountainRingGeometry(152, 108, 2.6, 4.4), []);
+  const geo = useMemo(() => buildDistantMountainRingGeometry(152, 44, 5.5, 42), []);
   const mat = useMemo(
     () =>
       new MeshLambertMaterial({
@@ -40,7 +40,7 @@ export function SurfaceDistantMountains({ cyclePhase }: SurfaceDistantMountainsP
     if (scene.fog instanceof FogExp2) fogScratch.copy(scene.fog.color);
     mat.color.copy(DAY_LO).lerp(DAY_HI, 0.5);
     mat.color.lerp(NIGHT_VIOLET, n * 0.88);
-    const fogMix = 0.16 + n * 0.1;
+    const fogMix = 0.06 + n * 0.06;
     mat.color.lerp(fogScratch, fogMix);
   });
 

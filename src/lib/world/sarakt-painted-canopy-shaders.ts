@@ -12,7 +12,7 @@ import type { Vector3 } from "three";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v52b-painted-detail";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v54-crimson-rim";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -85,7 +85,7 @@ if (uCanopyTexDebug > 0.5) {
   float saraktRimEdge = smoothstep(0.42, 0.04, texSoftA) * (1.0 - smoothstep(0.0, 0.78, texSoftA));
   float saraktRimNight = max(saraktRimThin, saraktRimEdge * 0.9) * uNightCanopy * (1.0 - uDuskCanopy * 0.3);
   vec3 saraktRimColor = vec3(0.902, 0.173, 0.102);
-  float saraktRimAmt = clamp(saraktRimNight * 3.25, 0.0, 0.94);
+  float saraktRimAmt = clamp(saraktRimNight * 5.65, 0.0, 0.98);
   if (uRimDebug > 0.5) {
     saraktRimColor = vec3(1.0, 0.0, 0.0);
     saraktRimAmt = 0.0;
@@ -120,7 +120,7 @@ saraktCardRim = max(saraktCardRim, smoothstep(0.82, 0.35, 1.0 - saraktNdV) * sar
 float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 1.45) * 0.85;
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
 vec3 saraktGlowCol = vec3(0.902, 0.173, 0.102);
-float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * max(uTipGlow, 0.42) * 5.8;
+float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * max(uTipGlow, 0.5) * 10.2;
 if (uRimDebug > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 1.8;
 } else {
@@ -262,7 +262,11 @@ export function updatePaintedCanopyMaterialFrame(
   if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = elapsedTime;
   const tipVal = Math.min(
     MAX_CANOPY_EMISSIVE,
-    dusk > 0.12 ? dusk * 0.12 : n < 0.12 ? 0 : nightForShader * (0.52 + 0.18 * scale),
+    dusk > 0.12
+      ? dusk * 0.12
+      : n < 0.12
+        ? 0
+        : Math.max(0.58, nightForShader * (0.66 + 0.24 * scale)),
   );
   const tip = material.userData.tipGlowUniform as { value: number } | undefined;
   if (tip) tip.value = tipVal;

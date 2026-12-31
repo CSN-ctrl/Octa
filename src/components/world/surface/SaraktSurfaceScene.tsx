@@ -67,6 +67,21 @@ function SurfaceCyclePhaseFrameSync({
   return null;
 }
 
+function SaraktSurfaceWorldMountProbe() {
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const debug = new URLSearchParams(window.location.search).get("saraktMountDebug") === "1";
+    if (!debug) return undefined;
+    const win = window as { __saraktSurfaceMounts?: number };
+    win.__saraktSurfaceMounts = (win.__saraktSurfaceMounts ?? 0) + 1;
+    console.info("[sarakt-surface] world mount", win.__saraktSurfaceMounts);
+    return () => {
+      console.info("[sarakt-surface] world unmount");
+    };
+  }, []);
+  return null;
+}
+
 function SaraktSurfaceSceneInner({
   cyclePhase,
   autoCycleEnabled,
@@ -86,8 +101,6 @@ function SaraktSurfaceSceneInner({
   const sunLightRef = useRef<DirectionalLight>(null);
   const sunTargetRef = useRef<Object3D>(null);
   const moonLightRef = useRef<PointLight>(null);
-  const moonFill = surfaceMoonFillLightIntensity(cyclePhase);
-
   const fogColor = useMemo(
     () => new Color("#7a58b8").lerp(new Color("#1a1430"), n * 0.92),
     [n],
@@ -113,9 +126,12 @@ function SaraktSurfaceSceneInner({
       const nightDensity = 0.0085;
       scene.fog.density = dayDensity + nFrame * (nightDensity - dayDensity);
     }
+    const sunDirFrame = sunDirectionFromPhase(cyclePhaseRef.current);
     const sun = sunLightRef.current;
     const sunTarget = sunTargetRef.current;
     if (sun && sunTarget) {
+      sun.intensity =
+        directionalLightIntensity(cyclePhaseRef.current) * (nFrame < 0.2 ? 1.12 : 1);
       sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), nFrame * 0.72);
       const ty = surfaceTerrainHeight(pose.x, pose.z) + 0.2;
       sunTarget.position.set(
@@ -124,9 +140,9 @@ function SaraktSurfaceSceneInner({
         pose.z + Math.cos(pose.yaw) * 22,
       );
       sun.position.set(
-        sunTarget.position.x + sunDir[0] * 38,
-        sunTarget.position.y + Math.max(12, sunDir[1] * 38),
-        sunTarget.position.z + sunDir[2] * 38,
+        sunTarget.position.x + sunDirFrame[0] * 38,
+        sunTarget.position.y + Math.max(12, sunDirFrame[1] * 38),
+        sunTarget.position.z + sunDirFrame[2] * 38,
       );
       sun.target.updateMatrixWorld();
       sun.shadow.camera.updateProjectionMatrix();
@@ -134,7 +150,7 @@ function SaraktSurfaceSceneInner({
     const moon = moonLightRef.current;
     if (moon) {
       moon.position.set(pose.x + 6, pose.y + 24, pose.z - 16);
-      moon.intensity = moonFill;
+      moon.intensity = surfaceMoonFillLightIntensity(cyclePhaseRef.current);
     }
   });
 
@@ -188,7 +204,8 @@ function SaraktSurfaceSceneInner({
       />
       <SaraktWorldTextureProvider active={active && surfaceEntered}>
         <SilverRockEnvironmentProvider active={active && surfaceEntered}>
-        <group key={phaseLabel(cyclePhase)} {...pointerHandlers}>
+        <group {...pointerHandlers}>
+          <SaraktSurfaceWorldMountProbe />
           <DayNightDriver
             autoCycleEnabled={autoCycleEnabled}
             cyclePhase={cyclePhase}
@@ -207,7 +224,9 @@ function SaraktSurfaceSceneInner({
           <directionalLight
             ref={sunLightRef}
             position={[sunDir[0] * 40, sunDir[1] * 40, sunDir[2] * 40]}
-            intensity={directionalLightIntensity(cyclePhase) * (nightBlend(cyclePhase) < 0.2 ? 1.12 : 1)}
+            intensity={
+              directionalLightIntensity(cyclePhase) * (nightBlend(cyclePhase) < 0.2 ? 1.12 : 1)
+            }
             castShadow={graphicsTierId !== "low"}
             shadow-mapSize-width={graphicsTierId === "high" ? 1024 : 512}
             shadow-mapSize-height={graphicsTierId === "high" ? 1024 : 512}
@@ -225,7 +244,7 @@ function SaraktSurfaceSceneInner({
           <pointLight
             ref={moonLightRef}
             position={[6, 24, -16]}
-            intensity={moonFill}
+            intensity={surfaceMoonFillLightIntensity(cyclePhase)}
             color="#c8b8ff"
             distance={90}
             decay={1.5}
@@ -233,6 +252,7 @@ function SaraktSurfaceSceneInner({
           <SurfaceDistantMountains cyclePhase={cyclePhase} />
           <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
           <SurfaceFloraAndRocks
+            key={`sarakt-flora-${phaseLabel(cyclePhase)}`}
             cyclePhase={cyclePhase}
             graphicsTierId={graphicsTierId}
             surfaceEntered={surfaceEntered}

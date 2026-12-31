@@ -8,6 +8,7 @@ import {
   SRGBColorSpace,
 } from "three";
 import { skyNightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { SurfaceCameraPortal } from "@/components/world/surface/SurfaceCameraPortal";
 import {
   perspectiveCameraAspect,
@@ -58,7 +59,7 @@ function SkyPlanetDisc({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    const night = skyNightBlend(cyclePhase);
+    const night = skyNightBlend(readSurfaceFrameCyclePhase());
     const dist = 58;
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));

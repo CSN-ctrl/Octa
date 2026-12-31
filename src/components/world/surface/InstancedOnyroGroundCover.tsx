@@ -17,6 +17,7 @@ import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTe
 import { applyAlbedoMap } from "@/lib/world/sarakt-material-texture";
 import type { SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { placeSurfaceFloraMatrices } from "@/lib/world/surface-flora-placement";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 
 type InstancedOnyroGroundCoverProps = {
   cyclePhase: number;
@@ -119,8 +120,9 @@ function InstancedSpecies({
   }, [matrices, geo]);
 
   useFrame((state) => {
-    const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, tier);
-    mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
+    const phase = readSurfaceFrameCyclePhase();
+    const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(phase, tier);
+    mat.emissive.set(floraCrimsonEmissiveHex(phase));
     mat.emissiveIntensity = emissiveIntensity;
     const shader = mat.userData.shader as
       | { uniforms: { uTime?: { value: number }; uTipGlow?: { value: number } } }

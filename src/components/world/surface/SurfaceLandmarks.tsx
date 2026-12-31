@@ -13,6 +13,7 @@ import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockE
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 
 function pathWanderX(along: number): number {
   return Math.sin(along * 0.19 + 0.4) * 1.65;
@@ -56,7 +57,7 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   useFrame(() => {
     const mat = rockMatRef.current;
     if (!mat) return;
-    const n = nightBlend(cyclePhase);
+    const n = nightBlend(readSurfaceFrameCyclePhase());
     mat.color.set("#b8b6c0");
     mat.metalness = 0.82;
     mat.roughness = 0.34;

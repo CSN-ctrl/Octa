@@ -51,7 +51,9 @@ async function setCameraPose(page, pose) {
 async function enterSurface(page) {
   await page.waitForSelector('[data-testid="planet-enter-sarakt-prime"]', { timeout: 30_000 });
   await page.click('[data-testid="planet-enter-sarakt-prime"]');
-  await waitMs(8500);
+  await page.waitForSelector('[data-testid="world-hud-root"]', { timeout: 45_000 });
+  await page.waitForSelector('[data-testid="day-night-hud"]', { timeout: 45_000 });
+  await waitMs(6500);
   await resetCamera(page);
 }
 
@@ -89,6 +91,7 @@ async function verifyDayNightToggle(page) {
 
 async function setGraphicsTier(page, tier) {
   await expandHudIfNeeded(page);
+  await page.waitForSelector(`[data-testid="world-graphics-tier-${tier}"]`, { timeout: 20_000 });
   await page.click(`[data-testid="world-graphics-tier-${tier}"]`);
   await waitMs(800);
 }

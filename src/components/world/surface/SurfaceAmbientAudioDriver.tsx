@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import { tickLoadedSurfaceAudio } from "@/lib/world/surface-audio-runtime";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import type { GroundedPose } from "@/lib/world/grounded-surface-camera";
 
 type SurfaceAmbientAudioDriverProps = {
@@ -36,7 +37,7 @@ export function SurfaceAmbientAudioDriver({
       y: camera.position.y,
       z: camera.position.z,
       moving: movingRef.current,
-      cyclePhase,
+      cyclePhase: readSurfaceFrameCyclePhase(),
       reducedAudio: Boolean(reduced),
       enabled: true,
     });

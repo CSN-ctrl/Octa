@@ -20,6 +20,7 @@ import { fernFrondTexture } from "@/lib/world/procedural/textures/surface-proced
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { placeSparseAccentFloraMatrices } from "@/lib/world/surface-sparse-flora-placement";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 
 type InstancedSurfaceFloraProps = {
   cyclePhase: number;
@@ -149,9 +150,10 @@ export function InstancedSurfaceFlora({
   }, [fernMatrices]);
 
   useFrame((state) => {
-    const n = nightBlend(cyclePhase);
-    const emissiveHex = floraCrimsonEmissiveHex(cyclePhase);
-    const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(cyclePhase, graphicsTierId);
+    const phase = readSurfaceFrameCyclePhase();
+    const n = nightBlend(phase);
+    const emissiveHex = floraCrimsonEmissiveHex(phase);
+    const { emissiveIntensity, tipGlow } = groundCoverEmissiveForTier(phase, graphicsTierId);
     const t = reducedMotion ? 0 : state.clock.elapsedTime;
 
     const tickGrassLike = (mat: MeshStandardMaterial, isFern = false) => {

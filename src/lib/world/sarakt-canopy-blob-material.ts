@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { Color, MeshStandardMaterial } from "three";
 import { canopyNightShaderBlend } from "@/lib/world/sarakt-painted-canopy-shaders";
 import { duskHorizonStrength, nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 
 export const CANOPY_BLOB_SHADER_CACHE = "sarakt-canopy-blob-v8";
 
@@ -140,9 +141,10 @@ export function useCanopyBlobMaterial(
   useFrame(() => {
     const m = matRef.current;
     if (!m) return;
-    const nightForShader = canopyNightShaderBlend(cyclePhase);
-    const n = nightBlend(cyclePhase);
-    const dusk = duskHorizonStrength(cyclePhase);
+    const phase = readSurfaceFrameCyclePhase();
+    const nightForShader = canopyNightShaderBlend(phase);
+    const n = nightBlend(phase);
+    const dusk = duskHorizonStrength(phase);
     const scale = Math.max(0.35, Math.min(1.25, nightEmissiveScale));
     const shader = m.userData.shader as
       | {

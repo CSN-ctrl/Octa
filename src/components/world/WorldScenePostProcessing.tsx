@@ -1,6 +1,7 @@
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { useCyclePhaseRef } from "@/lib/planet-hud/use-cycle-phase-ref";
 import {
   surfaceBloomEnabledForTier,
   surfaceBloomIntensityForTier,
@@ -17,8 +18,9 @@ export function WorldScenePostProcessing({
   graphicsTierId,
   cyclePhase,
 }: WorldScenePostProcessingProps) {
+  const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
   if (!enabled || !surfaceBloomEnabledForTier(graphicsTierId)) return null;
-  const n = nightBlend(cyclePhase);
+  const n = nightBlend(cyclePhaseRef.current);
   const baseBloom = surfaceBloomIntensityForTier(graphicsTierId);
   const bloomIntensity = baseBloom * Math.max(0.06, 1 - n * 0.94);
   const bloomThreshold = (graphicsTierId === "high" ? 0.64 : 0.45) + n * 0.28;

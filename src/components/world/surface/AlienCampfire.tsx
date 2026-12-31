@@ -11,6 +11,7 @@ import {
   PlaneGeometry,
 } from "three";
 import { alienFirePalette } from "@/lib/world/canonical-alien-fire";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { createCampfireFlameMaterial } from "@/components/world/surface/shaders/campfire-flame-shader";
 
 type AlienCampfireProps = {
@@ -46,12 +47,12 @@ export function AlienCampfire({ position, cyclePhase }: AlienCampfireProps) {
   }, []);
 
   useFrame((state) => {
-    const pal = alienFirePalette(cyclePhase);
+    const pal = alienFirePalette(readSurfaceFrameCyclePhase());
     const t = state.clock.elapsedTime;
     const pulse = 0.86 + Math.sin(t * 4.5) * 0.14;
     const core = pal.core;
     const mid = pal.mid;
-    const outerHex = cyclePhase > 0.5 ? "#7a0b12" : "#c04890";
+    const outerHex = readSurfaceFrameCyclePhase() > 0.5 ? "#7a0b12" : "#c04890";
     const outer = new Color(outerHex);
 
     if (lightRef.current) {

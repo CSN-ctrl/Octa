@@ -5,6 +5,7 @@ import { Color, MeshStandardMaterial } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { floraCrimsonEmissiveHex } from "@/lib/world/canonical-alien-fire";
 import type { SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z } from "@/lib/world/surface-spawn-anchor";
 import { surfaceFloraEmissiveIntensity } from "@/lib/world/surface-flora-emissive";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
@@ -53,9 +54,10 @@ function PetalFungusAccent({
   }, [clone, mat]);
 
   useFrame(() => {
-    const n = nightBlend(cyclePhase);
-    mat.emissive.set(floraCrimsonEmissiveHex(cyclePhase));
-    mat.emissiveIntensity = Math.min(0.22, surfaceFloraEmissiveIntensity(cyclePhase) * (0.14 + n * 0.18));
+    const phase = readSurfaceFrameCyclePhase();
+    const n = nightBlend(phase);
+    mat.emissive.set(floraCrimsonEmissiveHex(phase));
+    mat.emissiveIntensity = Math.min(0.22, surfaceFloraEmissiveIntensity(phase) * (0.14 + n * 0.18));
     mat.color.copy(new Color("#d0a2ea").lerp(new Color("#c04890"), n * 0.25));
   });
 
