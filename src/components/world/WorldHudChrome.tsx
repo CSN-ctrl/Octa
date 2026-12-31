@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Volume2, VolumeX, Rocket, ChevronDown } from "lucide-react";
@@ -55,6 +56,34 @@ export function WorldHudChrome({
     typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches === false : true,
   );
   const [isNarrowViewport, setIsNarrowViewport] = useState(false);
+  const [mobileHudFaded, setMobileHudFaded] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (!isNarrowViewport || reducedMotion) {
+      setMobileHudFaded(false);
+      return;
+    }
+    let timer = window.setTimeout(() => setMobileHudFaded(true), 3600);
+    const showHud = () => {
+      setMobileHudFaded(false);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setMobileHudFaded(true), 3600);
+    };
+    window.addEventListener("pointerdown", showHud, { passive: true });
+    window.addEventListener("touchstart", showHud, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", showHud);
+      window.removeEventListener("touchstart", showHud);
+    };
+  }, [isNarrowViewport, reducedMotion]);
+
+  const mobileFadeActive = isNarrowViewport && mobileHudFaded && !reducedMotion;
+  const fadeChrome =
+    mobileFadeActive
+      ? "pointer-events-none opacity-[0.12] transition-opacity duration-500"
+      : "opacity-100 transition-opacity duration-300";
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 640px)");
@@ -79,34 +108,40 @@ export function WorldHudChrome({
     isNarrowViewport && !hudPanelExpanded && (viewMode === "galaxy" || viewMode === "surface");
 
   return (
-    <div className={`${WORLD_HUD_ROOT_CLASS} pointer-events-none`} data-testid="world-hud-root">
+    <div
+      className={`${WORLD_HUD_ROOT_CLASS} pointer-events-none`}
+      data-testid="world-hud-root"
+      data-mobile-hud-faded={mobileFadeActive ? "true" : "false"}
+    >
       <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-        <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
-          Open preview · Sarakt Prime
-        </Badge>
-        <Badge
-          variant="outline"
-          className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
-          data-testid="day-night-phase-badge"
-        >
-          {phase} · {cycleHour.toFixed(1)}h
-        </Badge>
-        {graphicsTierId ? (
+        <div className={`flex flex-wrap items-center gap-2 ${fadeChrome}`} data-testid="world-hud-fade-chrome">
+          <Badge className="bg-[#7f47e1]/90 text-[#f2eef8] hover:bg-[#8a46d8]">
+            Open preview · Sarakt Prime
+          </Badge>
           <Badge
             variant="outline"
             className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
-            data-testid="graphics-tier-badge"
+            data-testid="day-night-phase-badge"
           >
-            Graphics · {GRAPHICS_TIER_LABEL[graphicsTierId]}
-            {autoTierNotice ? " (auto)" : ""}
+            {phase} · {cycleHour.toFixed(1)}h
           </Badge>
-        ) : null}
-        <WorldViewModeTabs viewMode={viewMode} onViewModeChange={onViewModeChange} />
+          {graphicsTierId ? (
+            <Badge
+              variant="outline"
+              className="border-[#282334] bg-[#100e16]/80 text-[#d0a2ea]"
+              data-testid="graphics-tier-badge"
+            >
+              Graphics · {GRAPHICS_TIER_LABEL[graphicsTierId]}
+              {autoTierNotice ? " (auto)" : ""}
+            </Badge>
+          ) : null}
+          <WorldViewModeTabs viewMode={viewMode} onViewModeChange={onViewModeChange} />
+        </div>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          className={`${GLASS} gap-1.5 text-[#e8e3ee]`}
+          className={`${GLASS} min-h-11 gap-1.5 text-[#e8e3ee]`}
           data-testid="ambient-audio-toggle"
           onClick={onToggleAudio}
         >
@@ -116,7 +151,7 @@ export function WorldHudChrome({
         <Button
           type="button"
           size="sm"
-          className="gap-1.5 bg-[#6d2cdd] hover:bg-[#7f47e1]"
+          className="min-h-11 gap-1.5 bg-[#6d2cdd] hover:bg-[#7f47e1]"
           data-testid="launch-off-planet-btn"
           onClick={onLaunchSpaceflight}
         >
@@ -127,7 +162,7 @@ export function WorldHudChrome({
 
       {showDayNightPanel && viewMode !== "orbital" ? (
         <div
-          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${hudPanelCompact ? "max-h-[2.75rem]" : WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS}`}
+          className={`pointer-events-auto mt-auto w-full sm:ml-auto sm:max-w-[360px] ${hudPanelCompact ? "max-h-[2.75rem]" : WORLD_HUD_PANEL_MAX_H} overflow-hidden rounded-xl p-3 ${GLASS} ${hudPanelCompact ? "" : fadeChrome}`}
           data-testid="world-surface-galaxy-hud-panel"
         >
           {hudPanelCompact ? (
@@ -136,32 +171,34 @@ export function WorldHudChrome({
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 flex-1 text-xs text-[#d0a2ea]"
+                className="min-h-11 min-w-[5.5rem] flex-1 text-xs text-[#d0a2ea]"
                 data-testid="world-hud-panel-expand"
                 onClick={() => setHudPanelExpanded(true)}
               >
                 Controls
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7 px-2 text-xs"
-                data-testid="world-hud-compact-day"
-                onClick={() => onCyclePhaseChange(hourToCyclePhase(DAY_NIGHT_PRESETS.day))}
-              >
-                Day
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7 px-2 text-xs"
-                data-testid="world-hud-compact-night"
-                onClick={() => onCyclePhaseChange(hourToCyclePhase(DAY_NIGHT_PRESETS.night))}
-              >
-                Night
-              </Button>
+              <div className={`flex gap-1 ${fadeChrome}`}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs"
+                  data-testid="world-hud-compact-day"
+                  onClick={() => onCyclePhaseChange(hourToCyclePhase(DAY_NIGHT_PRESETS.day))}
+                >
+                  Day
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs"
+                  data-testid="world-hud-compact-night"
+                  onClick={() => onCyclePhaseChange(hourToCyclePhase(DAY_NIGHT_PRESETS.night))}
+                >
+                  Night
+                </Button>
+              </div>
             </div>
           ) : null}
           <div

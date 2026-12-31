@@ -117,6 +117,8 @@ async function main() {
   await setGraphicsTier(mobile, "medium");
   await clickPreset(mobile, "day");
   await captureScene(mobile, "surface-day-mobile");
+  await waitMs(4200);
+  await captureScene(mobile, "surface-day-mobile-faded");
 
   await browser.close();
   console.log(JSON.stringify({ tag, outDir }));
