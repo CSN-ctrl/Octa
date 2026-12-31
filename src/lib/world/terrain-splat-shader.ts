@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v59-pass68-moss-read";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v60-organic-moss-patches";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -145,29 +145,34 @@ if (mossL > mossCap) mossTex *= mossCap / max(mossL, 0.001);
 col = mix(col, mossTex, mossBlend * mossBlend);
 
 float nearMoss15 = smoothstep(15.0, 2.0, spawnDist);
-vec2 blobGrid = xz * 0.28 + vec2(2.7, 5.1);
-vec2 blobCell = floor(blobGrid);
-float blobSeed = saraktHash(blobCell);
-vec2 blobLocal = fract(blobGrid);
-vec2 blobCenter = vec2(saraktHash(blobCell + 1.7), saraktHash(blobCell + 4.9));
-float blobRadius = 0.28 + blobSeed * 0.38;
-float blobDist = length(blobLocal - blobCenter);
-float pathEdge = smoothstep(2.4, 0.35, pathAcross) * smoothstep(-1.5, 8.0, pathAlong);
-float blobMask =
-  step(0.16, blobSeed) *
-  smoothstep(blobRadius, blobRadius * 0.26, blobDist) *
-  nearMoss15 *
-  (1.0 - pathMask * 0.72);
-blobMask = max(blobMask, pathEdge * nearMoss15 * step(0.22, blobSeed) * (1.0 - pathMask) * 0.55);
-vec3 patchViolet = vec3(0.58, 0.38, 0.78);
-vec3 patchHi = vec3(0.68, 0.48, 0.9);
-vec3 patchCol = mix(patchViolet, patchHi, 0.42 + saraktNoise(xz * 1.15 + blobCell) * 0.35);
-float patchMix = blobMask * 0.97;
-col = mix(col, patchCol, patchMix);
-float soilForPatch = saraktLuma(col);
-if (patchMix > 0.08 && saraktLuma(patchCol) > soilForPatch * 1.12) {
-  col = mix(col, patchCol, patchMix * 0.88);
-}
+vec2 mossWarp = vec2(
+  saraktNoise(xz * 0.19 + vec2(2.0, 5.0)),
+  saraktNoise(xz * 0.19 + vec2(9.0, 1.5))
+);
+vec2 wxz = xz + (mossWarp - 0.5) * 3.4;
+float patchF1 = saraktNoise(wxz * 0.46);
+float patchF2 = saraktNoise(wxz * 0.94 + vec2(patchF1 * 2.1, patchF1 * 0.6));
+float patchF3 = saraktNoise(wxz * 1.82 + vec2(patchF2, patchF1 * 1.25));
+float patchField = patchF1 * 0.5 + patchF2 * 0.32 + patchF3 * 0.18;
+float patchRipple = saraktNoise(xz * 2.35 + vec2(patchF2 * 5.5, patchF3 * 4.2));
+float nearMossPatchMix =
+  smoothstep(0.46, 0.64, patchField + patchRipple * 0.24) *
+  smoothstep(0.8, 0.5, patchField + patchF3 * 0.34);
+nearMossPatchMix *= nearMoss15 * (1.0 - pathMask * 0.9);
+float pathEdge = smoothstep(2.5, 0.38, pathAcross) * smoothstep(-1.5, 8.0, pathAlong);
+nearMossPatchMix = max(
+  nearMossPatchMix,
+  pathEdge * nearMoss15 * smoothstep(0.48, 0.72, patchField + patchRipple * 0.18) * (1.0 - pathMask) * 0.62
+);
+vec4 patchMossTex = mossMacroSample(xz + mossWarp * 0.42);
+vec3 nearMossPatchCol = patchMossTex.rgb;
+nearMossPatchCol *= vec3(0.58, 1.02, 0.62);
+nearMossPatchCol = mix(
+  nearMossPatchCol,
+  vec3(0.62, 0.44, 0.86) * (0.78 + patchMossTex.g * 0.48 + patchMossTex.b * 0.22),
+  0.62
+);
+nearMossPatchCol = max(nearMossPatchCol, vec3(0.48, 0.32, 0.72) * 0.82);
 
 vec3 pathCol = mix(pathTile.rgb, vec3(0.82, 0.76, 0.9), 0.45) * 1.35 + vec3(0.06, 0.05, 0.07);
 float pathMix = clamp(pathMask, 0.0, 1.0);
@@ -190,7 +195,8 @@ vec3 veinGlow = veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42)) * (1.0 - n
 veinGlow *= mix(1.0, veinPulse, uNight * uVeinPulse * 0.85);
 col += veinGlow;
 
-col = mix(col, col * vec3(0.88, 0.84, 0.96), uNight * 0.08 * (1.0 - nearCam * 0.82));
+col = mix(col, col * vec3(0.88, 0.84, 0.96), uNight * 0.08 * (1.0 - nearCam * 0.82) * (1.0 - nearMossPatchMix * 0.92));
+col = mix(col, nearMossPatchCol, nearMossPatchMix * 0.88);
 
 // Canopy shade mask disabled — was a diagonal seam on path/ground at lower right.
 
