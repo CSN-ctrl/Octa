@@ -15,6 +15,8 @@ import {
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
+import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
+import { heroRockVisibleFromDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
 import {
   createSaraktSilverRockMaterial,
   tuneSaraktSilverRockMaterial,
@@ -64,6 +66,7 @@ export function SurfaceMetallicRocks({
     const scale = new Vector3();
 
     for (const [hx, hz, hs] of heroPositions) {
+      if (!heroRockVisibleFromDefaultSpawnView(hx, hz, hs)) continue;
       const y = surfaceTerrainHeight(hx, hz);
       const s = hs * 0.98;
       rot.set(0.2, 0.45, -0.15);
@@ -74,9 +77,14 @@ export function SurfaceMetallicRocks({
       mats.push(tmp.clone());
     }
 
-    for (let i = 0; i < count; i++) {
+    let scatterPlaced = 0;
+    let scatterGuard = 0;
+    while (scatterPlaced < count && scatterGuard < count * 40) {
+      scatterGuard += 1;
+      scatterGuard += 1;
       const x = (rnd() * 2 - 1) * 80;
       const z = (rnd() * 2 - 1) * 80;
+      if (distXZFromSpawn(x, z) < 6.2) continue;
       const y = surfaceTerrainHeight(x, z);
       const s = 0.32 + rnd() * 0.95;
       rot.set(rnd() * 0.5, rnd() * Math.PI * 2, rnd() * 0.45);
@@ -85,6 +93,7 @@ export function SurfaceMetallicRocks({
       pos.set(x, y + s * 0.22, z);
       tmp.compose(pos, quat, scale);
       mats.push(tmp.clone());
+      scatterPlaced += 1;
     }
     return mats;
   }, [count, heroPositions]);

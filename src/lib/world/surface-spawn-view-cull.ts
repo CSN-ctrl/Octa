@@ -27,3 +27,26 @@ export function treeVisibleFromDefaultSpawnView(t: TreePlacement): boolean {
 export function filterTreesForDefaultSpawnView(trees: TreePlacement[]): TreePlacement[] {
   return trees.filter(treeVisibleFromDefaultSpawnView);
 }
+
+/** Skip hero silver rocks that dominate the default spawn foreground (c274ce2 had clear path shoulders). */
+export function heroRockVisibleFromDefaultSpawnView(
+  hx: number,
+  hz: number,
+  hs: number,
+): boolean {
+  const pose = DEFAULT_GROUNDED_POSE;
+  const dx = hx - pose.x;
+  const dz = hz - pose.z;
+  const sinY = Math.sin(pose.yaw);
+  const cosY = Math.cos(pose.yaw);
+  const forward = dx * sinY + dz * cosY;
+  const left = dx * cosY - dz * sinY;
+  if (forward < 0.8 || forward > 22) return true;
+  const halfFovTan = Math.tan((68 * Math.PI) / 180 / 2);
+  const ndcX = left / (forward * halfFovTan);
+  /** Match c274ce2 default frame: no hero domes in the near spawn cone (Lambert reads larger than old metal). */
+  if (forward < 8.6 && ndcX > -1.18 && ndcX < 1.05) {
+    return false;
+  }
+  return true;
+}

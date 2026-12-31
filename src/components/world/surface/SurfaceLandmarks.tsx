@@ -2,11 +2,10 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
   Color,
-  ConeGeometry,
+  CylinderGeometry,
   DodecahedronGeometry,
   MeshLambertMaterial,
   OctahedronGeometry,
-  TetrahedronGeometry,
 } from "three";
 import { createSaraktCrystalFacetMaterial } from "@/lib/world/sarakt-crystal-facet-material";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
@@ -45,34 +44,26 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
   });
 
   const crystalMatRef = useRef<ReturnType<typeof createSaraktCrystalFacetMaterial> | null>(null);
-  const crystalShardMatRef = useRef<ReturnType<typeof createSaraktCrystalFacetMaterial> | null>(null);
   const crystalMat = useMemo(() => {
     const mat = createSaraktCrystalFacetMaterial();
     crystalMatRef.current = mat;
     return mat;
   }, []);
-  const crystalShardMat = useMemo(() => {
-    const mat = createSaraktCrystalFacetMaterial();
-    mat.color.set("#e4dff4");
-    mat.emissive.set("#b8a8e8");
-    crystalShardMatRef.current = mat;
-    return mat;
-  }, []);
 
   useFrame(() => {
+    const mat = crystalMatRef.current;
+    if (!mat) return;
     const n = nightBlend(readSurfaceFrameCyclePhase());
-    for (const mat of [crystalMatRef.current, crystalShardMatRef.current]) {
-      if (!mat) continue;
-      mat.emissiveIntensity = 0.2 + n * 0.36;
-      mat.color.set("#e8e4f4").lerp(new Color("#ece4ff"), n * 0.28);
-      mat.emissive.set("#b8a8d8").lerp(new Color("#e8dcff"), n * 0.35);
-    }
+    mat.emissiveIntensity = 0.25 + n * 0.22;
+    mat.color.set("#e8e3ee").lerp(new Color("#ebe4f8"), n * 0.18);
+    mat.emissive.set("#c8b8e8").lerp(new Color("#dcc8f8"), n * 0.28);
   });
 
   const rockGeo = useMemo(() => new DodecahedronGeometry(2.2, 0), []);
   const rockGeoSm = useMemo(() => new DodecahedronGeometry(1.4, 0), []);
   const rockGeoXs = useMemo(() => new DodecahedronGeometry(0.9, 0), []);
-  const shardGeo = useMemo(() => new ConeGeometry(0.22, 1.15, 5), []);
+  const shardGeo = useMemo(() => new CylinderGeometry(0.05, 0.2, 1.12, 6), []);
+  const baseShardGeo = useMemo(() => new CylinderGeometry(0.02, 0.11, 0.24, 6), []);
   const crystalCoreGeo = useMemo(() => new OctahedronGeometry(0.28, 0), []);
   /** Focal landmark ~16 m down-path, ~4 m left of trail — inside default spawn view. */
   const focalAlong = 17;
@@ -91,7 +82,6 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
     [],
   );
 
-  const baseShardGeo = useMemo(() => new TetrahedronGeometry(0.18, 0), []);
   const baseShardTransforms = useMemo(
     () =>
       [
@@ -140,7 +130,7 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
           <mesh
             key={`base-shard-${i}`}
             geometry={baseShardGeo}
-            material={crystalShardMat}
+            material={crystalMat}
             position={[s.x, s.y, s.z]}
             rotation={[0.35 + i * 0.06, s.ry, (i % 2) * 0.2 - 0.12]}
             scale={s.s * 0.88}
