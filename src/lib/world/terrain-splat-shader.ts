@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v61-worn-path-edges";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v62-midfield-ground-paint";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -125,6 +125,13 @@ float nearSoilVar = smoothstep(16.0, 4.0, spawnDist);
 soilBase = mix(soilBase, soilC.rgb * (0.78 + saraktNoise(xz * 0.22) * 0.32), nearSoilVar * 0.88);
 soilBase = mix(soilBase, mix(vec3(0.22, 0.13, 0.32), vec3(0.34, 0.22, 0.42), saraktNoise(xz * 0.55)), nearSoilVar * 0.48);
 soilBase *= 1.0 + nearCam * 0.14;
+float midFarDist = smoothstep(10.0, 52.0, spawnDist);
+float groundMacroA = saraktNoise(xz * 0.048 + vec2(3.2, 8.5));
+float groundMacroB = saraktNoise(xz * 0.092 + vec2(groundMacroA * 4.0, 1.8));
+vec3 plumField = vec3(0.2, 0.11, 0.34);
+vec3 vioField = vec3(0.34, 0.2, 0.48);
+vec3 groundPaint = mix(plumField, vioField, groundMacroA * 0.62 + groundMacroB * 0.38);
+soilBase = mix(soilBase, soilBase * 0.82 + groundPaint * 0.55, midFarDist * (0.34 + groundMacroB * 0.22));
 vec3 col = soilBase;
 col = mix(col, rockC.rgb * 0.9, rockMask * 0.72);
 

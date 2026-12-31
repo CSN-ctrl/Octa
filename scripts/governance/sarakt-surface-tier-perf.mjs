@@ -49,6 +49,18 @@ async function measureTier(page, tierId) {
       if (snap && snap.drawCalls > 8 && snap.fps > 3) return snap;
       await new Promise((r) => setTimeout(r, 300));
     }
+    const canvas = document.querySelector("canvas");
+    const gl = canvas?.__r3f?.root?.store?.getState?.()?.gl;
+    const calls = gl?.info?.render?.calls ?? null;
+    const tris = gl?.info?.render?.triangles ?? null;
+    if (calls != null) {
+      return {
+        fps: window.__SARAKT_SURFACE_PERF__?.fps ?? null,
+        drawCalls: calls,
+        triangles: tris,
+        tier: window.__SARAKT_SURFACE_PERF__?.tier ?? null,
+      };
+    }
     return window.__SARAKT_SURFACE_PERF__ ?? { fps: null, drawCalls: null, triangles: null };
   });
 

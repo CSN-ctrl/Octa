@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
-  BoxGeometry,
-  DodecahedronGeometry,
+  Color,
+  Euler,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
+import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
   SURFACE_SPAWN_X,
@@ -16,132 +17,161 @@ import {
 } from "@/lib/world/surface-spawn-anchor";
 import { pathWanderX } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
+import { buildJitteredPebbleGeometry } from "@/lib/world/surface-jittered-pebble-geometry";
+import {
+  createSaraktPathStoneMaterial,
+  tintPathStoneInstanceColor,
+} from "@/lib/world/sarakt-path-stone-material";
 
 type InstancedSpawnPathDecorProps = {
   graphicsTierId: GraphicsTierId;
 };
 
 function decorCounts(tier: GraphicsTierId): { pebbles: number; slabs: number } {
-  if (tier === "high") return { pebbles: 92, slabs: 16 };
-  if (tier === "medium") return { pebbles: 64, slabs: 12 };
-  return { pebbles: 22, slabs: 5 };
+  if (tier === "high") return { pebbles: 78, slabs: 8 };
+  if (tier === "medium") return { pebbles: 54, slabs: 6 };
+  return { pebbles: 18, slabs: 3 };
 }
 
+type StonePlacement = { matrix: Matrix4; color: Color };
+
 function scatterAlongPath(
-  count: number,
+  pebbleCount: number,
+  slabCount: number,
   seed: number,
-  kind: "pebble" | "slab",
-): Matrix4[] {
+): { pebbles: StonePlacement[]; slabs: StonePlacement[] } {
   const rnd = seededRandom(seed);
+  const pebbles: StonePlacement[] = [];
+  const slabs: StonePlacement[] = [];
+  const edgePebbles = Math.floor(pebbleCount * 0.7);
   const pos = new Vector3();
   const quat = new Quaternion();
   const scl = new Vector3();
   const tmp = new Matrix4();
   const up = new Vector3(0, 1, 0);
-  const out: Matrix4[] = [];
-  let guard = 0;
-  while (out.length < count && guard < count * 50) {
-    guard += 1;
-    const along = 0.8 + rnd() * 40;
+
+  const placePebble = (along: number, acrossAbs: number, edgeBand: boolean) => {
     const wander = pathWanderX(along);
-    const across =
-      kind === "slab"
-        ? (rnd() - 0.5) * 0.55
-        : (rnd() - 0.5) * 1.05;
+    const side = rnd() > 0.5 ? 1 : -1;
+    const across = side * acrossAbs * (edgeBand ? 1 : 0.55 + rnd() * 0.35);
     const x = SURFACE_SPAWN_X + wander + across;
     const z = SURFACE_SPAWN_Z - along;
-    const y = surfaceTerrainHeight(x, z) + (kind === "slab" ? 0.03 : 0.045);
-    const yaw = rnd() * Math.PI * 2;
-    quat.setFromAxisAngle(up, yaw);
+    const radius = 0.012 + rnd() * 0.022;
+    const proud = 0.008 + rnd() * 0.022;
+    const y = surfaceTerrainHeight(x, z) + proud - radius * 0.35;
+    quat.setFromEuler(
+      new Euler((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25),
+    );
     pos.set(x, y, z);
-    if (kind === "pebble") {
-      const s = 0.055 + rnd() * 0.11;
-      scl.set(s * (0.85 + rnd() * 0.3), s * (0.7 + rnd() * 0.35), s * (0.9 + rnd() * 0.25));
-    } else {
-      const lx = 0.22 + rnd() * 0.28;
-      const lz = 0.18 + rnd() * 0.22;
-      scl.set(lx, 0.035 + rnd() * 0.02, lz);
-    }
+    const flatten = 0.42 + rnd() * 0.22;
+    scl.set(radius * (0.9 + rnd() * 0.25), radius * flatten, radius * (0.85 + rnd() * 0.3));
     tmp.compose(pos, quat, scl);
-    out.push(tmp.clone());
+    pebbles.push({ matrix: tmp.clone(), color: tintPathStoneInstanceColor(rnd()) });
+  };
+
+  let guard = 0;
+  while (pebbles.length < edgePebbles && guard < pebbleCount * 40) {
+    guard += 1;
+    placePebble(0.6 + rnd() * 42, 0.82 + rnd() * 0.62, true);
   }
-  return out;
+  guard = 0;
+  while (pebbles.length < pebbleCount && guard < pebbleCount * 40) {
+    guard += 1;
+    placePebble(0.6 + rnd() * 40, 0.12 + rnd() * 0.42, false);
+  }
+
+  guard = 0;
+  while (slabs.length < slabCount && guard < slabCount * 50) {
+    guard += 1;
+    const along = 1.2 + rnd() * 38;
+    const wander = pathWanderX(along);
+    const across = (rnd() - 0.5) * 0.42;
+    const x = SURFACE_SPAWN_X + wander + across;
+    const z = SURFACE_SPAWN_Z - along;
+    const lx = 0.1 + rnd() * 0.14;
+    const lz = 0.08 + rnd() * 0.12;
+    const thick = 0.008 + rnd() * 0.006;
+    const y = surfaceTerrainHeight(x, z) + thick * 0.35;
+    quat.setFromAxisAngle(up, rnd() * Math.PI * 2);
+    pos.set(x, y, z);
+    scl.set(lx, thick, lz);
+    tmp.compose(pos, quat, scl);
+    slabs.push({ matrix: tmp.clone(), color: tintPathStoneInstanceColor(rnd()) });
+  }
+
+  return { pebbles, slabs };
+}
+
+function applyInstanceColors(mesh: InstancedMesh, placements: StonePlacement[]) {
+  const colors = new Float32Array(placements.length * 3);
+  placements.forEach((p, i) => {
+    colors[i * 3] = p.color.r;
+    colors[i * 3 + 1] = p.color.g;
+    colors[i * 3 + 2] = p.color.b;
+  });
+  mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
+  mesh.instanceColor.needsUpdate = true;
 }
 
 export function InstancedSpawnPathDecor({ graphicsTierId }: InstancedSpawnPathDecorProps) {
+  const textures = useSaraktWorldTextures();
   const { pebbles, slabs } = decorCounts(graphicsTierId);
   const pebbleRef = useRef<InstancedMesh>(null);
   const slabRef = useRef<InstancedMesh>(null);
 
-  const pebbleGeo = useMemo(() => new DodecahedronGeometry(1, 0), []);
-  const slabGeo = useMemo(() => new BoxGeometry(1, 1, 1), []);
-
-  const pebbleMat = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#7a7388",
-        roughness: 0.82,
-        metalness: 0.08,
-        flatShading: true,
-      }),
+  const pebbleGeo = useMemo(
+    () => buildJitteredPebbleGeometry(1, 14, 12, 0.1, 17),
     [],
   );
+  const slabGeo = useMemo(() => buildJitteredPebbleGeometry(1, 10, 8, 0.06, 23), []);
 
-  const slabMat = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: "#8a8298",
-        roughness: 0.78,
-        metalness: 0.06,
-        flatShading: true,
-      }),
-    [],
-  );
+  const stoneMat = useMemo(() => {
+    const pathMap = textures?.v3?.path ?? textures?.path ?? null;
+    const mat = createSaraktPathStoneMaterial(pathMap ?? null);
+    mat.vertexColors = true;
+    return mat;
+  }, [textures]);
 
-  const pebbleMatrices = useMemo(
-    () => scatterAlongPath(pebbles, 3107, "pebble"),
-    [pebbles],
-  );
-  const slabMatrices = useMemo(
-    () => scatterAlongPath(slabs, 3109, "slab"),
-    [slabs],
+  const placement = useMemo(
+    () => scatterAlongPath(pebbles, slabs, 3107 + pebbles * 3),
+    [pebbles, slabs],
   );
 
   useEffect(() => {
     const mesh = pebbleRef.current;
     if (!mesh) return;
-    pebbleMatrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+    placement.pebbles.forEach((p, i) => mesh.setMatrixAt(i, p.matrix));
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.count = pebbleMatrices.length;
+    mesh.count = placement.pebbles.length;
+    applyInstanceColors(mesh, placement.pebbles);
     mesh.computeBoundingSphere();
-  }, [pebbleMatrices]);
+  }, [placement.pebbles]);
 
   useEffect(() => {
     const mesh = slabRef.current;
     if (!mesh) return;
-    slabMatrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+    placement.slabs.forEach((p, i) => mesh.setMatrixAt(i, p.matrix));
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.count = slabMatrices.length;
+    mesh.count = placement.slabs.length;
+    applyInstanceColors(mesh, placement.slabs);
     mesh.computeBoundingSphere();
-  }, [slabMatrices]);
+  }, [placement.slabs]);
 
-  if (pebbles === 0 && slabs === 0) return null;
+  if (!textures || (pebbles === 0 && slabs === 0)) return null;
 
   return (
     <group>
       <instancedMesh
         ref={pebbleRef}
-        args={[pebbleGeo, pebbleMat, Math.max(pebbles, 1)]}
+        args={[pebbleGeo, stoneMat, Math.max(pebbles, 1)]}
         frustumCulled
-        castShadow
         receiveShadow
       />
       {slabs > 0 ? (
         <instancedMesh
           ref={slabRef}
-          args={[slabGeo, slabMat, Math.max(slabs, 1)]}
+          args={[slabGeo, stoneMat, Math.max(slabs, 1)]}
           frustumCulled
-          castShadow
           receiveShadow
         />
       ) : null}

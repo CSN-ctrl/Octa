@@ -115,7 +115,7 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
       <group
         position={[focalX, surfaceTerrainHeight(focalX, focalZ), focalZ]}
         rotation={[0, 0.28, 0]}
-        scale={1.35}
+        scale={1.48}
       >
         <mesh
           geometry={rockGeo}

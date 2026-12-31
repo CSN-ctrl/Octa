@@ -13,6 +13,7 @@ import { SpawnPathAccentTufts } from "@/components/world/surface/SpawnPathAccent
 import { TreeBaseGrassTufts } from "@/components/world/surface/TreeBaseGrassTufts";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
 import { InstancedSpawnPathDecor } from "@/components/world/surface/InstancedSpawnPathDecor";
+import { InstancedMidFieldGroundCover } from "@/components/world/surface/InstancedMidFieldGroundCover";
 import { loadSaraktOnyroManifest, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
@@ -82,6 +83,7 @@ export function SurfaceFloraAndRocks({
   return (
     <group>
       <SurfaceLandmarks cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+      <InstancedMidFieldGroundCover graphicsTierId={graphicsTierId} />
       <InstancedSurfaceFlora
         cyclePhase={cyclePhase}
         grassCount={counts.grass}

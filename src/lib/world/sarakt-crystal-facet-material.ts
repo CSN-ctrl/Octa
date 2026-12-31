@@ -10,7 +10,7 @@ export function createSaraktCrystalFacetMaterial(): MeshStandardMaterial {
     metalness: 0.12,
     flatShading: true,
     emissive: new Color("#c8b4f0"),
-    emissiveIntensity: 0.2,
+    emissiveIntensity: 0.32,
   });
   const prevKey =
     typeof mat.customProgramCacheKey === "function"

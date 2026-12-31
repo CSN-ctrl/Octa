@@ -38,6 +38,14 @@ const NIGHT_CROWN_RIM_CLOSEUP_POSE = {
   pitch: 0.2,
 };
 
+/** Framed silver outcrop + white crystal (path-left landmark at ~17 m). */
+const NIGHT_CRYSTAL_LANDMARK_POSE = {
+  x: 7.25,
+  z: -11.35,
+  yaw: -0.35,
+  pitch: 0.1,
+};
+
 async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
 }
@@ -134,6 +142,10 @@ async function surfaceFlow(page) {
   await clickPreset(page, "night");
   await waitMs(1800);
   await captureScene(page, "surface-night-medium");
+
+  await setCameraPose(page, NIGHT_CRYSTAL_LANDMARK_POSE);
+  await waitMs(2600);
+  await captureScene(page, "surface-night-crystal-landmark-medium");
 
   await setCameraPose(page, NIGHT_PATH_CLOSEUP_POSE);
   await waitMs(2200);
