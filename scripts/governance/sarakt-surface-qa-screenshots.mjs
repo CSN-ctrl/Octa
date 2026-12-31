@@ -31,11 +31,12 @@ const NIGHT_PATH_CLOSEUP_POSE = {
 };
 
 /** Frame one painted crown edge against the night sky (crimson rim read). */
+/** Left framing giant — stand close, yaw toward trunk, pitch up into crown silhouette vs sky. */
 const NIGHT_CROWN_RIM_CLOSEUP_POSE = {
-  x: -4.35,
-  z: -6.55,
-  yaw: 0.42,
-  pitch: -0.58,
+  x: -3.75,
+  z: -8.15,
+  yaw: Math.atan2(-5.15 - -3.75, -10.05 - -8.15),
+  pitch: 0.58,
 };
 
 async function waitMs(ms) {
@@ -53,7 +54,16 @@ async function setCameraPose(page, pose) {
   await page.evaluate((p) => {
     window.dispatchEvent(new CustomEvent("sarakt-surface-set-pose", { detail: p }));
   }, pose);
-  await waitMs(650);
+  await page.waitForFunction(
+    (p) => {
+      const cam = window.__THREE_CAMERA__;
+      if (!cam) return false;
+      return Math.hypot(cam.position.x - p.x, cam.position.z - p.z) < 0.35;
+    },
+    { timeout: 12_000 },
+    pose,
+  );
+  await waitMs(900);
 }
 
 async function enterSurface(page) {
@@ -144,11 +154,17 @@ async function surfaceFlow(page) {
   await clickPreset(page, "night");
   await waitMs(2200);
   await captureScene(page, "surface-night-high-default");
-  await page.evaluate(() => {
-    document.documentElement.dataset.saraktRimDebug = "0";
-  });
-  await setCameraPose(page, NIGHT_CROWN_RIM_CLOSEUP_POSE);
-  await waitMs(3200);
+
+  const { x: cx, z: cz, yaw: cyaw, pitch: cpitch } = NIGHT_CROWN_RIM_CLOSEUP_POSE;
+  await page.goto(
+    `${baseUrl}/world?saraktQaPose=${cx},${cz},${cyaw},${cpitch}`,
+    { waitUntil: "networkidle2", timeout: 60_000 },
+  );
+  await enterSurface(page);
+  await setGraphicsTier(page, "high");
+  await waitMs(2000);
+  await clickPreset(page, "night");
+  await waitMs(4200);
   await captureScene(page, "surface-night-crown-rim-closeup");
 
   await page.goto(`${baseUrl}/world?saraktRimDebug=1`, { waitUntil: "networkidle2", timeout: 60_000 });

@@ -12,6 +12,8 @@ import {
 
 export function useGroundedSurfaceControls(enabled: boolean) {
   const [pose, setPose] = useState<GroundedPose>(DEFAULT_GROUNDED_POSE);
+  const poseRef = useRef(pose);
+  poseRef.current = pose;
   const keysRef = useRef(new Set<string>());
   const moveRef = useRef<MoveInput>({ forward: 0, strafe: 0 });
   const dragging = useRef(false);
@@ -36,7 +38,33 @@ export function useGroundedSurfaceControls(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    const reset = () => setPose(DEFAULT_GROUNDED_POSE);
+    const applyQaPoseFromUrl = () => {
+      if (typeof window === "undefined") return;
+      const raw = new URLSearchParams(window.location.search).get("saraktQaPose");
+      if (!raw) return;
+      const parts = raw.split(",").map((s) => Number(s.trim()));
+      if (parts.length < 4 || parts.some((n) => Number.isNaN(n))) return;
+      const [x, z, yaw, pitch] = parts as [number, number, number, number];
+      const next = syncGroundedHeight({
+        x,
+        z,
+        y: DEFAULT_GROUNDED_POSE.y,
+        yaw,
+        pitch: clampGroundedPitch(pitch),
+      });
+      poseRef.current = next;
+      setPose(next);
+    };
+    applyQaPoseFromUrl();
+    const reset = () => {
+      const raw = new URLSearchParams(window.location.search).get("saraktQaPose");
+      if (raw) {
+        applyQaPoseFromUrl();
+        return;
+      }
+      poseRef.current = DEFAULT_GROUNDED_POSE;
+      setPose(DEFAULT_GROUNDED_POSE);
+    };
     const onSetPose = (ev: Event) => {
       const detail = (ev as CustomEvent<Partial<GroundedPose>>).detail;
       if (!detail) return;
@@ -44,15 +72,15 @@ export function useGroundedSurfaceControls(enabled: boolean) {
       const z = detail.z ?? DEFAULT_GROUNDED_POSE.z;
       const yaw = detail.yaw ?? DEFAULT_GROUNDED_POSE.yaw;
       const pitch = detail.pitch ?? DEFAULT_GROUNDED_POSE.pitch;
-      setPose(
-        syncGroundedHeight({
-          x,
-          z,
-          y: detail.y ?? DEFAULT_GROUNDED_POSE.y,
-          yaw,
-          pitch: clampGroundedPitch(pitch),
-        }),
-      );
+      const next = syncGroundedHeight({
+        x,
+        z,
+        y: detail.y ?? DEFAULT_GROUNDED_POSE.y,
+        yaw,
+        pitch: clampGroundedPitch(pitch),
+      });
+      poseRef.current = next;
+      setPose(next);
     };
     window.addEventListener("sarakt-surface-reset-camera", reset);
     window.addEventListener("sarakt-surface-set-pose", onSetPose);
@@ -112,6 +140,7 @@ export function useGroundedSurfaceControls(enabled: boolean) {
 
   return {
     pose,
+    poseRef,
     setPose,
     pointerHandlers: {
       onPointerDown,

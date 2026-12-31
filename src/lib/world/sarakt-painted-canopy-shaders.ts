@@ -12,7 +12,7 @@ import type { Vector3 } from "three";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v60-crimson-rim";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v62-crimson-fresnel";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -81,19 +81,16 @@ if (uCanopyTexDebug > 0.5) {
   float saraktRimDy = dFdy(texSoftA);
   float saraktRimScreen = smoothstep(0.012, 0.24, sqrt(saraktRimDx * saraktRimDx + saraktRimDy * saraktRimDy));
   float saraktRimMask = clamp(max(saraktRimFringe, saraktRimScreen * saraktRimAlphaE), 0.0, 1.0);
-  float saraktRimThin = pow(saraktRimMask, 1.42);
+  float saraktRimThin = pow(saraktRimMask, 2.6);
   float saraktRimEdge = smoothstep(0.42, 0.04, texSoftA) * (1.0 - smoothstep(0.0, 0.78, texSoftA));
-  float saraktRimNight = max(saraktRimThin, saraktRimEdge * 0.9) * uNightCanopy * (1.0 - uDuskCanopy * 0.3);
+  float saraktRimNight = max(saraktRimThin, saraktRimEdge * 0.72) * uNightCanopy * (1.0 - uDuskCanopy * 0.3);
   vec3 saraktRimColor = vec3(0.902, 0.173, 0.102);
-  float saraktRimAmt = clamp(saraktRimNight * 7.85, 0.0, 1.0);
+  float saraktRimAmt = clamp(saraktRimNight * 0.92, 0.0, 0.88);
   if (uRimDebug > 0.5) {
     saraktRimColor = vec3(1.0, 0.0, 0.0);
     saraktRimAmt = 0.0;
   }
-  float saraktSkyRim = pow(clamp(1.0 - abs(hem * 2.0 - 1.0), 0.0, 1.0), 2.2)
-    * saraktRimAlphaE * uNightCanopy * (1.0 - uDuskCanopy * 0.35);
-  float saraktRimMix = clamp(saraktRimAmt + saraktSkyRim * 0.62, 0.0, 1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, saraktRimColor, saraktRimMix);
+  diffuseColor.rgb = mix(diffuseColor.rgb, saraktRimColor, saraktRimAmt);
   if (uRimDebug > 0.5) {
     diffuseColor.rgb = vec3(1.0, 0.0, 0.0);
   }
@@ -119,11 +116,13 @@ float saraktAdy = dFdy(diffuseColor.a);
 float saraktScreenEdge = smoothstep(0.015, 0.2, sqrt(saraktAdx * saraktAdx + saraktAdy * saraktAdy));
 float saraktCardRim = max(saraktLobeFringe, saraktScreenEdge * saraktAlphaEdgeE);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-saraktCardRim = max(saraktCardRim, smoothstep(0.88, 0.28, 1.0 - saraktNdV) * saraktAlphaEdgeE * 0.82);
-float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 1.22) * 1.05;
+float saraktFresnel = pow(1.0 - saraktNdV, 3.2);
+float saraktSilhouette = smoothstep(0.58, 0.94, saraktFresnel) * saraktAlphaEdgeE;
+saraktCardRim = max(saraktCardRim * 0.42, saraktSilhouette);
+float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 2.1);
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
 vec3 saraktGlowCol = vec3(0.902, 0.173, 0.102);
-float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * max(uTipGlow, 0.38) * 22.0;
+float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * 22.0;
 if (uRimDebug > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 1.8;
 } else {
@@ -247,8 +246,8 @@ export function updatePaintedCanopyMaterialFrame(
   } else {
     // Shader map/tint owns night plum; keep multiply neutral so crimson rim is not crushed.
     material.color.set("#ffffff");
-    material.emissive.set("#8a1810");
-    material.emissiveIntensity = Math.min(0.22, nightForShader * scale * 0.16);
+    material.emissive.set("#000000");
+    material.emissiveIntensity = 0;
   }
 
   const shader = material.userData.shader as

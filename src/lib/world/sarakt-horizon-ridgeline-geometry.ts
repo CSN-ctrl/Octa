@@ -87,6 +87,9 @@ export function buildDistantMountainRingGeometry(
   const indices: number[] = [];
 
   const bandSpan = Math.max(0.01, heightMax - heightMin);
+  const colors = new Float32Array(verts * 3);
+  let minTop = Infinity;
+  let maxTop = -Infinity;
 
   for (let i = 0; i <= radialSegments; i++) {
     const t = i / radialSegments;
@@ -98,15 +101,22 @@ export function buildDistantMountainRingGeometry(
       triWave(ang + 0.9, 71) * 0.09;
     const bucket = Math.floor(t * 8);
     const facet = ((bucket * 11 + 5) % 8) / 7;
-    const hNorm = Math.min(1, Math.max(0, 0.22 + jagged * 0.38 + facet * 0.38));
-    const basePeakH = heightMin + bandSpan * hNorm;
+    const hNorm = Math.min(1, Math.max(0, 0.12 + jagged * 0.32 + facet * 0.48));
+    const bandBase = heightMin + bandSpan * (0.28 + hNorm * 0.42);
+    const macroCell = (ang / (Math.PI * 2)) * 7;
+    const macroFrac = macroCell - Math.floor(macroCell);
+    const macroTri = 1 - Math.abs(macroFrac * 2 - 1);
+    const macroBoost = macroTri * bandSpan * 2.85;
     const topRipple =
       triWave(ang, 9) * 0.42 +
       triWave(ang, 17) * 0.28 +
       triWave(ang, 29) * 0.18 +
       triWave(ang + 1.1, 43) * 0.1;
     const rippleNorm = topRipple * 0.5 + 0.5;
-    const peakH = basePeakH + (rippleNorm - 0.5) * bandSpan * 0.4;
+    const peakH =
+      bandBase + macroBoost + (rippleNorm - 0.5) * bandSpan * 0.42;
+    minTop = Math.min(minTop, bandBase);
+    maxTop = Math.max(maxTop, peakH);
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
     const x = cx + cos * radius;
@@ -130,6 +140,26 @@ export function buildDistantMountainRingGeometry(
     normals[top * 3 + 2] = nz;
   }
 
+  if (!Number.isFinite(minTop)) {
+    minTop = heightMin;
+    maxTop = heightMax;
+  }
+  const topSpan = Math.max(0.01, maxTop - minTop);
+  for (let i = 0; i <= radialSegments; i++) {
+    const botVi = i * 2;
+    const topVi = i * 2 + 1;
+    const topY = positions[topVi * 3 + 1]!;
+    const heightT = Math.min(1, Math.max(0, (topY - minTop) / topSpan));
+    for (const [vi, hT] of [
+      [botVi, 0],
+      [topVi, heightT],
+    ] as const) {
+      colors[vi * 3] = 0.22 + hT * 0.38;
+      colors[vi * 3 + 1] = 0.18 + hT * 0.42;
+      colors[vi * 3 + 2] = 0.3 + hT * 0.48;
+    }
+  }
+
   for (let i = 0; i < radialSegments; i++) {
     const a = i * 2;
     const b = a + 1;
@@ -140,6 +170,7 @@ export function buildDistantMountainRingGeometry(
 
   const geo = new BufferGeometry();
   geo.setAttribute("position", new BufferAttribute(positions, 3));
+  geo.setAttribute("color", new BufferAttribute(colors, 3));
   geo.setAttribute("normal", new BufferAttribute(normals, 3));
   geo.setIndex(indices);
   geo.computeBoundingSphere();

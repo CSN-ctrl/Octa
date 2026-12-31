@@ -93,7 +93,7 @@ function SaraktSurfaceSceneInner({
 }: SaraktSurfaceSceneProps) {
   const skyHorizonStrip = useSaraktHorizonLayerVisible("skyHorizonStrip");
   const { camera, scene } = useThree();
-  const { pose, pointerHandlers } = useGroundedSurfaceControls(active);
+  const { poseRef, pointerHandlers } = useGroundedSurfaceControls(active);
   const hemi = useMemo(() => hemisphereIntensities(cyclePhase), [cyclePhase]);
   const sunDir = useMemo(() => sunDirectionFromPhase(cyclePhase), [cyclePhase]);
   const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
@@ -109,6 +109,7 @@ function SaraktSurfaceSceneInner({
   useFrame(() => {
     if (!active) return;
     const nFrame = nightBlend(cyclePhaseRef.current);
+    const pose = poseRef.current;
     const look = new Vector3(
       pose.x + Math.sin(pose.yaw) * Math.cos(pose.pitch),
       pose.y + Math.sin(pose.pitch),
@@ -116,6 +117,7 @@ function SaraktSurfaceSceneInner({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
+    (window as unknown as { __THREE_CAMERA__?: typeof camera }).__THREE_CAMERA__ = camera;
     const daySkyBg = new Color("#6f4eb8");
     const nightSkyBg = new Color("#08070d");
     scene.background = daySkyBg.clone().lerp(nightSkyBg, nFrame * 0.94);
@@ -134,18 +136,19 @@ function SaraktSurfaceSceneInner({
         directionalLightIntensity(cyclePhaseRef.current) * (nFrame < 0.2 ? 1.12 : 1);
       sun.color.set("#fff8f0").lerp(new Color("#b8c8ff"), nFrame * 0.72);
       const ty = surfaceTerrainHeight(pose.x, pose.z) + 0.2;
-      sunTarget.position.set(
-        pose.x + Math.sin(pose.yaw) * 22,
-        ty,
-        pose.z + Math.cos(pose.yaw) * 22,
-      );
+      sunTarget.position.set(pose.x, ty, pose.z);
       sun.position.set(
         sunTarget.position.x + sunDirFrame[0] * 38,
         sunTarget.position.y + Math.max(12, sunDirFrame[1] * 38),
         sunTarget.position.z + sunDirFrame[2] * 38,
       );
+      const cam = sun.shadow.camera;
+      cam.left = -72;
+      cam.right = 72;
+      cam.top = 72;
+      cam.bottom = -72;
+      cam.updateProjectionMatrix();
       sun.target.updateMatrixWorld();
-      sun.shadow.camera.updateProjectionMatrix();
     }
     const moon = moonLightRef.current;
     if (moon) {
@@ -228,14 +231,15 @@ function SaraktSurfaceSceneInner({
               directionalLightIntensity(cyclePhase) * (nightBlend(cyclePhase) < 0.2 ? 1.12 : 1)
             }
             castShadow={graphicsTierId !== "low"}
-            shadow-mapSize-width={graphicsTierId === "high" ? 1024 : 512}
-            shadow-mapSize-height={graphicsTierId === "high" ? 1024 : 512}
-            shadow-camera-left={-52}
-            shadow-camera-right={52}
-            shadow-camera-top={52}
-            shadow-camera-bottom={-52}
+            shadow-mapSize-width={graphicsTierId === "high" ? 2048 : 512}
+            shadow-mapSize-height={graphicsTierId === "high" ? 2048 : 512}
+            shadow-camera-left={-72}
+            shadow-camera-right={72}
+            shadow-camera-top={72}
+            shadow-camera-bottom={-72}
             shadow-camera-near={0.5}
-            shadow-camera-far={120}
+            shadow-camera-far={160}
+            shadow-radius={3}
             shadow-bias={-0.00012}
             shadow-normalBias={0.04}
           >

@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v46-near-moss";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v50-path-shade";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -115,6 +115,9 @@ float rockMask = smoothstep(0.62, 0.88, rockMacro) * (1.0 - pathMask * 0.88);
 
 vec3 plumSoil = vec3(0.165, 0.102, 0.255);
 vec3 soilBase = mix(plumSoil, soilC.rgb * 0.58, 0.88);
+float nearSoilVar = smoothstep(16.0, 4.0, spawnDist);
+soilBase = mix(soilBase, soilC.rgb * (0.68 + saraktNoise(xz * 0.22) * 0.28), nearSoilVar * 0.78);
+soilBase = mix(soilBase, mix(vec3(0.2, 0.12, 0.28), vec3(0.28, 0.18, 0.34), saraktNoise(xz * 0.55)), nearSoilVar * 0.42);
 vec3 col = soilBase;
 col = mix(col, rockC.rgb * 0.9, rockMask * 0.72);
 
@@ -125,7 +128,10 @@ float mossField = mossA * 0.5 + mossB * 0.32 + mossC2 * 0.18;
 float mossBlend = smoothstep(0.42, 0.82, mossField);
 mossBlend *= smoothstep(0.18, 0.48, mossField + mossB * 0.35);
 mossBlend *= 1.0 - clamp(pathMask * 1.08, 0.0, 1.0);
-mossBlend *= smoothstep(4.0, 22.0, spawnDist) * 0.38 + 0.1;
+float nearPatch = smoothstep(18.0, 3.5, spawnDist);
+mossBlend = max(mossBlend, nearPatch * (0.52 + mossField * 0.72) * (1.0 - pathMask * 0.92));
+mossBlend *= smoothstep(2.0, 24.0, spawnDist) * 0.42 + 0.48;
+col *= 1.0 + nearPatch * 0.32;
 
 float soilL = saraktLuma(col);
 vec3 mossTex = mix(col, mossC.rgb * vec3(0.52, 0.48, 0.62), 0.62);
@@ -161,7 +167,8 @@ float shadeU = (xz.x + uShadeExtent) / (2.0 * uShadeExtent);
 float shadeV = 1.0 - (xz.y + uShadeExtent) / (2.0 * uShadeExtent);
 vec2 shadeUv = clamp(vec2(shadeU, shadeV), 0.002, 0.998);
 float canopyShadeMul = texture2D(uCanopyShade, shadeUv).r;
-col *= clamp(canopyShadeMul, 0.12, 1.0);
+float shadeMul = clamp(mix(canopyShadeMul, 1.0, pathMix * 0.92), 0.42, 1.0);
+col *= mix(shadeMul, 1.0, nearPatch * 0.18);
 
 diffuseColor.rgb = col;
 `;

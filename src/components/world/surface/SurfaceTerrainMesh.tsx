@@ -103,7 +103,7 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     syncTerrainCanopyShadeUniform(mat);
   });
 
-  return <mesh geometry={geometry} receiveShadow castShadow material={material} renderOrder={0} />;
+  return <mesh geometry={geometry} receiveShadow={false} castShadow material={material} renderOrder={0} />;
 }
 
 export { surfaceTerrainHeight as sampleSurfaceYAt } from "@/lib/world/surface-terrain";
