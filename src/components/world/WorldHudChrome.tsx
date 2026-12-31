@@ -80,11 +80,17 @@ export function WorldHudChrome({
     };
   }, [isNarrowViewport, reducedMotion]);
 
+  useEffect(() => {
+    if (isNarrowViewport && mobileHudFaded) {
+      setHudPanelExpanded(false);
+    }
+  }, [isNarrowViewport, mobileHudFaded]);
+
   const mobileFadeActive = isNarrowViewport && mobileHudFaded && !reducedMotion;
   const fadeChrome = reducedMotion
     ? "opacity-100"
     : mobileFadeActive
-      ? "pointer-events-none opacity-[0.12] transition-opacity duration-500"
+      ? "pointer-events-none invisible opacity-0 transition-opacity duration-500"
       : "opacity-100 transition-opacity duration-300";
 
   useEffect(() => {

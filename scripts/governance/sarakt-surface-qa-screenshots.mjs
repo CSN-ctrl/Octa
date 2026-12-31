@@ -87,7 +87,22 @@ async function enterSurface(page) {
   await resetCamera(page);
 }
 
+async function wakeMobileHud(page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
+    window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  });
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="world-hud-root"]')?.getAttribute("data-mobile-hud-faded") ===
+      "false",
+    { timeout: 5000 },
+  );
+  await waitMs(200);
+}
+
 async function expandHudIfNeeded(page) {
+  await wakeMobileHud(page);
   const expand = await page.$('[data-testid="world-hud-panel-expand"]');
   if (expand) await expand.click();
   await waitMs(400);
@@ -226,12 +241,19 @@ async function main() {
   await mobile.setViewport(MOBILE);
   await mobile.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
   await enterSurface(mobile);
+  await wakeMobileHud(mobile);
   await setGraphicsTier(mobile, "medium");
   await waitMs(2400);
   await resetCamera(mobile);
   await clickPreset(mobile, "day");
   await waitMs(2800);
   await captureScene(mobile, "surface-day-mobile");
+  await wakeMobileHud(mobile);
+  await mobile.click('[data-testid="world-hud-panel-expand"]');
+  await waitMs(600);
+  await captureScene(mobile, "surface-mobile-controls-visible");
+  await waitMs(4200);
+  await captureScene(mobile, "surface-mobile-controls-faded");
   await waitMs(4200);
   await captureScene(mobile, "surface-day-mobile-faded");
 

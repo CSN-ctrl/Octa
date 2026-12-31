@@ -3,10 +3,28 @@ import puppeteer from "puppeteer-core";
 import { PNG } from "pngjs";
 import { readFileSync } from "node:fs";
 
-async function expandHud(page) {
+async function wakeMobileHud(page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
+    window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  });
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="world-hud-root"]')?.getAttribute("data-mobile-hud-faded") ===
+      "false",
+    { timeout: 5000 },
+  );
+  await new Promise((r) => setTimeout(r, 200));
+}
+
+async function expandHud(page, { mobile = false } = {}) {
+  if (mobile) await wakeMobileHud(page);
   const expand = await page.$('[data-testid="world-hud-panel-expand"]');
   if (expand) await expand.click();
   await new Promise((r) => setTimeout(r, 400));
+  if (mobile) {
+    await page.waitForSelector('[data-testid="day-night-preset-day"]', { visible: true, timeout: 8000 });
+  }
 }
 
 async function enterSurface(page) {
@@ -50,10 +68,12 @@ const mobile = await browser.newPage();
 listen(mobile, "mobile");
 await mobile.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true });
 await enterSurface(mobile);
-await expandHud(mobile);
+await expandHud(mobile, { mobile: true });
+await wakeMobileHud(mobile);
 await mobile.click('[data-testid="world-graphics-tier-medium"]');
 await new Promise((r) => setTimeout(r, 800));
 for (const preset of ["day", "dusk", "night"]) {
+  await wakeMobileHud(mobile);
   await mobile.click(`[data-testid="day-night-preset-${preset}"]`);
   await new Promise((r) => setTimeout(r, 1800));
 }
