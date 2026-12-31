@@ -10,7 +10,10 @@ import {
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
-import { applyPaintedTerrainSplatShader } from "@/lib/world/terrain-splat-shader";
+import {
+  applyPaintedTerrainSplatShader,
+  syncTerrainCanopyShadeUniform,
+} from "@/lib/world/terrain-splat-shader";
 import { buildCanopyShadeMaskTexture } from "@/lib/world/sarakt-canopy-shade-mask";
 import { buildSurfaceTreePlacements } from "@/lib/world/sarakt-surface-tree-placements";
 import { surfaceTerrainSegmentsForTier } from "@/lib/world/surface-visual-quality";
@@ -71,6 +74,8 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     mat.userData.veinsMap = v3.soilVeinsEmissive;
     mat.userData.canopyShadeMap = canopyShadeMap;
     applyPaintedTerrainSplatShader(mat);
+    syncTerrainCanopyShadeUniform(mat);
+    mat.needsUpdate = true;
     matRef.current = mat;
     return mat;
   }, [textures, canopyShadeMap]);
@@ -83,9 +88,7 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     };
     shader.uniforms.uNight.value = night;
     mat.userData.canopyShadeMap = canopyShadeMap;
-    if (shader.uniforms.uCanopyShade) {
-      (shader.uniforms.uCanopyShade as { value: unknown }).value = canopyShadeMap;
-    }
+    syncTerrainCanopyShadeUniform(mat);
   });
 
   return <mesh geometry={geometry} receiveShadow castShadow material={material} renderOrder={0} />;

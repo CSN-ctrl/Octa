@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v40-canopy-shade";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v41-canopy-shade-rgba";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -169,7 +169,9 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
       : null;
   material.customProgramCacheKey = () => {
     const mapId = material.map?.uuid ?? "nomap";
-    return `${CACHE_KEY}-${mapId}-${prevKey ? prevKey() : ""}`;
+    const shadeId =
+      (material.userData.canopyShadeMap as Texture | undefined)?.uuid ?? "noshade";
+    return `${CACHE_KEY}-${mapId}-${shadeId}-${prevKey ? prevKey() : ""}`;
   };
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -199,5 +201,17 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", FRAG_SPLAT);
     }
     material.userData.splatShader = shader;
+    syncTerrainCanopyShadeUniform(material);
   };
+}
+
+export function syncTerrainCanopyShadeUniform(material: MeshLambertMaterial): void {
+  const shader = material.userData.splatShader as
+    | { uniforms: { uCanopyShade?: { value: Texture } } }
+    | undefined;
+  const tex =
+    (material.userData.canopyShadeMap as Texture | undefined) ?? canopyShadeFallbackTexture();
+  if (shader?.uniforms?.uCanopyShade) {
+    shader.uniforms.uCanopyShade.value = tex;
+  }
 }

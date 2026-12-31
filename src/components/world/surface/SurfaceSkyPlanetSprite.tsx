@@ -1,13 +1,18 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
+import { useThree } from "@react-three/fiber";
 import {
   CanvasTexture,
-  Group,
   Mesh,
   MeshBasicMaterial,
   SRGBColorSpace,
 } from "three";
 import { skyNightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { SurfaceCameraPortal } from "@/components/world/surface/SurfaceCameraPortal";
+import {
+  perspectiveCameraAspect,
+  perspectiveCameraFovRad,
+} from "@/lib/world/surface-perspective-camera";
 
 function planetDiscTexture(): CanvasTexture {
   const size = 128;
@@ -31,9 +36,7 @@ type SurfaceSkyPlanetSpriteProps = {
   cyclePhase: number;
 };
 
-/** Camera-fixed sky planet (~3.5°), upper-left third, fog/depth off. */
-export function SurfaceSkyPlanetSprite({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
-  const rigRef = useRef<Group>(null);
+function SkyPlanetDisc({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
   const meshRef = useRef<Mesh>(null);
   const { camera } = useThree();
 
@@ -45,42 +48,42 @@ export function SurfaceSkyPlanetSprite({ cyclePhase }: SurfaceSkyPlanetSpritePro
         transparent: true,
         opacity: 0.35,
         fog: false,
-        depthTest: false,
+        depthTest: true,
         depthWrite: false,
+        toneMapped: false,
       }),
     [map],
   );
 
   useFrame(() => {
-    const rig = rigRef.current;
-    if (!rig) return;
+    const mesh = meshRef.current;
+    if (!mesh) return;
     const night = skyNightBlend(cyclePhase);
-    const dist = 96;
-    const vFov = (camera.fov * Math.PI) / 180;
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    const angularRadius = (3.5 * Math.PI) / 180;
-    const discSize = Math.tan(angularRadius) * dist * 2;
-    const leftFrac = 0.28;
-    const upFrac = 0.28;
-    const localX = -Math.tan(hFov / 2) * dist * leftFrac;
-    const localY = Math.tan(vFov / 2) * dist * upFrac;
+    const dist = 42;
+    const vFov = perspectiveCameraFovRad(camera);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
+    const angularRadius = (3.6 * Math.PI) / 180;
+    const discSize = Math.tan(angularRadius) * dist * 2.2;
+    const localX = -Math.tan(hFov / 2) * dist * 0.34;
+    const localY = Math.tan(vFov / 2) * dist * 0.3;
 
-    rig.position.copy(camera.position);
-    rig.quaternion.copy(camera.quaternion);
-    const child = rig.children[0] as Mesh | undefined;
-    if (child) {
-      child.position.set(localX, localY, -dist);
-      child.scale.set(discSize, discSize, 1);
-    }
+    mesh.position.set(localX, localY, -dist);
+    mesh.scale.set(discSize, discSize, 1);
     mat.opacity = 0.35 + night * 0.25;
-    mat.color.setRGB(0.92 + night * 0.06, 0.88 + night * 0.08, 0.98);
   });
 
   return (
-    <group ref={rigRef} renderOrder={-1}>
-      <mesh ref={meshRef} material={mat} renderOrder={-1} frustumCulled={false}>
-        <circleGeometry args={[0.5, 48]} />
-      </mesh>
-    </group>
+    <mesh ref={meshRef} material={mat} renderOrder={15} frustumCulled={false}>
+      <circleGeometry args={[0.5, 48]} />
+    </mesh>
+  );
+}
+
+/** Camera-fixed sky planet (~3.5°), upper-left third. */
+export function SurfaceSkyPlanetSprite({ cyclePhase }: SurfaceSkyPlanetSpriteProps) {
+  return (
+    <SurfaceCameraPortal>
+      <SkyPlanetDisc cyclePhase={cyclePhase} />
+    </SurfaceCameraPortal>
   );
 }

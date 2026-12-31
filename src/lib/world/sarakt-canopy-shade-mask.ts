@@ -2,21 +2,21 @@ import {
   ClampToEdgeWrapping,
   DataTexture,
   LinearFilter,
-  RedFormat,
+  RGBAFormat,
   UnsignedByteType,
 } from "three";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { SURFACE_HALF_EXTENT } from "@/lib/world/surface-terrain";
 
 const MASK_SIZE = 256;
-const MIN_ALBEDO_MUL = 0.55;
+const MIN_ALBEDO_MUL = 0.38;
 
 function canopyFootprintRadius(tree: TreePlacement): number {
   const variant = tree.sizeVariant ?? "forest";
   const scale = tree.scale ?? 1;
-  if (variant === "framing") return 3.65 * scale;
-  if (variant === "hero") return 3.1 * scale;
-  return 2.25 * scale;
+  if (variant === "framing") return 3.85 * scale;
+  if (variant === "hero") return 3.25 * scale;
+  return 2.4 * scale;
 }
 
 function smoothFalloff(t: number): number {
@@ -24,20 +24,26 @@ function smoothFalloff(t: number): number {
   return x * x * (3 - 2 * x);
 }
 
-/** 256² multiply mask: 1 = lit ground, ~0.6 under crown centers. */
 let shadeFallback: DataTexture | null = null;
 
 export function canopyShadeFallbackTexture(): DataTexture {
   if (shadeFallback) return shadeFallback;
-  const data = new Uint8Array([255]);
-  shadeFallback = new DataTexture(data, 1, 1, RedFormat, UnsignedByteType);
+  const data = new Uint8Array([255, 255, 255, 255]);
+  shadeFallback = new DataTexture(data, 1, 1, RGBAFormat, UnsignedByteType);
   shadeFallback.needsUpdate = true;
   return shadeFallback;
 }
 
+/** 256² multiply mask (RGBA, .r channel) — 1 = lit, ~0.48 under crowns. */
 export function buildCanopyShadeMaskTexture(trees: TreePlacement[]): DataTexture {
-  const data = new Uint8Array(MASK_SIZE * MASK_SIZE);
-  data.fill(255);
+  const data = new Uint8Array(MASK_SIZE * MASK_SIZE * 4);
+  for (let i = 0; i < MASK_SIZE * MASK_SIZE; i++) {
+    const o = i * 4;
+    data[o] = 255;
+    data[o + 1] = 255;
+    data[o + 2] = 255;
+    data[o + 3] = 255;
+  }
   const extent = SURFACE_HALF_EXTENT;
 
   for (const tree of trees) {
@@ -58,14 +64,18 @@ export function buildCanopyShadeMaskTexture(trees: TreePlacement[]): DataTexture
         if (d2 > r2) continue;
         const t = Math.sqrt(d2) / r;
         const mul = MIN_ALBEDO_MUL + (1 - MIN_ALBEDO_MUL) * smoothFalloff(t);
-        const idx = py * MASK_SIZE + px;
         const byte = Math.round(mul * 255);
-        if (byte < data[idx]!) data[idx] = byte;
+        const idx = (py * MASK_SIZE + px) * 4;
+        if (byte < data[idx]!) {
+          data[idx] = byte;
+          data[idx + 1] = byte;
+          data[idx + 2] = byte;
+        }
       }
     }
   }
 
-  const tex = new DataTexture(data, MASK_SIZE, MASK_SIZE, RedFormat, UnsignedByteType);
+  const tex = new DataTexture(data, MASK_SIZE, MASK_SIZE, RGBAFormat, UnsignedByteType);
   tex.wrapS = ClampToEdgeWrapping;
   tex.wrapT = ClampToEdgeWrapping;
   tex.minFilter = LinearFilter;
