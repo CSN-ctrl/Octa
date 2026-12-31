@@ -14,7 +14,6 @@ import type { TreePlacement } from "@/components/world/surface/BranchingSilverTr
 import { DEFAULT_HERO_ROCK_POSITIONS } from "@/components/world/surface/SurfaceMetallicRocks";
 import { canopyShadeFootprintCenter } from "@/lib/world/sarakt-canopy-shade-mask";
 import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
-import { heroRockVisibleFromDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 function radialContactShadowTexture(): CanvasTexture {
@@ -85,7 +84,6 @@ export function SurfaceContactShadows({
     }
     if (includeHeroRocks) {
       for (const [hx, hz, hs] of DEFAULT_HERO_ROCK_POSITIONS) {
-        if (!heroRockVisibleFromDefaultSpawnView(hx, hz, hs)) continue;
         push(hx, hz, 0.75 * hs);
       }
     }

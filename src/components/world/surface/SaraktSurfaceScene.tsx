@@ -1,6 +1,18 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { Color, FogExp2, Object3D, Vector3, type DirectionalLight, type PointLight } from "three";
+import {
+  Color,
+  FogExp2,
+  Matrix4,
+  Object3D,
+  Quaternion,
+  Raycaster,
+  Vector2,
+  Vector3,
+  type DirectionalLight,
+  type InstancedMesh,
+  type PointLight,
+} from "three";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { SurfaceSkyAtmosphere } from "@/components/world/surface/SurfaceSkyAtmosphere";
 import { SurfaceSkyPlanetSprite } from "@/components/world/surface/SurfaceSkyPlanetSprite";
@@ -106,6 +118,13 @@ function SaraktSurfaceSceneInner({
   const sunTargetRef = useRef<Object3D>(null);
   const fillLightRef = useRef<DirectionalLight>(null);
   const moonLightRef = useRef<PointLight>(null);
+  const surfaceRaycastRef = useRef({ rc: new Raycaster(), ndc: new Vector2() });
+  const matrixScratch = useRef({
+    mat: new Matrix4(),
+    pos: new Vector3(),
+    quat: new Quaternion(),
+    scl: new Vector3(),
+  });
   const fogColor = useMemo(
     () => new Color("#7a58b8").lerp(new Color("#1a1430"), n * 0.92),
     [n],
@@ -124,7 +143,12 @@ function SaraktSurfaceSceneInner({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
-    (window as unknown as { __THREE_CAMERA__?: typeof camera }).__THREE_CAMERA__ = camera;
+    const win = window as unknown as {
+      __THREE_CAMERA__?: typeof camera;
+      __THREE_SCENE__?: typeof scene;
+    };
+    win.__THREE_CAMERA__ = camera;
+    win.__THREE_SCENE__ = scene;
     const daySkyBg = new Color("#6f4eb8");
     const nightSkyBg = new Color("#09080c");
     scene.background = daySkyBg.clone().lerp(nightSkyBg, skyN * 0.95);
@@ -178,6 +202,52 @@ function SaraktSurfaceSceneInner({
     if (moon) {
       moon.position.set(pose.x + 0.2, pose.y + 26, pose.z + 0.4);
       moon.intensity = surfaceMoonFillLightIntensity(cyclePhaseRef.current);
+    }
+
+    if (typeof window !== "undefined") {
+      const { rc, ndc } = surfaceRaycastRef.current;
+      const scratch = matrixScratch.current;
+      (
+        window as unknown as {
+          __SARAKT_SURFACE_RAYCAST_PX__?: (
+            px: number,
+            py: number,
+            frameW: number,
+            frameH: number,
+          ) => Record<string, unknown>;
+        }
+      ).__SARAKT_SURFACE_RAYCAST_PX__ = (px, py, frameW, frameH) => {
+        ndc.set((px / frameW) * 2 - 1, -(py / frameH) * 2 + 1);
+        rc.setFromCamera(ndc, camera);
+        const hits = rc.intersectObject(scene, true);
+        const hit = hits.find((h) => h.object.visible) ?? hits[0];
+        if (!hit) return { error: "no hits", hitCount: hits.length };
+        const obj = hit.object;
+        const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        const payload: Record<string, unknown> = {
+          hitCount: hits.length,
+          distance: hit.distance,
+          point: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
+          object: {
+            name: obj.name || "(unnamed)",
+            type: obj.type,
+            userData: { ...obj.userData },
+            isInstancedMesh: "isInstancedMesh" in obj && (obj as InstancedMesh).isInstancedMesh,
+            instanceId: hit.instanceId ?? null,
+            parentType: obj.parent?.type ?? null,
+          },
+          material: mat
+            ? { type: (mat as { type?: string }).type, color: (mat as { color?: Color }).color?.getHexString?.() }
+            : null,
+        };
+        if ("isInstancedMesh" in obj && (obj as InstancedMesh).isInstancedMesh && hit.instanceId != null) {
+          (obj as InstancedMesh).getMatrixAt(hit.instanceId, scratch.mat);
+          scratch.mat.decompose(scratch.pos, scratch.quat, scratch.scl);
+          payload.instanceMatrixScale = { x: scratch.scl.x, y: scratch.scl.y, z: scratch.scl.z };
+          payload.instancePosition = { x: scratch.pos.x, y: scratch.pos.y, z: scratch.pos.z };
+        }
+        return payload;
+      };
     }
   });
 

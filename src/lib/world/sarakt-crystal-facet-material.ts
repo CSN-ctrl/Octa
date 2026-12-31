@@ -1,6 +1,6 @@
 import { Color, MeshStandardMaterial } from "three";
 
-const FACET_CACHE = "sarakt-crystal-facet-v5-stepped-lilac";
+const FACET_CACHE = "sarakt-crystal-facet-v6-stepped-lilac-contrast";
 
 /** Lavender crystal — stepped facet values, N·L variation, soft base inner glow. */
 export function createSaraktCrystalFacetMaterial(): MeshStandardMaterial {
@@ -43,14 +43,14 @@ export function createSaraktCrystalFacetMaterial(): MeshStandardMaterial {
       vec3 saraktLightDir = normalize(vec3(0.42, 0.88, 0.2));
       float saraktNl = max(dot(saraktFacetN, saraktLightDir), 0.0);
       float saraktFacetHash = dot(floor(saraktFacetN * 5.5 + 0.02), vec3(0.17, 0.53, 0.31));
-      float saraktFacetBand = floor(saraktNl * 4.0 + saraktFacetHash * 1.8);
-      vec3 saraktHi = vec3(0.909, 0.890, 0.933);
-      vec3 saraktMid = vec3(0.733, 0.702, 0.800);
+      float saraktFacetBand = floor(saraktNl * 4.35 + saraktFacetHash * 1.8);
+      vec3 saraktHi = vec3(0.938, 0.922, 0.958);
+      vec3 saraktMid = vec3(0.698, 0.665, 0.775);
       vec3 saraktLilac = vec3(0.816, 0.635, 0.918);
       vec3 saraktFacetRgb = saraktMid;
-      if (saraktFacetBand < 1.0) saraktFacetRgb = mix(saraktMid, saraktLilac, 0.85);
+      if (saraktFacetBand < 1.0) saraktFacetRgb = mix(saraktMid, saraktLilac, 0.92);
       else if (saraktFacetBand < 2.5) saraktFacetRgb = saraktMid;
-      else if (saraktFacetBand < 4.0) saraktFacetRgb = mix(saraktMid, saraktHi, 0.62);
+      else if (saraktFacetBand < 4.0) saraktFacetRgb = mix(saraktMid, saraktHi, 0.78);
       else saraktFacetRgb = saraktHi;
       saraktFacetRgb = mix(saraktFacetRgb, saraktLilac, smoothstep(0.0, 0.55, 1.0 - saraktNl) * 0.48);
       diffuseColor.rgb = saraktFacetRgb;`,

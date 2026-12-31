@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   Color,
   DoubleSide,
@@ -119,18 +119,18 @@ export function InstancedMidFieldGroundCover({ graphicsTierId }: InstancedMidFie
     [fern],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = grassRef.current;
-    if (!mesh) return;
+    if (!mesh || grassMatrices.length === 0) return;
     grassMatrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = grassMatrices.length;
     mesh.computeBoundingSphere();
   }, [grassMatrices]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = fernRef.current;
-    if (!mesh) return;
+    if (!mesh || fernMatrices.length === 0) return;
     fernMatrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = fernMatrices.length;
@@ -159,12 +159,14 @@ export function InstancedMidFieldGroundCover({ graphicsTierId }: InstancedMidFie
     <group frustumCulled={false}>
       <instancedMesh
         ref={grassRef}
-        args={[grassGeo, grassMat, Math.max(grass, 1)]}
+        args={[grassGeo, grassMat, 0]}
+        name="SaraktMidFieldGrass"
         frustumCulled={false}
       />
       <instancedMesh
         ref={fernRef}
-        args={[fernGeo, fernMat, Math.max(fern, 1)]}
+        args={[fernGeo, fernMat, 0]}
+        name="SaraktMidFieldFern"
         frustumCulled={false}
       />
     </group>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   Color,
   Euler,
@@ -137,9 +137,9 @@ export function InstancedSpawnPathDecor({ graphicsTierId }: InstancedSpawnPathDe
     [pebbles, slabs],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = pebbleRef.current;
-    if (!mesh) return;
+    if (!mesh || placement.pebbles.length === 0) return;
     placement.pebbles.forEach((p, i) => mesh.setMatrixAt(i, p.matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = placement.pebbles.length;
@@ -147,9 +147,9 @@ export function InstancedSpawnPathDecor({ graphicsTierId }: InstancedSpawnPathDe
     mesh.computeBoundingSphere();
   }, [placement.pebbles]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = slabRef.current;
-    if (!mesh) return;
+    if (!mesh || placement.slabs.length === 0) return;
     placement.slabs.forEach((p, i) => mesh.setMatrixAt(i, p.matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = placement.slabs.length;
@@ -163,14 +163,18 @@ export function InstancedSpawnPathDecor({ graphicsTierId }: InstancedSpawnPathDe
     <group>
       <instancedMesh
         ref={pebbleRef}
-        args={[pebbleGeo, stoneMat, Math.max(pebbles, 1)]}
+        args={[pebbleGeo, stoneMat, 0]}
+        name="SaraktSpawnPathPebbles"
+        userData={{ saraktInstanceKind: "spawn-path-pebbles" }}
         frustumCulled
         receiveShadow
       />
       {slabs > 0 ? (
         <instancedMesh
           ref={slabRef}
-          args={[slabGeo, stoneMat, Math.max(slabs, 1)]}
+          args={[slabGeo, stoneMat, 0]}
+          name="SaraktSpawnPathSlabs"
+          userData={{ saraktInstanceKind: "spawn-path-slabs" }}
           frustumCulled
           receiveShadow
         />
