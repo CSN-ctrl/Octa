@@ -7,7 +7,7 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 1.72;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v42-crown-local";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v43-volumetric";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {

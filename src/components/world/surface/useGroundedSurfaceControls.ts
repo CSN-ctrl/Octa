@@ -3,7 +3,9 @@ import type { ThreeEvent } from "@react-three/fiber";
 import {
   DEFAULT_GROUNDED_POSE,
   applyGroundedMove,
+  clampGroundedPitch,
   groundedLookDelta,
+  syncGroundedHeight,
   type GroundedPose,
   type MoveInput,
 } from "@/lib/world/grounded-surface-camera";
@@ -29,6 +31,34 @@ export function useGroundedSurfaceControls(enabled: boolean) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const reset = () => setPose(DEFAULT_GROUNDED_POSE);
+    const onSetPose = (ev: Event) => {
+      const detail = (ev as CustomEvent<Partial<GroundedPose>>).detail;
+      if (!detail) return;
+      const x = detail.x ?? DEFAULT_GROUNDED_POSE.x;
+      const z = detail.z ?? DEFAULT_GROUNDED_POSE.z;
+      const yaw = detail.yaw ?? DEFAULT_GROUNDED_POSE.yaw;
+      const pitch = detail.pitch ?? DEFAULT_GROUNDED_POSE.pitch;
+      setPose(
+        syncGroundedHeight({
+          x,
+          z,
+          y: detail.y ?? DEFAULT_GROUNDED_POSE.y,
+          yaw,
+          pitch: clampGroundedPitch(pitch),
+        }),
+      );
+    };
+    window.addEventListener("sarakt-surface-reset-camera", reset);
+    window.addEventListener("sarakt-surface-set-pose", onSetPose);
+    return () => {
+      window.removeEventListener("sarakt-surface-reset-camera", reset);
+      window.removeEventListener("sarakt-surface-set-pose", onSetPose);
     };
   }, [enabled]);
 

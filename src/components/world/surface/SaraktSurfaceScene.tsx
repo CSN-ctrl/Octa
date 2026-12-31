@@ -69,7 +69,9 @@ export function SaraktSurfaceScene({
     );
     camera.position.set(pose.x, pose.y, pose.z);
     camera.lookAt(look);
-    scene.background = new Color("#6d2cdd").lerp(new Color("#09080c"), n);
+    const daySkyBg = new Color("#ddd0f0");
+    const nightSkyBg = new Color("#09080c");
+    scene.background = daySkyBg.clone().lerp(nightSkyBg, n * 0.94);
     if (scene.fog instanceof FogExp2) {
       scene.fog.color.copy(fogColor);
       const dayDensity = 0.0065;

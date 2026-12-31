@@ -16,14 +16,43 @@ const tag = process.env.QA_TAG ?? "latest";
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1 };
 const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true };
 
+const DEFAULT_POSE = {
+  x: 0.35,
+  z: 5.5,
+  yaw: Math.PI * 0.998,
+  pitch: -0.068,
+};
+
+const NIGHT_PATH_CLOSEUP_POSE = {
+  x: 2.05,
+  z: 3.55,
+  yaw: Math.PI * 0.87,
+  pitch: -0.31,
+};
+
 async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
+}
+
+async function resetCamera(page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("sarakt-surface-reset-camera"));
+  });
+  await waitMs(550);
+}
+
+async function setCameraPose(page, pose) {
+  await page.evaluate((p) => {
+    window.dispatchEvent(new CustomEvent("sarakt-surface-set-pose", { detail: p }));
+  }, pose);
+  await waitMs(650);
 }
 
 async function enterSurface(page) {
   await page.waitForSelector('[data-testid="planet-enter-sarakt-prime"]', { timeout: 30_000 });
   await page.click('[data-testid="planet-enter-sarakt-prime"]');
   await waitMs(8500);
+  await resetCamera(page);
 }
 
 async function expandHudIfNeeded(page) {
@@ -54,49 +83,33 @@ async function surfaceFlow(page) {
   await enterSurface(page);
   await setGraphicsTier(page, "medium");
   await waitMs(1200);
+  await resetCamera(page);
   await clickPreset(page, "day");
   await waitMs(1500);
   await captureScene(page, "surface-day-medium-default");
+  await resetCamera(page);
   await clickPreset(page, "dusk");
+  await waitMs(1200);
   await captureScene(page, "surface-dusk");
+  await resetCamera(page);
   await clickPreset(page, "night");
+  await waitMs(1800);
   await captureScene(page, "surface-night-medium");
-  {
-    const canvas = await page.$("canvas");
-    if (canvas) {
-      const box = await canvas.boundingBox();
-      if (box) {
-        await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.55);
-        await page.mouse.down();
-        await page.mouse.move(box.x + box.width * 0.48, box.y + box.height * 0.35, { steps: 14 });
-        await page.mouse.up();
-      }
-    }
-  }
-  await waitMs(900);
+
+  await setCameraPose(page, NIGHT_PATH_CLOSEUP_POSE);
+  await waitMs(2200);
   await captureScene(page, "surface-night-closeup");
+
   await setGraphicsTier(page, "high");
   await waitMs(3200);
+  await resetCamera(page);
   await clickPreset(page, "day");
   await waitMs(1500);
   await captureScene(page, "surface-day-high-default");
+  await resetCamera(page);
   await clickPreset(page, "night");
-  await waitMs(1800);
+  await waitMs(2200);
   await captureScene(page, "surface-night-high-default");
-  await clickPreset(page, "day");
-  await waitMs(900);
-  const canvas = await page.$("canvas");
-  if (canvas) {
-    const box = await canvas.boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.55);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width * 0.48, box.y + box.height * 0.35, { steps: 14 });
-      await page.mouse.up();
-    }
-  }
-  await waitMs(900);
-  await captureScene(page, "surface-closeup");
 }
 
 async function main() {
@@ -129,13 +142,14 @@ async function main() {
   await mobile.goto(`${baseUrl}/world`, { waitUntil: "networkidle2", timeout: 60_000 });
   await enterSurface(mobile);
   await setGraphicsTier(mobile, "medium");
+  await resetCamera(mobile);
   await clickPreset(mobile, "day");
   await captureScene(mobile, "surface-day-mobile");
   await waitMs(4200);
   await captureScene(mobile, "surface-day-mobile-faded");
 
   await browser.close();
-  console.log(JSON.stringify({ tag, outDir }));
+  console.log(JSON.stringify({ tag, outDir, defaultPose: DEFAULT_POSE }));
 }
 
 await main();

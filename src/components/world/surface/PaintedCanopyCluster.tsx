@@ -16,6 +16,32 @@ const TRUNK_HEIGHT: Record<TreeSizeVariant, number> = {
   forest: 2.65,
 };
 
+const VARIANT_CROWN_R: Record<TreeSizeVariant, number> = {
+  framing: 1.55,
+  hero: 1.22,
+  forest: 0.95,
+};
+
+/** Crown width ≈ 1.9× trunk height → ellipsoid radius R. */
+function crownRadiusForVariant(trunkH: number): number {
+  return trunkH * 1.9 * 0.5;
+}
+
+function softOutwardRotation(
+  offset: Vector3,
+  jitter: [number, number, number],
+): [number, number, number] {
+  if (offset.lengthSq() < 1e-5) return jitter;
+  const dir = offset.clone().normalize();
+  const yaw = Math.atan2(dir.x, dir.z);
+  const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+  return [
+    pitch * 0.42 + jitter[0] * 0.22,
+    yaw + jitter[1] * 0.12,
+    jitter[2] * 0.18,
+  ];
+}
+
 type PaintedCanopyClusterProps = {
   cyclePhase: number;
   anchors: CanopyClumpAnchor[];
@@ -24,7 +50,7 @@ type PaintedCanopyClusterProps = {
   treeSeed: number;
 };
 
-/** v3c crown — painted clump cards in crown-local space around branch-tip centroid. */
+/** v3c crown — 12–20 cards on an ellipsoid + large inner violet cores (0.55–0.7 R). */
 export function PaintedCanopyCluster({
   cyclePhase,
   anchors,
@@ -35,7 +61,7 @@ export function PaintedCanopyCluster({
   const textures = useSaraktWorldTextures();
   const foliageAtlas = textures?.v3?.foliageCanopyAtlas ?? textures?.leaf.albedo ?? null;
   const foliageTint = textures?.v3?.foliageCanopyAtlasTint ?? foliageAtlas;
-  const blobMat = useCanopyBlobMaterial(cyclePhase, nightEmissiveScale);
+  const coreBlobMat = useCanopyBlobMaterial(cyclePhase, nightEmissiveScale * 0.28);
   const cardMat = usePaintedCanopyMaterial(
     foliageAtlas,
     foliageTint,
@@ -44,8 +70,9 @@ export function PaintedCanopyCluster({
   );
 
   const trunkH = TRUNK_HEIGHT[sizeVariant];
-  const crownDiameter = trunkH * 0.74;
-  const blobBase = crownDiameter / 3.1;
+  const R = crownRadiusForVariant(trunkH);
+  const normR = VARIANT_CROWN_R[sizeVariant];
+  const posToWorld = R / normR;
   const blobDetail = sizeVariant === "forest" ? 2 : 4;
 
   const crownCenter = useMemo(() => {
@@ -67,39 +94,46 @@ export function PaintedCanopyCluster({
     [treeSeed, sizeVariant],
   );
 
-  const cardLocalScale = blobBase * 0.46;
-
   const cardMeshes = useMemo(() => {
     return volumeCards.map((card, idx) => {
       const region = foliageCanopyV3cCellUv(card.shapeIndex % 8);
       const geo = buildCanopyClumpCrossGeometry(region);
+      const offset = card.position.clone().multiplyScalar(posToWorld);
+      const worldPos = crownCenter.clone().add(offset);
+      const cardSize = card.scale * posToWorld * 0.58;
       return {
         geo,
-        position: [
-          crownCenter.x + card.position.x * cardLocalScale,
-          crownCenter.y + card.position.y * cardLocalScale,
-          crownCenter.z + card.position.z * cardLocalScale,
-        ] as [number, number, number],
-        rotation: card.rotation,
-        scale: card.scale * cardLocalScale * 0.92,
+        position: [worldPos.x, worldPos.y, worldPos.z] as [number, number, number],
+        rotation: softOutwardRotation(offset, card.rotation),
+        scale: cardSize,
         key: `card-${idx}-${card.shapeIndex}`,
       };
     });
-  }, [crownCenter, volumeCards, cardLocalScale]);
+  }, [crownCenter, volumeCards, posToWorld]);
 
   const innerBlobs = useMemo(() => {
-    const coreCount = sizeVariant === "forest" ? 1 : 2;
+    const coreCount = sizeVariant === "forest" ? 2 : 3;
+    const coreR = R * (sizeVariant === "forest" ? 0.58 : 0.64);
     const cores: { position: Vector3; radius: number; key: string }[] = [];
     for (let i = 0; i < coreCount; i++) {
-      const jitter = (i - (coreCount - 1) * 0.5) * blobBase * 0.06;
+      const ang = (i / coreCount) * Math.PI * 2 + treeSeed * 0.31;
+      const lift = (i % 2) * R * 0.08;
       cores.push({
-        position: crownCenter.clone().add(new Vector3(jitter, blobBase * 0.04, jitter * 0.6)),
-        radius: blobBase * 0.11,
+        position: crownCenter
+          .clone()
+          .add(
+            new Vector3(
+              Math.cos(ang) * R * 0.14,
+              lift + R * 0.06,
+              Math.sin(ang) * R * 0.14,
+            ),
+          ),
+        radius: coreR * (0.92 + (i % 3) * 0.06),
         key: `core-${i}`,
       });
     }
     return cores;
-  }, [crownCenter, blobBase, sizeVariant]);
+  }, [crownCenter, R, sizeVariant, treeSeed]);
 
   if (!textures) return null;
   if (cardMeshes.length === 0) return null;
@@ -110,7 +144,7 @@ export function PaintedCanopyCluster({
         <mesh
           key={c.key}
           geometry={blobGeo}
-          material={blobMat}
+          material={coreBlobMat}
           position={[c.position.x, c.position.y, c.position.z]}
           scale={c.radius}
           castShadow={false}
@@ -125,7 +159,7 @@ export function PaintedCanopyCluster({
           material={cardMat}
           position={c.position}
           rotation={c.rotation}
-          scale={[c.scale, c.scale * 1.04, c.scale]}
+          scale={[c.scale, c.scale * 1.06, c.scale]}
           renderOrder={2}
           castShadow={false}
           frustumCulled={false}
