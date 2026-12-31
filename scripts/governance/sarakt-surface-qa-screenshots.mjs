@@ -110,6 +110,16 @@ async function surfaceFlow(page) {
   await clickPreset(page, "night");
   await waitMs(2200);
   await captureScene(page, "surface-night-high-default");
+
+  await page.goto(`${baseUrl}/world?saraktRimDebug=1`, { waitUntil: "networkidle2", timeout: 60_000 });
+  await page.evaluate(() => sessionStorage.setItem("saraktRimDebug", "1"));
+  await enterSurface(page);
+  await setGraphicsTier(page, "high");
+  await waitMs(2800);
+  await resetCamera(page);
+  await clickPreset(page, "night");
+  await waitMs(2400);
+  await captureScene(page, "surface-night-high-rim-debug-red");
 }
 
 async function main() {

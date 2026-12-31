@@ -67,12 +67,17 @@ export function buildHorizonRidgelineScreenProfile(
   return new ShapeGeometry(shape, segments);
 }
 
-/** Inward-facing world-space mountain wall on a ring (continuous soft silhouette). */
+function triWave(ang: number, freq: number): number {
+  const x = (ang * freq) / (Math.PI * 2);
+  return 2 * Math.abs(2 * (x - Math.floor(x + 0.5))) - 1;
+}
+
+/** Inward-facing world-space mountain wall on a ring (faceted jagged silhouette). */
 export function buildDistantMountainRingGeometry(
-  radius = 78,
-  radialSegments = 72,
-  heightMin = 8,
-  heightMax = 18,
+  radius = 140,
+  radialSegments = 96,
+  heightMin = 3.5,
+  heightMax = 6.5,
 ): BufferGeometry {
   const cx = SURFACE_SPAWN_X;
   const cz = SURFACE_SPAWN_Z;
@@ -84,13 +89,15 @@ export function buildDistantMountainRingGeometry(
   for (let i = 0; i <= radialSegments; i++) {
     const t = i / radialSegments;
     const ang = t * Math.PI * 2;
-    const wave =
-      Math.sin(ang * 2.2 + 0.35) * 0.28 +
-      Math.sin(ang * 5.7 + 1.1) * 0.16 +
-      Math.sin(ang * 9.4) * 0.09 +
-      Math.sin(ang * 13.1 + 0.6) * 0.05;
-    const hNorm = 0.42 + wave;
-    const peakH = heightMin + (heightMax - heightMin) * Math.min(1, Math.max(0, hNorm + 0.35));
+    const jagged =
+      triWave(ang, 13) * 0.34 +
+      triWave(ang, 27) * 0.22 +
+      triWave(ang, 47) * 0.14 +
+      triWave(ang + 0.9, 71) * 0.09;
+    const bucket = Math.floor(t * 36);
+    const facet = ((bucket * 17 + 5) % 11) / 10;
+    const hNorm = 0.22 + jagged * 0.48 + facet * 0.22;
+    const peakH = heightMin + (heightMax - heightMin) * Math.min(1, Math.max(0, hNorm));
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
     const x = cx + cos * radius;

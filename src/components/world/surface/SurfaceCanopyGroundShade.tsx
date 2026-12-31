@@ -3,27 +3,43 @@ import { CanvasTexture, DoubleSide, MeshBasicMaterial } from "three";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 function canopyShadeAlphaMap(): CanvasTexture {
+  const size = 128;
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext("2d")!;
-  ctx.clearRect(0, 0, 128, 128);
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255, 255, 255, 1)");
-  g.addColorStop(0.5, "rgba(255, 255, 255, 0.42)");
-  g.addColorStop(0.82, "rgba(255, 255, 255, 0.08)");
-  g.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  return new CanvasTexture(canvas);
+  const img = ctx.createImageData(size, size);
+  const cx = size / 2;
+  const maxR = cx;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot(x + 0.5 - cx, y + 0.5 - cx) / maxR;
+      const a = smoothstep(1.0, 0.12, r) * smoothstep(0.0, 0.08, 1.0 - r);
+      const idx = (y * size + x) * 4;
+      const v = Math.round(a * 255);
+      img.data[idx] = v;
+      img.data[idx + 1] = v;
+      img.data[idx + 2] = v;
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
 }
 
 type SurfaceCanopyGroundShadeProps = {
   trees: TreePlacement[];
 };
 
-/** Dark soft discs under crowns (~55% of open-ground brightness at centre). */
+/** Dark soft discs under crowns; low opacity to avoid overlap stacking. */
 export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProps) {
   const material = useMemo(() => {
     const alphaMap = canopyShadeAlphaMap();
@@ -31,7 +47,7 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       color: "#0d0812",
       alphaMap,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.32,
       depthWrite: false,
       side: DoubleSide,
       fog: true,
@@ -47,7 +63,7 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       const scale = t.scale ?? 1;
       const radius =
         (variant === "framing" ? 2.65 : variant === "hero" ? 2.2 : 1.65) * scale * 1.08;
-      return { x: t.x, z: t.z, radius };
+      return { x: t.x, z: t.z, radius: radius * 1.2 };
     });
   }, [trees]);
 
@@ -60,10 +76,10 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
             key={`canopy-shade-${i}`}
             position={[a.x, y, a.z]}
             rotation={[-Math.PI / 2, 0, 0]}
-            scale={[a.radius * 2.2, a.radius * 2.2, 1]}
+            scale={[a.radius, a.radius, 1]}
             material={material}
           >
-            <circleGeometry args={[1, 32]} />
+            <circleGeometry args={[1, 48]} />
           </mesh>
         );
       })}

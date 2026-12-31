@@ -3,11 +3,12 @@ import type { Texture } from "three";
 import { Color } from "three";
 import { duskHorizonStrength, nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
+import { readSaraktRimDebugForce } from "@/lib/world/sarakt-surface-rim-debug";
 
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v47-diffuse-rim";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v50-rim-night";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -60,8 +61,19 @@ float saraktRimDx = dFdx(diffuseColor.a);
 float saraktRimDy = dFdy(diffuseColor.a);
 float saraktRimScreen = smoothstep(0.012, 0.24, sqrt(saraktRimDx * saraktRimDx + saraktRimDy * saraktRimDy));
 float saraktRimMask = clamp(max(saraktRimFringe, saraktRimScreen * saraktRimAlphaE), 0.0, 1.0);
-float saraktRimNight = saraktRimMask * uNightCanopy * (1.0 - uDuskCanopy * 0.32);
-diffuseColor.rgb = mix(diffuseColor.rgb, saraktCrimsonMul, clamp(saraktRimNight * 2.15, 0.0, 0.92));
+float saraktRimThin = pow(saraktRimMask, 1.55);
+float saraktRimEdge = smoothstep(0.42, 0.04, diffuseColor.a) * (1.0 - smoothstep(0.0, 0.78, diffuseColor.a));
+float saraktRimNight = max(saraktRimThin, saraktRimEdge * 0.88) * uNightCanopy * (1.0 - uDuskCanopy * 0.32);
+vec3 saraktRimColor = vec3(0.92, 0.14, 0.08);
+float saraktRimAmt = clamp(saraktRimNight * 3.05, 0.0, 0.96);
+if (uRimDebug > 0.5) {
+  saraktRimColor = vec3(1.0, 0.0, 0.0);
+  saraktRimAmt = 0.0;
+}
+diffuseColor.rgb = mix(diffuseColor.rgb, saraktRimColor, saraktRimAmt);
+if (uRimDebug > 0.5) {
+  diffuseColor.rgb = vec3(1.0, 0.0, 0.0);
+}
 `;
 
 const DITHER_ALPHATEST = /* glsl */ `
@@ -84,9 +96,15 @@ float saraktScreenEdge = smoothstep(0.015, 0.2, sqrt(saraktAdx * saraktAdx + sar
 float saraktCardRim = max(saraktLobeFringe, saraktScreenEdge * saraktAlphaEdgeE);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
 saraktCardRim = max(saraktCardRim, smoothstep(0.82, 0.35, 1.0 - saraktNdV) * saraktAlphaEdgeE * 0.55);
-float saraktCrownRim = clamp(saraktCardRim, 0.0, 1.0) * 0.72;
+float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 1.45) * 0.85;
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 3.35;
+vec3 saraktGlowCol = vec3(0.95, 0.16, 0.09);
+float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * max(uTipGlow, 0.38) * 5.2;
+if (uRimDebug > 0.5) {
+  totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 1.8;
+} else {
+  totalEmissiveRadiance += saraktGlowCol * saraktGlowAmt;
+}
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */
@@ -112,6 +130,7 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
     shader.uniforms.uNightCanopy = { value: 0 };
     shader.uniforms.uDuskCanopy = { value: 0 };
     shader.uniforms.uTipGlow = { value: 0 };
+    shader.uniforms.uRimDebug = { value: 0 };
     if (!shader.vertexShader.includes("vPaintedCanopyUv")) {
       shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERT_DECL}`);
       shader.vertexShader = shader.vertexShader.replace("#include <uv_vertex>", VERT_ASSIGN);
@@ -122,7 +141,7 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
         : "\nuniform float uTipGlow;";
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <common>",
-        `#include <common>\n${FRAG_DECL}\nuniform sampler2D uPaintedAlbedo;\nuniform sampler2D uPaintedTintAlbedo;\nuniform float uNightCanopy;\nuniform float uDuskCanopy;${tipUniform}`,
+        `#include <common>\n${FRAG_DECL}\nuniform sampler2D uPaintedAlbedo;\nuniform sampler2D uPaintedTintAlbedo;\nuniform float uNightCanopy;\nuniform float uDuskCanopy;\nuniform float uRimDebug;${tipUniform}`,
       );
     }
     if (!shader.fragmentShader.includes("saraktCanopyTex")) {
@@ -138,6 +157,7 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
     material.userData.tipGlowUniform = shader.uniforms.uTipGlow;
     material.userData.nightCanopyUniform = shader.uniforms.uNightCanopy;
     material.userData.duskCanopyUniform = shader.uniforms.uDuskCanopy;
+    material.userData.rimDebugUniform = shader.uniforms.uRimDebug;
     if (shader.uniforms.uPaintedTintAlbedo) {
       shader.uniforms.uPaintedTintAlbedo.value = tint;
     }
@@ -206,4 +226,8 @@ export function updatePaintedCanopyMaterialFrame(
   const duskU = material.userData.duskCanopyUniform as { value: number } | undefined;
   if (duskU) duskU.value = dusk;
   else if (shader?.uniforms?.uDuskCanopy) shader.uniforms.uDuskCanopy.value = dusk;
+  const rimDbg = readSaraktRimDebugForce();
+  const rimU = material.userData.rimDebugUniform as { value: number } | undefined;
+  if (rimU) rimU.value = rimDbg;
+  else if (shader?.uniforms?.uRimDebug) shader.uniforms.uRimDebug.value = rimDbg;
 }
