@@ -6,8 +6,8 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
-const MAX_CANOPY_EMISSIVE = 0.25;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v44-plum-rim";
+const MAX_CANOPY_EMISSIVE = 0.5;
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v45-crimson-rim";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -70,9 +70,9 @@ float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1
 float saraktViewRim = smoothstep(0.08, 0.72, 1.0 - saraktNdV);
 float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.78, diffuseColor.a));
-float saraktCrownRim = (max(saraktViewRim, saraktClusterFringe)) * 0.35;
-float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.4);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow;
+float saraktCrownRim = max(saraktViewRim, saraktClusterFringe * 0.9) * 0.48;
+float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.32);
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 2.4;
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */
@@ -181,7 +181,7 @@ export function updatePaintedCanopyMaterialFrame(
   if (shader?.uniforms?.uTime) shader.uniforms.uTime.value = elapsedTime;
   const tipVal = Math.min(
     MAX_CANOPY_EMISSIVE,
-    dusk > 0.12 ? dusk * 0.08 : n < 0.12 ? 0 : nightForShader * (0.18 + 0.12 * scale),
+    dusk > 0.12 ? dusk * 0.1 : n < 0.12 ? 0 : nightForShader * (0.4 + 0.14 * scale),
   );
   const tip = material.userData.tipGlowUniform as { value: number } | undefined;
   if (tip) tip.value = tipVal;

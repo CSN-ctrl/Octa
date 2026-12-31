@@ -59,5 +59,5 @@ export function buildHorizonRidgelineScreenProfile(
   shape.lineTo(width * 0.5, -0.08);
   shape.lineTo(-width * 0.5, -0.08);
   shape.closePath();
-  return new ShapeGeometry(shape, 1);
+  return new ShapeGeometry(shape, 18);
 }

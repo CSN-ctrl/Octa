@@ -1,8 +1,8 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { Color, MeshStandardMaterial, Vector3 } from "three";
+import { type Mesh, MeshStandardMaterial, Vector3 } from "three";
 import type { CanopyClumpAnchor } from "@/lib/world/sarakt-tree-branches";
-import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import type { BufferGeometry } from "three";
 import { buildCanopyClumpCrossGeometry } from "@/lib/world/surface-flora-atlas-geometry";
 import { foliageCanopyV3cCellUv } from "@/lib/world/sarakt-v3c-canopy-atlas";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
@@ -17,12 +17,13 @@ const TRUNK_HEIGHT: Record<TreeSizeVariant, number> = {
   forest: 2.65,
 };
 
-/** Crown radius R ≈ 0.45–0.55× trunk height. */
+const J25 = (25 * Math.PI) / 180;
+const BILLBOARD_BLEND = 0.35;
+
 function crownRadius(trunkH: number): number {
   return trunkH * 0.5;
 }
 
-/** Crown centroid — bottom ~58–62% up trunk. */
 function crownCentroid(trunkH: number, R: number, anchors: CanopyClumpAnchor[]): Vector3 {
   const targetY = trunkH * 0.58 + R * 0.34;
   if (anchors.length === 0) {
@@ -39,15 +40,57 @@ function outwardRotation(
   offset: Vector3,
   jitter: [number, number, number],
 ): [number, number, number] {
-  if (offset.lengthSq() < 1e-6) return jitter;
+  if (offset.lengthSq() < 1e-6) {
+    return [jitter[0] * J25, jitter[1] * J25, jitter[2] * J25];
+  }
   const dir = offset.clone().normalize();
   const yaw = Math.atan2(dir.x, dir.z);
   const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
   return [
-    pitch * 0.38 + jitter[0] * 0.18,
-    yaw + jitter[1] * 0.1,
-    jitter[2] * 0.12,
+    pitch + jitter[0] * J25,
+    yaw + jitter[1] * J25,
+    jitter[2] * J25 * 0.45,
   ];
+}
+
+type CrownCardProps = {
+  position: Vector3;
+  baseEuler: [number, number, number];
+  scale: number;
+  geometry: BufferGeometry;
+  material: MeshStandardMaterial;
+};
+
+function CrownCard({ position, baseEuler, scale, geometry, material }: CrownCardProps) {
+  const meshRef = useRef<Mesh>(null);
+  const { camera } = useThree();
+
+  useFrame(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    mesh.position.copy(position);
+    const camYaw = Math.atan2(
+      camera.position.x - mesh.position.x,
+      camera.position.z - mesh.position.z,
+    );
+    mesh.rotation.set(
+      baseEuler[0],
+      baseEuler[1] * (1 - BILLBOARD_BLEND) + camYaw * BILLBOARD_BLEND,
+      baseEuler[2],
+    );
+  });
+
+  return (
+    <mesh
+      ref={meshRef}
+      geometry={geometry}
+      material={material}
+      scale={[scale, scale * 1.04, scale]}
+      renderOrder={3}
+      castShadow={false}
+      frustumCulled={false}
+    />
+  );
 }
 
 type PaintedCanopyClusterProps = {
@@ -58,7 +101,7 @@ type PaintedCanopyClusterProps = {
   treeSeed: number;
 };
 
-/** v3c crown — dark smooth core + painted cards on the shell (lobed silhouette). */
+/** v3c crown — depth-only core + outward-tilted cards (shell silhouette). */
 export function PaintedCanopyCluster({
   cyclePhase,
   anchors,
@@ -76,27 +119,18 @@ export function PaintedCanopyCluster({
     nightEmissiveScale,
   );
 
-  const coreMatRef = useRef<MeshStandardMaterial | null>(null);
   const coreMat = useMemo(() => {
     const m = new MeshStandardMaterial({
-      color: "#2e2238",
-      roughness: 0.97,
+      color: "#1a1020",
+      roughness: 1,
       metalness: 0,
       flatShading: false,
-      fog: true,
+      fog: false,
     });
-    coreMatRef.current = m;
+    m.colorWrite = false;
+    m.depthWrite = true;
     return m;
   }, []);
-
-  useFrame(() => {
-    const m = coreMatRef.current;
-    if (!m) return;
-    const n = nightBlend(cyclePhase);
-    m.color.copy(new Color("#3a2848").lerp(new Color("#2a1838"), n * 0.85));
-    m.emissive.set("#120a18");
-    m.emissiveIntensity = n * 0.06;
-  });
 
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const R = crownRadius(trunkH);
@@ -126,18 +160,19 @@ export function PaintedCanopyCluster({
       const worldPos = crownCenter.clone().add(offset);
       const targetWidth = R * (0.78 + (card.scale - 0.72) * 0.28);
       const cardSize = targetWidth / clumpWidth;
-      worldPos.y -= cardSize * 0.12;
+      worldPos.y -= cardSize * 0.1;
+      const baseEuler = outwardRotation(offset, card.rotation);
       return {
         geo,
-        position: [worldPos.x, worldPos.y, worldPos.z] as [number, number, number],
-        rotation: outwardRotation(offset, card.rotation),
+        position: worldPos,
+        baseEuler,
         scale: cardSize,
         key: `card-${idx}-${card.shapeIndex}`,
       };
     });
   }, [crownCenter, volumeCards, R]);
 
-  const coreRadius = R * 0.5;
+  const coreRadius = R * 0.35;
 
   if (!textures) return null;
   if (cardMeshes.length === 0) return null;
@@ -148,22 +183,20 @@ export function PaintedCanopyCluster({
         geometry={coreGeo}
         material={coreMat}
         position={[crownCenter.x, crownCenter.y, crownCenter.z]}
-        scale={coreRadius}
+        scale={coreRadius * 0.92}
+        renderOrder={1}
         castShadow={false}
-        receiveShadow
+        receiveShadow={false}
         frustumCulled={false}
       />
       {cardMeshes.map((c) => (
-        <mesh
+        <CrownCard
           key={c.key}
+          position={c.position}
+          baseEuler={c.baseEuler}
+          scale={c.scale}
           geometry={c.geo}
           material={cardMat}
-          position={c.position}
-          rotation={c.rotation}
-          scale={[c.scale, c.scale * 1.04, c.scale]}
-          renderOrder={3}
-          castShadow={false}
-          frustumCulled={false}
         />
       ))}
     </group>

@@ -22,12 +22,12 @@ type SurfaceAmbientParticlesProps = {
 
 /** World-space point size — ~2–4 px spores, ~3–6 px fireflies at typical view distances. */
 const SPORE_WORLD_SIZE = 0.028;
-const FIREFLY_WORLD_SIZE = 0.042;
+const FIREFLY_WORLD_SIZE = 0.056;
 
 function particleCount(tier: GraphicsTierId, kind: "spore" | "firefly"): number {
   if (tier === "low") return 0;
-  if (tier === "medium") return kind === "spore" ? 48 : 36;
-  return kind === "spore" ? 120 : 90;
+  if (tier === "medium") return kind === "spore" ? 48 : 52;
+  return kind === "spore" ? 120 : 60;
 }
 
 function buildSpores(count: number): BufferGeometry {
@@ -50,9 +50,9 @@ function buildFireflies(count: number): BufferGeometry {
     const crimson = new Color("#c04890");
   const rnd = seededRandom(992);
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = SURFACE_SPAWN_X + (rnd() - 0.5) * 38;
-    positions[i * 3 + 1] = 0.35 + rnd() * 3.2;
-    positions[i * 3 + 2] = SURFACE_SPAWN_Z + (rnd() - 0.5) * 38;
+    positions[i * 3] = SURFACE_SPAWN_X + (rnd() - 0.5) * 42;
+    positions[i * 3 + 1] = 0.5 + rnd() * 4.5;
+    positions[i * 3 + 2] = SURFACE_SPAWN_Z + (rnd() - 0.5) * 42;
     const c = rnd() > 0.35 ? lilac : crimson;
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
@@ -107,7 +107,7 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
         vertexColors: true,
         size: FIREFLY_WORLD_SIZE,
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.72,
         depthWrite: false,
         sizeAttenuation: true,
         alphaTest: 0.08,
@@ -146,7 +146,7 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
       sporeMat.opacity = 0.5 * (1 - n);
       clampSize(sporeMat, SPORE_WORLD_SIZE, 4);
     }
-    if (flyRef.current && flyN > 0 && n > 0.42) {
+    if (flyRef.current && flyN > 0 && n > 0.32) {
       const attr = flyRef.current.geometry.getAttribute("position") as BufferAttribute;
       const arr = attr.array as Float32Array;
       if (!staticFireflies) {
@@ -158,9 +158,9 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
         attr.needsUpdate = true;
       }
       flyMat.opacity = staticFireflies
-        ? 0.38 * n
-        : 0.42 * n + Math.sin(t * 3) * 0.06 * n;
-      clampSize(flyMat, FIREFLY_WORLD_SIZE, 6);
+        ? 0.55 * n
+        : 0.58 * n + Math.sin(t * 3) * 0.08 * n;
+      clampSize(flyMat, FIREFLY_WORLD_SIZE, 8);
     }
   });
 

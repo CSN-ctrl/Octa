@@ -41,8 +41,8 @@ function HorizonRidgelineBand({ cyclePhase }: SurfaceHorizonRidgelinesProps) {
     const vFov = perspectiveCameraFovRad(camera);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * perspectiveCameraAspect(camera));
     const horizonScreen = 0.405;
-    const bandTopScreen = horizonScreen + 0.12;
-    const bandBotScreen = horizonScreen + 0.01;
+    const bandTopScreen = horizonScreen + 0.14;
+    const bandBotScreen = horizonScreen - 0.02;
     const centerScreen = (bandTopScreen + bandBotScreen) * 0.5;
     const thetaY = (centerScreen - 0.5) * vFov;
     const localY = Math.tan(thetaY) * dist;

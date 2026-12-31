@@ -53,5 +53,25 @@ export function canopyVolumeCardsForTree(
       shapeIndex,
     });
   }
+
+  const droopCount = 2 + Math.floor(rnd() * 3);
+  for (let d = 0; d < droopCount; d++) {
+    const az = rnd() * Math.PI * 2;
+    const shell = 0.64 + rnd() * 0.2;
+    const cosEl = Math.cos(0.35 + rnd() * 0.25);
+    const pos = new Vector3(
+      Math.cos(az) * cosEl * shell,
+      -(0.12 + rnd() * 0.32) * shell,
+      Math.sin(az) * cosEl * shell,
+    );
+    const shapeIndex = shapes[(total + d) % shapes.length]!;
+    cards.push({
+      position: pos,
+      rotation: [(rnd() - 0.5) * 0.4, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35],
+      scale: 0.68 + rnd() * 0.18,
+      shapeIndex,
+    });
+  }
+
   return cards;
 }
