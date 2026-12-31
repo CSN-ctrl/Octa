@@ -28,11 +28,12 @@ function paintEquirectDay(ctx: CanvasRenderingContext2D): void {
 
   for (let i = 0; i < 6; i++) {
     const x = EQ_W * (0.12 + i * 0.14);
-    const y = EQ_H * (0.18 + (i % 3) * 0.12);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, EQ_W * 0.22);
-    g.addColorStop(0, "rgba(245, 240, 255, 0.92)");
-    g.addColorStop(0.4, "rgba(210, 190, 245, 0.35)");
-    g.addColorStop(1, "rgba(120, 80, 180, 0)");
+    const y = EQ_H * (0.12 + (i % 3) * 0.1);
+    if (y > EQ_H * 0.42) continue;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, EQ_W * 0.2);
+    g.addColorStop(0, "rgba(220, 205, 245, 0.55)");
+    g.addColorStop(0.45, "rgba(180, 160, 220, 0.22)");
+    g.addColorStop(1, "rgba(100, 70, 160, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, EQ_W, EQ_H);
   }

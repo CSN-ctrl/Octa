@@ -47,7 +47,7 @@ export function SurfaceCanopyGroundShade({ trees }: SurfaceCanopyGroundShadeProp
       color: "#0d0812",
       alphaMap,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.14,
       depthWrite: false,
       side: DoubleSide,
       fog: true,

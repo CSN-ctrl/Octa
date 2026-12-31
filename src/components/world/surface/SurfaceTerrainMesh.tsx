@@ -71,6 +71,7 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     const v3 = textures.v3;
     const mat = new MeshLambertMaterial({
       map: v3.soilAlbedo,
+      envMapIntensity: 0.38,
     });
     mat.userData.mossMap = v3.moss;
     mat.userData.pathMap = v3.path;

@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v53-no-ground-shade";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v56-flatten-lambert";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -163,13 +163,7 @@ col += veinGlow;
 
 col = mix(col, col * vec3(0.88, 0.84, 0.96), uNight * 0.08);
 
-float shadeU = (xz.x + uShadeExtent) / (2.0 * uShadeExtent);
-float shadeV = 1.0 - (xz.y + uShadeExtent) / (2.0 * uShadeExtent);
-vec2 shadeUv = clamp(vec2(shadeU, shadeV), 0.002, 0.998);
-float canopyShadeMul = texture2D(uCanopyShade, shadeUv).r;
-float shadeMul = mix(canopyShadeMul, 1.0, 0.88);
-shadeMul = mix(shadeMul, 1.0, clamp(pathMix * 1.1, 0.0, 1.0));
-col *= clamp(shadeMul, 0.72, 1.0);
+// Canopy shade mask disabled — was a diagonal seam on path/ground at lower right.
 
 diffuseColor.rgb = col;
 `;
@@ -217,6 +211,13 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
     if (!shader.fragmentShader.includes("saraktStochasticSample")) {
       shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${FRAG_DECL}`);
       shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", FRAG_SPLAT);
+    }
+    if (!shader.fragmentShader.includes("saraktFlatTerrainLight")) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;",
+        `vec3 saraktFlatTerrainLight = reflectedLight.directDiffuse * 0.32 + reflectedLight.indirectDiffuse;
+	vec3 outgoingLight = saraktFlatTerrainLight + totalEmissiveRadiance;`,
+      );
     }
     material.userData.splatShader = shader;
     syncTerrainCanopyShadeUniform(material);

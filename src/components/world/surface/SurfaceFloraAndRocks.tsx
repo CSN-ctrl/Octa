@@ -12,7 +12,6 @@ import { InstancedSurfaceFlora } from "@/components/world/surface/InstancedSurfa
 import { SpawnPathAccentTufts } from "@/components/world/surface/SpawnPathAccentTufts";
 import { TreeBaseGrassTufts } from "@/components/world/surface/TreeBaseGrassTufts";
 import { SurfaceMetallicRocks } from "@/components/world/surface/SurfaceMetallicRocks";
-import { SurfaceCanopyGroundShade } from "@/components/world/surface/SurfaceCanopyGroundShade";
 import { loadSaraktOnyroManifest, type SaraktOnyroManifest } from "@/lib/world/sarakt-onyro-manifest";
 import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
@@ -95,7 +94,7 @@ export function SurfaceFloraAndRocks({
       {surfaceEntered ? (
         <SaraktOnyroAccents cyclePhase={cyclePhase} manifest={onyroManifest} />
       ) : null}
-      <SurfaceCanopyGroundShade trees={fullTrees} />
+      {/* Ground shade discs removed — hard edges read as a path/ground light seam in QA. */}
       <BranchingSilverForest
         cyclePhase={cyclePhase}
         heroes={heroes}

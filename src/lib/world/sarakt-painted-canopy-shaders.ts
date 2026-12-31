@@ -12,7 +12,7 @@ import type { Vector3 } from "three";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v64-viewdir-fresnel";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v65-shell-debug";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -203,6 +203,7 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
       );
     }
     material.userData.shader = shader;
+    material.userData.saraktCanopyCompiled = PAINTED_CANOPY_SHADER_CACHE;
     material.userData.tipGlowUniform = shader.uniforms.uTipGlow;
     material.userData.nightCanopyUniform = shader.uniforms.uNightCanopy;
     material.userData.duskCanopyUniform = shader.uniforms.uDuskCanopy;
@@ -298,6 +299,18 @@ export function updatePaintedCanopyMaterialFrame(
   const texU = material.userData.canopyTexDebugUniform as { value: number } | undefined;
   if (texU) texU.value = texDbg;
   else if (shader?.uniforms?.uCanopyTexDebug) shader.uniforms.uCanopyTexDebug.value = texDbg;
+
+  if (typeof document !== "undefined") {
+    const root = document.documentElement;
+    const compiled = material.userData.saraktCanopyCompiled as string | undefined;
+    if (compiled) root.dataset.saraktCanopyOnBeforeCompile = compiled;
+    if (n > 0.38) {
+      root.dataset.saraktCanopyShaderCache = PAINTED_CANOPY_SHADER_CACHE;
+      root.dataset.saraktCanopyNightUniform = nightForShader.toFixed(3);
+      root.dataset.saraktCanopyEmissiveIntensity = String(material.emissiveIntensity);
+      root.dataset.saraktCanopyRimGlowUniform = tipVal.toFixed(3);
+    }
+  }
 }
 
 export function syncPaintedCanopyCrownCenterUniform(

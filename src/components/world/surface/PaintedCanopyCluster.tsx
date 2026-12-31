@@ -3,16 +3,21 @@ import { useMemo, useRef } from "react";
 import {
   BufferAttribute,
   type BufferGeometry,
+  type Group,
   type Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Vector3,
 } from "three";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import type { CanopyClumpAnchor } from "@/lib/world/sarakt-tree-branches";
 import { buildCanopyClumpCrossGeometry } from "@/lib/world/surface-flora-atlas-geometry";
 import { foliageCanopyV3cCellUv } from "@/lib/world/sarakt-v3c-canopy-atlas";
 import { useSaraktWorldTextures } from "@/components/world/surface/SaraktWorldTextureContext";
 import { usePaintedCanopyMaterial } from "@/lib/world/sarakt-painted-canopy-material";
 import { syncPaintedCanopyCrownCenterUniform } from "@/lib/world/sarakt-painted-canopy-shaders";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { useCrownCrimsonRimShellMaterial } from "@/components/world/surface/CrownCrimsonRimShellMaterial";
 import { canopyVolumeCardsForTree } from "@/lib/world/sarakt-canopy-volume-cards";
 import type { TreeSizeVariant } from "@/components/world/surface/BranchingSilverTrees";
 
@@ -85,6 +90,8 @@ type CrownCardProps = {
   scale: number;
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
+  rimShellMaterial: MeshBasicMaterial;
+  rimShellVisible: boolean;
 };
 
 function CrownCard({
@@ -95,13 +102,15 @@ function CrownCard({
   scale,
   geometry,
   material,
+  rimShellMaterial,
+  rimShellVisible,
 }: CrownCardProps) {
-  const meshRef = useRef<Mesh>(null);
+  const groupRef = useRef<Group>(null);
   const { camera } = useThree();
   const clampedPos = useMemo(() => new Vector3(), []);
 
   useFrame(() => {
-    const mesh = meshRef.current;
+    const mesh = groupRef.current;
     if (!mesh) return;
     clampedPos.copy(position);
     const delta = clampedPos.clone().sub(crownCenter);
@@ -126,16 +135,29 @@ function CrownCard({
     );
   });
 
+  const showRim =
+    rimShellVisible && nightBlend(readSurfaceFrameCyclePhase()) > 0.5;
+
   return (
-    <mesh
-      ref={meshRef}
-      geometry={geometry}
-      material={material}
-      scale={[scale, scale * 1.04, scale]}
-      renderOrder={3}
-      castShadow={false}
-      frustumCulled={false}
-    />
+    <group ref={groupRef} frustumCulled={false}>
+      <mesh
+        geometry={geometry}
+        material={material}
+        scale={[scale, scale * 1.04, scale]}
+        renderOrder={3}
+        castShadow={false}
+        frustumCulled={false}
+      />
+      {showRim ? (
+        <mesh
+          geometry={geometry}
+          material={rimShellMaterial}
+          scale={[scale * 1.11, scale * 1.13, scale * 1.11]}
+          renderOrder={6}
+          frustumCulled={false}
+        />
+      ) : null}
+    </group>
   );
 }
 
@@ -164,6 +186,8 @@ export function PaintedCanopyCluster({
     cyclePhase,
     nightEmissiveScale,
   );
+  const rimShellMat = useCrownCrimsonRimShellMaterial(foliageAtlas);
+  const rimShellVisible = nightBlend(cyclePhase) > 0.52;
 
   const trunkH = TRUNK_HEIGHT[sizeVariant];
   const R = crownRadius(trunkH);
@@ -230,6 +254,8 @@ export function PaintedCanopyCluster({
           scale={c.scale}
           geometry={c.geo}
           material={cardMat}
+          rimShellMaterial={rimShellMat}
+          rimShellVisible={rimShellVisible}
         />
       ))}
     </group>

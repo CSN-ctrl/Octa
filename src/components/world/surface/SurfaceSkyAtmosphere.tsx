@@ -16,6 +16,7 @@ import {
 } from "three";
 import {
   duskHorizonStrength,
+  nightBlend,
   skyNightBlend,
   starfieldIntensity,
 } from "@/lib/planet-hud/day-night-cycle";
@@ -43,6 +44,7 @@ const skyFragment = /* glsl */ `
 uniform sampler2D uDayStrip;
 uniform sampler2D uNightStrip;
 uniform float uNight;
+uniform float uNightFull;
 uniform float uDusk;
 uniform float uHasTex;
 uniform float uStripOffset;
@@ -78,20 +80,26 @@ void main() {
   vec3 dir = normalize(vSkyDir);
   if (dir.y < 0.03) discard;
 
-  if (uNight > 0.45) {
+  if (uNightFull > 0.52) {
     float nightEl = clamp(dir.y, 0.0, 1.0);
     vec3 nightZen = vec3(0.035, 0.031, 0.067);
     vec3 nightHor = vec3(0.14, 0.12, 0.24);
     vec3 col = mix(nightHor, nightZen, smoothstep(0.04, 0.9, nightEl));
-    float auroraBand = smoothstep(0.34, 0.44, dir.y) * smoothstep(0.62, 0.5, dir.y);
-    float auroraWave =
-      sin(dir.x * 7.0 + uCloudDrift * 0.35) * 0.5 + 0.5;
-    auroraWave *= 0.5 + 0.5 * sin(dir.z * 4.8 - uCloudDrift * 0.48 + 0.7);
-    vec3 aurora = mix(vec3(0.32, 0.08, 0.38), vec3(0.48, 0.12, 0.52), auroraWave);
-    col = mix(col, aurora, auroraBand * 0.2);
     float skyLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
     if (skyLuma > 0.2) {
       col *= 0.2 / max(skyLuma, 0.0001);
+    }
+    float auroraBand = smoothstep(0.26, 0.36, dir.y) * smoothstep(0.6, 0.42, dir.y);
+    float auroraWave =
+      sin(dir.x * 8.2 + uCloudDrift * 0.42) * 0.5 + 0.5;
+    auroraWave *= 0.45 + 0.55 * sin(dir.z * 5.4 - uCloudDrift * 0.55 + 0.9);
+    auroraWave *= 0.6 + 0.4 * sin(dir.x * 11.5 - dir.z * 3.2 + uCloudDrift * 0.25);
+    vec3 aurora = mix(vec3(0.36, 0.09, 0.46), vec3(0.52, 0.14, 0.58), auroraWave);
+    float auroraStrength = auroraBand * (0.2 + auroraWave * 0.22);
+    col += aurora * auroraStrength;
+    float finalLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    if (finalLuma > 0.32) {
+      col *= 0.32 / max(finalLuma, 0.0001);
     }
     gl_FragColor = vec4(col, 1.0);
     return;
@@ -120,8 +128,8 @@ void main() {
   float paintedDay = 1.0 - uNight;
   vec3 dayZenLo = vec3(0.34, 0.2, 0.72);
   vec3 dayZenHi = vec3(0.44, 0.26, 0.84);
-  vec3 dayHorLo = vec3(0.62, 0.46, 0.84);
-  vec3 dayHorHi = vec3(0.66, 0.5, 0.86);
+  vec3 dayHorLo = vec3(0.64, 0.48, 0.86);
+  vec3 dayHorHi = vec3(0.68, 0.52, 0.88);
   float skyElev = clamp(dir.y * 0.9 + 0.08, 0.0, 1.0);
   vec3 paintedDaySky = mix(dayHorLo, dayHorHi, smoothstep(0.05, 0.38, skyElev));
   paintedDaySky = mix(paintedDaySky, mix(dayZenLo, dayZenHi, skyElev), smoothstep(0.28, 0.92, skyElev));
@@ -246,6 +254,7 @@ export function SurfaceSkyAtmosphere({
         uDayStrip: new Uniform(textures?.v3?.skyDayStrip ?? null),
         uNightStrip: new Uniform(textures?.v3?.skyNightStrip ?? null),
         uNight: new Uniform(0),
+        uNightFull: new Uniform(0),
         uDusk: new Uniform(0),
         uHasTex: new Uniform(textures?.v3?.skyDayStrip ? 1 : 0),
         uStripOffset: new Uniform(SKY_STRIP_U_OFFSET),
@@ -275,8 +284,10 @@ export function SurfaceSkyAtmosphere({
   useLayoutEffect(() => {
     const mat = skyMatRef.current;
     const night = skyNightBlend(cyclePhase);
+    const nightFull = nightBlend(cyclePhase);
     const dusk = duskHorizonStrength(cyclePhase);
     mat.uniforms.uNight.value = night;
+    mat.uniforms.uNightFull.value = nightFull;
     mat.uniforms.uDusk.value = dusk;
     if (domeRef.current) domeRef.current.material = mat;
   }, [cyclePhase]);
@@ -285,8 +296,10 @@ export function SurfaceSkyAtmosphere({
     const mat = skyMatRef.current;
     const phase = cyclePhaseRef.current;
     const night = skyNightBlend(phase);
+    const nightFull = nightBlend(phase);
     const dusk = duskHorizonStrength(phase);
     mat.uniforms.uNight.value = night;
+    mat.uniforms.uNightFull.value = nightFull;
     mat.uniforms.uDusk.value = dusk;
     mat.uniforms.uCloudDrift.value = reducedMotion ? 0 : state.clock.elapsedTime * 0.11;
     mat.uniforms.uHorizonStripMix.value = horizonStripMix;
