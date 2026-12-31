@@ -24,6 +24,7 @@ import { SaraktWorldTextureProvider } from "@/components/world/surface/SaraktWor
 import { SurfaceTerrainMesh } from "@/components/world/surface/SurfaceTerrainMesh";
 import { useGroundedSurfaceControls } from "@/components/world/surface/useGroundedSurfaceControls";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
+import { SurfaceAmbientAudioDriver } from "@/components/world/surface/SurfaceAmbientAudioDriver";
 
 type SaraktSurfaceSceneProps = {
   cyclePhase: number;
@@ -32,6 +33,7 @@ type SaraktSurfaceSceneProps = {
   active: boolean;
   graphicsTierId: GraphicsTierId;
   surfaceEntered: boolean;
+  ambientAudioEnabled?: boolean;
 };
 
 export function SaraktSurfaceScene({
@@ -41,6 +43,7 @@ export function SaraktSurfaceScene({
   active,
   graphicsTierId,
   surfaceEntered,
+  ambientAudioEnabled = false,
 }: SaraktSurfaceSceneProps) {
   const { camera, scene } = useThree();
   const { pose, pointerHandlers } = useGroundedSurfaceControls(active);
@@ -121,6 +124,12 @@ export function SaraktSurfaceScene({
 
   return (
     <>
+      <SurfaceAmbientAudioDriver
+        active={active}
+        audioEnabled={ambientAudioEnabled}
+        cyclePhase={cyclePhase}
+        pose={pose}
+      />
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
       <SurfacePmremEnvironment active={active} cyclePhase={cyclePhase} />
       <WorldScenePostProcessing enabled={active} graphicsTierId={graphicsTierId} />

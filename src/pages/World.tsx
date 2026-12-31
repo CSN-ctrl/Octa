@@ -175,7 +175,7 @@ export default function World() {
     await resumeAmbientAudioContext();
     const nextMuted = !audioMuted;
     setAudioMuted(nextMuted);
-    setAmbientMuted(nextMuted);
+    await setAmbientMuted(nextMuted);
   }, [audioMuted]);
 
   const handleLandFromGalaxy = useCallback(() => {
@@ -227,6 +227,7 @@ export default function World() {
               autoCycleEnabled={autoCycleEnabled}
               onCyclePhaseChange={setCyclePhase}
               graphicsTierId={graphicsTierId}
+              ambientAudioEnabled={!audioMuted}
             />
             <SaraktGalaxyViewScene
               active={viewMode === "galaxy"}
