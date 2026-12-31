@@ -194,8 +194,6 @@ export function PaintedCanopyCluster({
 
   useFrame(() => {
     if (foliageAtlas) rimShellMat.uniforms.uMap.value = foliageAtlas;
-    const n = nightBlend(readSurfaceFrameCyclePhase());
-    rimShellMat.uniforms.uOpacity.value = 0.18 + Math.min(1, n) * 0.08;
   });
 
   const trunkH = TRUNK_HEIGHT[sizeVariant];
