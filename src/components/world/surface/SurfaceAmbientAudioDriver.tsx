@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useRef } from "react";
+import { type MutableRefObject, useRef } from "react";
 import { tickLoadedSurfaceAudio } from "@/lib/world/surface-audio-runtime";
 import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import type { GroundedPose } from "@/lib/world/grounded-surface-camera";
@@ -8,21 +8,25 @@ type SurfaceAmbientAudioDriverProps = {
   active: boolean;
   audioEnabled: boolean;
   cyclePhase: number;
-  pose: GroundedPose;
+  poseRef: MutableRefObject<GroundedPose>;
 };
 
 export function SurfaceAmbientAudioDriver({
   active,
   audioEnabled,
   cyclePhase,
-  pose,
+  poseRef,
 }: SurfaceAmbientAudioDriverProps) {
   const { camera } = useThree();
-  const lastPos = useRef({ x: pose.x, z: pose.z });
+  const lastPos = useRef<{ x: number; z: number } | null>(null);
   const movingRef = useRef(false);
 
   useFrame(() => {
     if (!active || !audioEnabled) return;
+    const pose = poseRef.current;
+    if (!lastPos.current) {
+      lastPos.current = { x: pose.x, z: pose.z };
+    }
     const dx = pose.x - lastPos.current.x;
     const dz = pose.z - lastPos.current.z;
     movingRef.current = dx * dx + dz * dz > 1e-5;

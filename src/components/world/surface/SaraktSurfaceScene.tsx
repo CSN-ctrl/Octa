@@ -212,7 +212,7 @@ function SaraktSurfaceSceneInner({
           active={active}
           audioEnabled
           cyclePhase={cyclePhase}
-          pose={pose}
+          poseRef={poseRef}
         />
       ) : null}
       <WorldRendererTone active={active} cyclePhase={cyclePhase} />
@@ -283,7 +283,7 @@ function SaraktSurfaceSceneInner({
             decay={1.5}
           />
           <SurfaceDistantMountains cyclePhase={cyclePhase} />
-          <SurfaceHorizonRidgelines cyclePhase={cyclePhase} />
+          <SurfaceHorizonRidgelines cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
           <SurfaceTerrainMesh cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
           <SurfaceFloraAndRocks
             key={`sarakt-flora-${phaseLabel(cyclePhase)}`}

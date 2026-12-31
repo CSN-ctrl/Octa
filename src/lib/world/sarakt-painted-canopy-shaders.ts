@@ -1,14 +1,12 @@
 import type { MeshStandardMaterial } from "three";
 import type { Texture } from "three";
-import { Color } from "three";
+import { Color, Vector3 } from "three";
 import { duskHorizonStrength, nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-texture";
 import {
   readSaraktCanopyTexDebugForce,
   readSaraktRimDebugForce,
 } from "@/lib/world/sarakt-surface-canopy-debug";
-import type { Vector3 } from "three";
-
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
@@ -153,7 +151,7 @@ export function applyPaintedCanopyNightShaders(material: MeshStandardMaterial): 
     shader.uniforms.uTipGlow = { value: 0 };
     shader.uniforms.uRimDebug = { value: 0 };
     shader.uniforms.uCanopyTexDebug = { value: 0 };
-    shader.uniforms.uCrownCenter = { value: [0, 1.2, 0] };
+    shader.uniforms.uCrownCenter = { value: new Vector3(0, 1.2, 0) };
     if (!shader.vertexShader.includes("vPaintedCanopyUv")) {
       shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERT_DECL}`);
       shader.vertexShader = shader.vertexShader.replace("#include <uv_vertex>", VERT_ASSIGN);
@@ -322,5 +320,12 @@ export function syncPaintedCanopyCrownCenterUniform(
     | undefined;
   const u = material.userData.crownCenterUniform as { value: Vector3 } | undefined;
   if (u) u.value.copy(crownCenter);
-  else if (shader?.uniforms?.uCrownCenter) shader.uniforms.uCrownCenter.value.copy(crownCenter);
+  else if (shader?.uniforms?.uCrownCenter) {
+    const v = shader.uniforms.uCrownCenter.value;
+    if (v && typeof (v as Vector3).copy === "function") {
+      (v as Vector3).copy(crownCenter);
+    } else {
+      shader.uniforms.uCrownCenter.value = crownCenter;
+    }
+  }
 }
