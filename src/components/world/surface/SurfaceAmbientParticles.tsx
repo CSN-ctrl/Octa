@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -13,6 +13,7 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z } from "@/lib/world/surface-spawn-anchor";
 import { createSurfaceSoftSpriteTexture } from "@/lib/world/surface-soft-sprite-texture";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 type SurfaceAmbientParticlesProps = {
   cyclePhase: number;
@@ -46,7 +47,7 @@ function buildFireflies(count: number): BufferGeometry {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const lilac = new Color("#c8a8f0");
-  const crimson = new Color("#e04068");
+    const crimson = new Color("#c04890");
   const rnd = seededRandom(992);
   for (let i = 0; i < count; i++) {
     positions[i * 3] = SURFACE_SPAWN_X + (rnd() - 0.5) * 38;
@@ -61,19 +62,6 @@ function buildFireflies(count: number): BufferGeometry {
   geo.setAttribute("position", new BufferAttribute(positions, 3));
   geo.setAttribute("color", new BufferAttribute(colors, 3));
   return geo;
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return reduced;
 }
 
 export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceAmbientParticlesProps) {
@@ -129,7 +117,8 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
   );
 
   useFrame((state) => {
-    if (reducedMotion) return;
+    const staticFireflies = reducedMotion || graphicsTierId === "low";
+    if (staticFireflies && n < 0.42) return;
     const t = state.clock.elapsedTime;
     const cam = state.camera.position;
     const clampSize = (material: PointsMaterial, base: number, maxPx: number) => {
@@ -160,18 +149,28 @@ export function SurfaceAmbientParticles({ cyclePhase, graphicsTierId }: SurfaceA
     if (flyRef.current && flyN > 0 && n > 0.42) {
       const attr = flyRef.current.geometry.getAttribute("position") as BufferAttribute;
       const arr = attr.array as Float32Array;
-      for (let i = 0; i < flyN; i++) {
-        arr[i * 3] = flyBase[i * 3]! + Math.sin(t * 1.1 + i * 0.7) * 0.55;
-        arr[i * 3 + 1] = flyBase[i * 3 + 1]! + Math.sin(t * 2.2 + i) * 0.35;
-        arr[i * 3 + 2] = flyBase[i * 3 + 2]! + Math.cos(t * 0.9 + i) * 0.5;
+      if (!staticFireflies) {
+        for (let i = 0; i < flyN; i++) {
+          arr[i * 3] = flyBase[i * 3]! + Math.sin(t * 1.1 + i * 0.7) * 0.55;
+          arr[i * 3 + 1] = flyBase[i * 3 + 1]! + Math.sin(t * 2.2 + i) * 0.35;
+          arr[i * 3 + 2] = flyBase[i * 3 + 2]! + Math.cos(t * 0.9 + i) * 0.5;
+        }
+        attr.needsUpdate = true;
       }
-      attr.needsUpdate = true;
-      flyMat.opacity = 0.42 * n + Math.sin(t * 3) * 0.06 * n;
+      flyMat.opacity = staticFireflies
+        ? 0.38 * n
+        : 0.42 * n + Math.sin(t * 3) * 0.06 * n;
       clampSize(flyMat, FIREFLY_WORLD_SIZE, 6);
     }
   });
 
-  if (reducedMotion || (sporeN === 0 && flyN === 0)) return null;
+  if (graphicsTierId === "low" && n > 0.42) {
+    return flyN > 0 ? (
+      <points ref={flyRef} geometry={flyGeo} material={flyMat} frustumCulled={false} />
+    ) : null;
+  }
+  if (reducedMotion && sporeN === 0 && flyN === 0) return null;
+  if (sporeN === 0 && flyN === 0) return null;
 
   return (
     <group>

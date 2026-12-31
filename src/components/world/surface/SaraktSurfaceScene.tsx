@@ -171,7 +171,7 @@ export function SaraktSurfaceScene({
             ref={moonLightRef}
             position={[6, 24, -16]}
             intensity={moonFill}
-            color="#c4d4ff"
+            color="#c8b8ff"
             distance={90}
             decay={1.5}
           />

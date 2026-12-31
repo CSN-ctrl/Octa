@@ -11,7 +11,7 @@ import {
   canopyShadeFallbackTexture,
 } from "@/lib/world/sarakt-canopy-shade-mask";
 
-const CACHE_KEY = "sarakt-painted-terrain-splat-v43-shade-uv-crown";
+const CACHE_KEY = "sarakt-painted-terrain-splat-v44-night-vein-pulse";
 
 /** ~1 path tile per 2.4 m world space */
 const PATH_WORLD_REPEAT = 0.42;
@@ -33,6 +33,8 @@ uniform float uTile;
 uniform float uPathTile;
 uniform vec2 uSpawnXZ;
 uniform float uNight;
+uniform float uVeinPulse;
+uniform float uTime;
 uniform sampler2D uCanopyShade;
 uniform float uShadeExtent;
 
@@ -148,7 +150,10 @@ float veinLuma = max(veinC.r, max(veinC.g, veinC.b)) * (0.55 + veinC.a * 0.45);
 vec3 veinViolet = vec3(0.541, 0.275, 0.847);
 vec3 veinCrimson = vec3(0.902, 0.173, 0.102);
 vec3 veinLine = mix(veinViolet * veinLuma * 0.35, veinCrimson * veinLuma, uNight);
-col += veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42)) * (1.0 - nearSpawn * 0.88);
+float veinPulse = 0.55 + 0.45 * sin(uTime * 1.15 + xz.x * 0.42 + xz.y * 0.38);
+vec3 veinGlow = veinLine * (0.06 + uNight * (0.32 + veinLuma * 0.42)) * (1.0 - nearSpawn * 0.88);
+veinGlow *= mix(1.0, veinPulse, uNight * uVeinPulse * 0.85);
+col += veinGlow;
 
 col = mix(col, col * vec3(0.82, 0.78, 0.92), uNight * 0.14);
 
@@ -184,6 +189,8 @@ export function applyPaintedTerrainSplatShader(material: MeshLambertMaterial): v
     shader.uniforms.uPathTile = { value: PATH_WORLD_REPEAT };
     shader.uniforms.uSpawnXZ = { value: [SURFACE_SPAWN_X, SURFACE_SPAWN_Z] };
     shader.uniforms.uNight = { value: 0 };
+    shader.uniforms.uVeinPulse = { value: 0 };
+    shader.uniforms.uTime = { value: 0 };
     shader.uniforms.mossMap = samplerUniform(material.userData.mossMap as Texture);
     shader.uniforms.pathMap = samplerUniform(material.userData.pathMap as Texture);
     shader.uniforms.rockMap = samplerUniform(material.userData.rockMap as Texture);

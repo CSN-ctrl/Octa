@@ -120,6 +120,11 @@ void main() {
   vec3 ridgeCol = mix(vec3(0.07, 0.025, 0.12), vec3(0.12, 0.05, 0.18), uNight);
   col = mix(col, ridgeCol, ridgelineMask * (0.72 + uNight * 0.2));
 
+  float auroraBand = smoothstep(0.22, 0.48, dir.y) * smoothstep(0.62, 0.38, dir.y);
+  float auroraWave = sin(dir.x * 5.5 + uCloudDrift * 0.4) * 0.5 + 0.5;
+  vec3 aurora = mix(vec3(0.32, 0.12, 0.52), vec3(0.55, 0.18, 0.72), auroraWave);
+  col += aurora * auroraBand * uNight * 0.28;
+
   if (uShowMoon > 0.5) {
     vec3 moonDir = normalize(vec3(0.48, 0.92, 0.08));
     float moonAng = acos(clamp(dot(dir, moonDir), -1.0, 1.0));

@@ -85,7 +85,7 @@ float saraktAlphaEdgeE = smoothstep(0.48, 0.05, diffuseColor.a);
 float saraktClusterFringe = saraktAlphaEdgeE * (1.0 - step(0.78, diffuseColor.a));
 float saraktCrownRim = max(saraktViewRim, saraktClusterFringe);
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.35);
-totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 14.0;
+totalEmissiveRadiance += saraktCrimsonGlow * saraktCrownRim * saraktNightRimBoost * uTipGlow * 16.5;
 `;
 
 /** Painted v3c canopy shading (atlas alpha masks; night uses tint atlas × crimson + rim emissive). */

@@ -1,5 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -31,7 +32,10 @@ type SurfaceTerrainMeshProps = {
 export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrainMeshProps) {
   const textures = useSaraktWorldTextures();
   const matRef = useRef<MeshLambertMaterial | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
   const night = nightBlend(cyclePhase);
+  const veinPulse =
+    graphicsTierId === "low" || reducedMotion ? 0 : 1;
   const segments = surfaceTerrainSegmentsForTier(graphicsTierId);
 
   const trees = useMemo(
@@ -80,13 +84,19 @@ export function SurfaceTerrainMesh({ cyclePhase, graphicsTierId }: SurfaceTerrai
     return mat;
   }, [textures, canopyShadeMap]);
 
-  useFrame(() => {
+  useFrame((state) => {
     const mat = matRef.current;
     if (!mat?.userData.splatShader) return;
     const shader = mat.userData.splatShader as ShaderMaterial & {
-      uniforms: { uNight: { value: number } };
+      uniforms: {
+        uNight: { value: number };
+        uVeinPulse?: { value: number };
+        uTime?: { value: number };
+      };
     };
     shader.uniforms.uNight.value = night;
+    if (shader.uniforms.uVeinPulse) shader.uniforms.uVeinPulse.value = veinPulse;
+    if (shader.uniforms.uTime) shader.uniforms.uTime.value = state.clock.elapsedTime;
     mat.userData.canopyShadeMap = canopyShadeMap;
     syncTerrainCanopyShadeUniform(mat);
   });
