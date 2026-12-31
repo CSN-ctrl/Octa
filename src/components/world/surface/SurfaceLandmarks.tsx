@@ -4,16 +4,21 @@ import {
   Color,
   ConeGeometry,
   DodecahedronGeometry,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   OctahedronGeometry,
   TetrahedronGeometry,
 } from "three";
 import { createSaraktCrystalFacetMaterial } from "@/lib/world/sarakt-crystal-facet-material";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
-import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
+import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
+import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { SURFACE_ROCK_RENDER_LAYER } from "@/components/world/surface/SurfaceMetallicRocks";
+import {
+  createSaraktSilverRockMaterial,
+  tuneSaraktSilverRockMaterial,
+} from "@/lib/world/sarakt-silver-rock-material";
 
 function pathWanderX(along: number): number {
   return Math.sin(along * 0.19 + 0.4) * 1.65;
@@ -24,55 +29,45 @@ type SurfaceLandmarksProps = {
   graphicsTierId: GraphicsTierId;
 };
 
-function createSilverOutcropMaterial(): MeshStandardMaterial {
-  return new MeshStandardMaterial({
-    color: "#b8b6c0",
-    roughness: 0.34,
-    metalness: 0.82,
-    envMapIntensity: 0.95,
-    flatShading: true,
-    emissive: new Color("#000000"),
-    emissiveIntensity: 0,
-    toneMapped: true,
-  });
-}
-
 export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
-  const silverEnv = useSilverRockEnvironment();
-  const rockMatRef = useRef<MeshStandardMaterial | null>(null);
+  const rockMatRef = useRef<MeshLambertMaterial | null>(null);
 
   const rockMat = useMemo(() => {
-    const mat = createSilverOutcropMaterial();
+    const mat = createSaraktSilverRockMaterial();
     rockMatRef.current = mat;
     return mat;
   }, []);
 
-  useEffect(() => {
-    const mat = rockMatRef.current;
-    if (!mat || !silverEnv) return;
-    mat.envMap = silverEnv;
-    mat.needsUpdate = true;
-  }, [silverEnv]);
-
   useFrame(() => {
     const mat = rockMatRef.current;
     if (!mat) return;
-    mat.color.set("#b8b6c0");
-    mat.metalness = 0.82;
-    mat.roughness = 0.34;
-    mat.envMapIntensity = 0.96;
-    mat.emissive.set("#000000");
-    mat.emissiveIntensity = 0;
+    tuneSaraktSilverRockMaterial(mat);
   });
 
-  const crystalMat = useMemo(() => createSaraktCrystalFacetMaterial(), []);
+  const crystalMatRef = useRef<ReturnType<typeof createSaraktCrystalFacetMaterial> | null>(null);
+  const crystalShardMatRef = useRef<ReturnType<typeof createSaraktCrystalFacetMaterial> | null>(null);
+  const crystalMat = useMemo(() => {
+    const mat = createSaraktCrystalFacetMaterial();
+    crystalMatRef.current = mat;
+    return mat;
+  }, []);
   const crystalShardMat = useMemo(() => {
     const mat = createSaraktCrystalFacetMaterial();
     mat.color.set("#e4dff4");
     mat.emissive.set("#b8a8e8");
-    mat.emissiveIntensity = 0.16;
+    crystalShardMatRef.current = mat;
     return mat;
   }, []);
+
+  useFrame(() => {
+    const n = nightBlend(readSurfaceFrameCyclePhase());
+    for (const mat of [crystalMatRef.current, crystalShardMatRef.current]) {
+      if (!mat) continue;
+      mat.emissiveIntensity = 0.2 + n * 0.36;
+      mat.color.set("#e8e4f4").lerp(new Color("#ece4ff"), n * 0.28);
+      mat.emissive.set("#b8a8d8").lerp(new Color("#e8dcff"), n * 0.35);
+    }
+  });
 
   const rockGeo = useMemo(() => new DodecahedronGeometry(2.2, 0), []);
   const rockGeoSm = useMemo(() => new DodecahedronGeometry(1.4, 0), []);
@@ -115,7 +110,7 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
       <group
         position={[focalX, surfaceTerrainHeight(focalX, focalZ), focalZ]}
         rotation={[0, 0.28, 0]}
-        scale={1.48}
+        scale={1.35}
       >
         <mesh
           geometry={rockGeo}
@@ -148,12 +143,11 @@ export function SurfaceLandmarks({ cyclePhase }: SurfaceLandmarksProps) {
             material={crystalShardMat}
             position={[s.x, s.y, s.z]}
             rotation={[0.35 + i * 0.06, s.ry, (i % 2) * 0.2 - 0.12]}
-            scale={s.s}
-            castShadow
+            scale={s.s * 0.88}
           />
         ))}
         <group position={[0.35, 0.95, 0.12]}>
-          <mesh geometry={crystalCoreGeo} material={crystalMat} scale={1.22} castShadow />
+          <mesh geometry={crystalCoreGeo} material={crystalMat} scale={1.15} castShadow />
           {shardTransforms.map((s, i) => (
             <mesh
               key={`shard-${i}`}

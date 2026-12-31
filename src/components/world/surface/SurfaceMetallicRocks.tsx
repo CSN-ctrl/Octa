@@ -5,18 +5,20 @@ import {
   Euler,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   Quaternion,
   Vector3,
-  Color,
 } from "three";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import {
   SURFACE_SPAWN_X,
   SURFACE_SPAWN_Z,
 } from "@/lib/world/surface-spawn-anchor";
-import { useSilverRockEnvironment } from "@/components/world/surface/SilverRockEnvironmentContext";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
+import {
+  createSaraktSilverRockMaterial,
+  tuneSaraktSilverRockMaterial,
+} from "@/lib/world/sarakt-silver-rock-material";
 
 export const DEFAULT_HERO_ROCK_POSITIONS: [number, number, number][] = [
   [SURFACE_SPAWN_X - 5.2, SURFACE_SPAWN_Z - 4.2, 1.15],
@@ -32,50 +34,24 @@ type SurfaceMetallicRocksProps = {
 /** Layer 2 — excluded from surface bloom luminance pass (meshes stay visible; spec stays in base render). */
 export const SURFACE_ROCK_RENDER_LAYER = 2;
 
-function createSilverRockMaterial(): MeshStandardMaterial {
-  return new MeshStandardMaterial({
-    color: "#b8b6c0",
-    metalness: 0.82,
-    roughness: 0.34,
-    envMapIntensity: 0.95,
-    flatShading: true,
-    emissive: new Color("#000000"),
-    emissiveIntensity: 0,
-    toneMapped: true,
-  });
-}
-
 export function SurfaceMetallicRocks({
   count,
   heroPositions = DEFAULT_HERO_ROCK_POSITIONS,
 }: SurfaceMetallicRocksProps) {
   const ref = useRef<InstancedMesh>(null);
-  const silverEnv = useSilverRockEnvironment();
-  const matRef = useRef<MeshStandardMaterial | null>(null);
+  const matRef = useRef<MeshLambertMaterial | null>(null);
   const geo = useMemo(() => new DodecahedronGeometry(1, 0), []);
 
   const material = useMemo(() => {
-    const mat = createSilverRockMaterial();
+    const mat = createSaraktSilverRockMaterial();
     matRef.current = mat;
     return mat;
   }, []);
 
-  useEffect(() => {
-    const mat = matRef.current;
-    if (!mat || !silverEnv) return;
-    mat.envMap = silverEnv;
-    mat.needsUpdate = true;
-  }, [silverEnv]);
-
   useFrame(() => {
     const mat = matRef.current;
     if (!mat) return;
-    mat.color.set("#b8b6c0");
-    mat.metalness = 0.82;
-    mat.roughness = 0.34;
-    mat.envMapIntensity = 0.96;
-    mat.emissive.set("#000000");
-    mat.emissiveIntensity = 0;
+    tuneSaraktSilverRockMaterial(mat);
   });
 
   const matrices = useMemo(() => {

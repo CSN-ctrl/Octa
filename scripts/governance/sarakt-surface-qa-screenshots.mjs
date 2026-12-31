@@ -38,13 +38,18 @@ const NIGHT_CROWN_RIM_CLOSEUP_POSE = {
   pitch: 0.2,
 };
 
-/** Framed silver outcrop + white crystal (path-left landmark at ~17 m). */
-const NIGHT_CRYSTAL_LANDMARK_POSE = {
-  x: 7.25,
-  z: -11.35,
-  yaw: -0.35,
-  pitch: 0.1,
-};
+/** Matches `saraktCrystalLandmarkQaPose()` in sarakt-crystal-landmark-pose.ts */
+const NIGHT_CRYSTAL_LANDMARK_POSE = (() => {
+  const landmarkAlong = 17;
+  const wander = Math.sin(landmarkAlong * 0.19 + 0.4) * 1.65;
+  const lx = DEFAULT_POSE.x + wander + 8.2;
+  const lz = DEFAULT_POSE.z - landmarkAlong;
+  const camAlong = 3;
+  const wanderPath = Math.sin(camAlong * 0.19 + 0.4) * 1.65;
+  const x = DEFAULT_POSE.x + wanderPath + 0.2;
+  const z = DEFAULT_POSE.z - camAlong;
+  return { x, z, yaw: Math.atan2(lx - x, lz - z), pitch: -0.092 };
+})();
 
 async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
