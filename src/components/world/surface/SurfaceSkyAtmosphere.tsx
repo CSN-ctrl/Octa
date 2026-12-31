@@ -81,7 +81,7 @@ void main() {
   if (dir.y < 0.03) discard;
 
   float nightGate = max(uNight, uNightFull);
-  if (nightGate > 0.4) {
+  if (nightGate > 0.45) {
     float nightEl = clamp(dir.y, 0.0, 1.0);
     vec3 nightZen = vec3(0.035, 0.031, 0.067);
     vec3 nightHor = vec3(0.14, 0.12, 0.24);
@@ -89,19 +89,6 @@ void main() {
     float skyLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
     if (skyLuma > 0.2) {
       col *= 0.2 / max(skyLuma, 0.0001);
-    }
-    float auroraBand = smoothstep(0.08, 0.22, dir.y) * smoothstep(0.58, 0.32, dir.y);
-    float auroraWave =
-      sin(dir.x * 7.5 + uCloudDrift * 0.48) * 0.5 + 0.5;
-    auroraWave *= 0.42 + 0.58 * sin(dir.z * 5.0 - uCloudDrift * 0.62 + 1.1);
-    auroraWave *= 0.55 + 0.45 * sin(dir.x * 10.5 - dir.z * 2.8 + uCloudDrift * 0.3);
-    vec3 aurora = mix(vec3(0.4, 0.11, 0.5), vec3(0.58, 0.17, 0.64), auroraWave);
-    float curtain = auroraBand * (0.68 + auroraWave * 0.55);
-    col += aurora * curtain;
-    float finalLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    float cap = mix(0.4, 0.24, smoothstep(0.48, 0.1, dir.y));
-    if (finalLuma > cap) {
-      col *= cap / max(finalLuma, 0.0001);
     }
     gl_FragColor = vec4(col, 1.0);
     return;
@@ -176,17 +163,8 @@ void main() {
     col = mix(col, nightBase, smoothstep(0.35, 0.92, uNight));
   }
 
-  float auroraBand = smoothstep(0.08, 0.22, dir.y) * smoothstep(0.58, 0.32, dir.y);
-  float auroraWave =
-    sin(dir.x * 7.5 + uCloudDrift * 0.48) * 0.5 + 0.5;
-  auroraWave *= 0.42 + 0.58 * sin(dir.z * 5.0 - uCloudDrift * 0.62 + 1.1);
-  auroraWave *= 0.55 + 0.45 * sin(dir.x * 10.5 - dir.z * 2.8 + uCloudDrift * 0.3);
-  vec3 aurora = mix(vec3(0.4, 0.11, 0.5), vec3(0.58, 0.17, 0.64), auroraWave);
-  float auroraAmt = auroraBand * (0.55 + auroraWave * 0.45) * uNight;
-  col += aurora * auroraAmt;
-
   float skyLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  float skyLumaCap = mix(0.92, 0.36, smoothstep(0.4, 0.95, uNight));
+  float skyLumaCap = mix(0.92, 0.2, smoothstep(0.4, 0.95, uNight));
   if (skyLuma > skyLumaCap) {
     col *= skyLumaCap / max(skyLuma, 0.0001);
   }
