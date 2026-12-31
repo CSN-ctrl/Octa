@@ -3,6 +3,9 @@ const TEX_KEY = "saraktCanopyTexDebug";
 
 function readQueryParam(name: string, sessionKey: string): number {
   if (typeof window === "undefined") return 0;
+  if (typeof document !== "undefined" && document.documentElement.dataset[sessionKey] === "1") {
+    return 1;
+  }
   try {
     if (sessionStorage.getItem(sessionKey) === "1") return 1;
   } catch {

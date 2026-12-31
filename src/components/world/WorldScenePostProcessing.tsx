@@ -23,7 +23,7 @@ export function WorldScenePostProcessing({
   const n = nightBlend(cyclePhaseRef.current);
   const baseBloom = surfaceBloomIntensityForTier(graphicsTierId);
   const bloomIntensity = baseBloom * Math.max(0.06, 1 - n * 0.94);
-  const bloomThreshold = (graphicsTierId === "high" ? 0.64 : 0.45) + n * 0.28;
+  const bloomThreshold = (graphicsTierId === "high" ? 0.58 : 0.42) + n * 0.18;
   return (
     <EffectComposer multisampling={0}>
       <Bloom

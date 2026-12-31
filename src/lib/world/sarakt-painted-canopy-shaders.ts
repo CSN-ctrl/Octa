@@ -12,7 +12,7 @@ import type { Vector3 } from "three";
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
 const MAX_CANOPY_EMISSIVE = 0.88;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v54-crimson-rim";
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v60-crimson-rim";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -74,7 +74,7 @@ if (uCanopyTexDebug > 0.5) {
   float duskShade = uDuskCanopy * (1.0 - litShape * 0.35);
   diffuseColor.rgb = mix(diffuseColor.rgb, duskPlum, duskShade * 0.62 * (1.0 - saraktSolidCrown * 0.22));
   diffuseColor.rgb = mix(diffuseColor.rgb, paint * 0.55 + nightPlumLo * 0.45, uNightCanopy * saraktAlphaEdge * 0.28 * (1.0 - uDuskCanopy * 0.4));
-  float saraktRimAlphaE = smoothstep(0.55, 0.03, texSoftA);
+  float saraktRimAlphaE = smoothstep(0.62, 0.02, texSoftA);
   float saraktRimBody = smoothstep(0.08, 0.62, texSoftA);
   float saraktRimFringe = saraktRimAlphaE * (1.0 - saraktRimBody);
   float saraktRimDx = dFdx(texSoftA);
@@ -85,12 +85,15 @@ if (uCanopyTexDebug > 0.5) {
   float saraktRimEdge = smoothstep(0.42, 0.04, texSoftA) * (1.0 - smoothstep(0.0, 0.78, texSoftA));
   float saraktRimNight = max(saraktRimThin, saraktRimEdge * 0.9) * uNightCanopy * (1.0 - uDuskCanopy * 0.3);
   vec3 saraktRimColor = vec3(0.902, 0.173, 0.102);
-  float saraktRimAmt = clamp(saraktRimNight * 5.65, 0.0, 0.98);
+  float saraktRimAmt = clamp(saraktRimNight * 7.85, 0.0, 1.0);
   if (uRimDebug > 0.5) {
     saraktRimColor = vec3(1.0, 0.0, 0.0);
     saraktRimAmt = 0.0;
   }
-  diffuseColor.rgb = mix(diffuseColor.rgb, saraktRimColor, saraktRimAmt);
+  float saraktSkyRim = pow(clamp(1.0 - abs(hem * 2.0 - 1.0), 0.0, 1.0), 2.2)
+    * saraktRimAlphaE * uNightCanopy * (1.0 - uDuskCanopy * 0.35);
+  float saraktRimMix = clamp(saraktRimAmt + saraktSkyRim * 0.62, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, saraktRimColor, saraktRimMix);
   if (uRimDebug > 0.5) {
     diffuseColor.rgb = vec3(1.0, 0.0, 0.0);
   }
@@ -116,11 +119,11 @@ float saraktAdy = dFdy(diffuseColor.a);
 float saraktScreenEdge = smoothstep(0.015, 0.2, sqrt(saraktAdx * saraktAdx + saraktAdy * saraktAdy));
 float saraktCardRim = max(saraktLobeFringe, saraktScreenEdge * saraktAlphaEdgeE);
 float saraktNdV = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-saraktCardRim = max(saraktCardRim, smoothstep(0.82, 0.35, 1.0 - saraktNdV) * saraktAlphaEdgeE * 0.55);
-float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 1.45) * 0.85;
+saraktCardRim = max(saraktCardRim, smoothstep(0.88, 0.28, 1.0 - saraktNdV) * saraktAlphaEdgeE * 0.82);
+float saraktCrownRim = pow(clamp(saraktCardRim, 0.0, 1.0), 1.22) * 1.05;
 float saraktNightRimBoost = uNightCanopy * (1.0 - uDuskCanopy * 0.28);
 vec3 saraktGlowCol = vec3(0.902, 0.173, 0.102);
-float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * max(uTipGlow, 0.5) * 10.2;
+float saraktGlowAmt = saraktCrownRim * saraktNightRimBoost * max(uTipGlow, 0.38) * 22.0;
 if (uRimDebug > 0.5) {
   totalEmissiveRadiance += vec3(1.0, 0.0, 0.0) * diffuseColor.a * 1.8;
 } else {
@@ -242,9 +245,10 @@ export function updatePaintedCanopyMaterialFrame(
     material.emissive.set("#000000");
     material.emissiveIntensity = 0;
   } else {
-    material.color.copy(DAY_VIOLET).lerp(NIGHT_PLUM, Math.min(1, n * 0.92));
-    material.emissive.set("#000000");
-    material.emissiveIntensity = 0;
+    // Shader map/tint owns night plum; keep multiply neutral so crimson rim is not crushed.
+    material.color.set("#ffffff");
+    material.emissive.set("#8a1810");
+    material.emissiveIntensity = Math.min(0.22, nightForShader * scale * 0.16);
   }
 
   const shader = material.userData.shader as
@@ -281,6 +285,12 @@ export function updatePaintedCanopyMaterialFrame(
   const rimU = material.userData.rimDebugUniform as { value: number } | undefined;
   if (rimU) rimU.value = rimDbg;
   else if (shader?.uniforms?.uRimDebug) shader.uniforms.uRimDebug.value = rimDbg;
+  if (rimDbg > 0.5) {
+    material.color.set("#ff1a12");
+    material.emissive.set("#ff1a12");
+    material.emissiveIntensity = 1.15;
+    return;
+  }
   const texDbg = readSaraktCanopyTexDebugForce();
   const texU = material.userData.canopyTexDebugUniform as { value: number } | undefined;
   if (texU) texU.value = texDbg;

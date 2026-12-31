@@ -30,6 +30,14 @@ const NIGHT_PATH_CLOSEUP_POSE = {
   pitch: -0.31,
 };
 
+/** Frame one painted crown edge against the night sky (crimson rim read). */
+const NIGHT_CROWN_RIM_CLOSEUP_POSE = {
+  x: -4.35,
+  z: -6.55,
+  yaw: 0.42,
+  pitch: -0.58,
+};
+
 async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
 }
@@ -129,11 +137,25 @@ async function surfaceFlow(page) {
   await clickPreset(page, "day");
   await captureScene(page, "surface-day-high-default");
   await resetCamera(page);
+  await clickPreset(page, "dusk");
+  await waitMs(1600);
+  await captureScene(page, "surface-dusk-high");
+  await resetCamera(page);
   await clickPreset(page, "night");
+  await waitMs(2200);
   await captureScene(page, "surface-night-high-default");
+  await page.evaluate(() => {
+    document.documentElement.dataset.saraktRimDebug = "0";
+  });
+  await setCameraPose(page, NIGHT_CROWN_RIM_CLOSEUP_POSE);
+  await waitMs(3200);
+  await captureScene(page, "surface-night-crown-rim-closeup");
 
   await page.goto(`${baseUrl}/world?saraktRimDebug=1`, { waitUntil: "networkidle2", timeout: 60_000 });
-  await page.evaluate(() => sessionStorage.setItem("saraktRimDebug", "1"));
+  await page.evaluate(() => {
+    sessionStorage.setItem("saraktRimDebug", "1");
+    document.documentElement.dataset.saraktRimDebug = "1";
+  });
   await enterSurface(page);
   await setGraphicsTier(page, "high");
   await waitMs(2800);

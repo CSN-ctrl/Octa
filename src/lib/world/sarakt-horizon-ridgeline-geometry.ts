@@ -86,19 +86,27 @@ export function buildDistantMountainRingGeometry(
   const normals = new Float32Array(verts * 3);
   const indices: number[] = [];
 
+  const bandSpan = Math.max(0.01, heightMax - heightMin);
+
   for (let i = 0; i <= radialSegments; i++) {
     const t = i / radialSegments;
     const ang = t * Math.PI * 2;
     const jagged =
-      triWave(ang, 6) * 0.52 +
-      triWave(ang, 13) * 0.38 +
-      triWave(ang, 23) * 0.22 +
-      triWave(ang + 0.85, 37) * 0.12;
+      triWave(ang, 13) * 0.34 +
+      triWave(ang, 27) * 0.22 +
+      triWave(ang, 47) * 0.14 +
+      triWave(ang + 0.9, 71) * 0.09;
     const bucket = Math.floor(t * 8);
     const facet = ((bucket * 11 + 5) % 8) / 7;
-    const hNorm = Math.min(1, Math.max(0, facet * 0.38 + (jagged * 0.5 + 0.5) * 0.62));
-    const peakH =
-      heightMin + (heightMax - heightMin) * (0.18 + hNorm * 0.82);
+    const hNorm = Math.min(1, Math.max(0, 0.22 + jagged * 0.38 + facet * 0.38));
+    const basePeakH = heightMin + bandSpan * hNorm;
+    const topRipple =
+      triWave(ang, 9) * 0.42 +
+      triWave(ang, 17) * 0.28 +
+      triWave(ang, 29) * 0.18 +
+      triWave(ang + 1.1, 43) * 0.1;
+    const rippleNorm = topRipple * 0.5 + 0.5;
+    const peakH = basePeakH + (rippleNorm - 0.5) * bandSpan * 0.4;
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
     const x = cx + cos * radius;

@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { Color, DoubleSide, FogExp2, Mesh, MeshLambertMaterial } from "three";
+import { Color, DoubleSide, FogExp2, Mesh, MeshBasicMaterial } from "three";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { buildDistantMountainRingGeometry } from "@/lib/world/sarakt-horizon-ridgeline-geometry";
 import { useSaraktHorizonLayerVisible } from "@/components/world/surface/SaraktSurfaceHorizonDebugContext";
@@ -10,9 +10,9 @@ type SurfaceDistantMountainsProps = {
   cyclePhase: number;
 };
 
-const DAY_LO = new Color("#9a90b0");
-const DAY_HI = new Color("#b8b0c8");
-const NIGHT_VIOLET = new Color("#1a1228");
+const DAY_SILHOUETTE = new Color("#4a3a5c");
+const DAY_RIDGE = new Color("#5e4a72");
+const NIGHT_VIOLET = new Color("#12101c");
 const fogScratch = new Color();
 
 /** World-space distant mountain ring — depth-tested, fogged, behind terrain/trees. */
@@ -20,12 +20,11 @@ export function SurfaceDistantMountains({ cyclePhase }: SurfaceDistantMountainsP
   const cyclePhaseRef = useCyclePhaseRef(cyclePhase);
   const visible = useSaraktHorizonLayerVisible("mountains");
   const meshRef = useRef<Mesh>(null);
-  const geo = useMemo(() => buildDistantMountainRingGeometry(152, 44, 5.5, 42), []);
+  const geo = useMemo(() => buildDistantMountainRingGeometry(152, 108, 2.6, 4.4), []);
   const mat = useMemo(
     () =>
-      new MeshLambertMaterial({
-        color: DAY_HI.clone(),
-        flatShading: true,
+      new MeshBasicMaterial({
+        color: DAY_RIDGE.clone(),
         fog: true,
         depthTest: true,
         depthWrite: true,
@@ -38,8 +37,8 @@ export function SurfaceDistantMountains({ cyclePhase }: SurfaceDistantMountainsP
     const n = nightBlend(cyclePhaseRef.current);
     fogScratch.set("#7a58b8");
     if (scene.fog instanceof FogExp2) fogScratch.copy(scene.fog.color);
-    mat.color.copy(DAY_LO).lerp(DAY_HI, 0.5);
-    mat.color.lerp(NIGHT_VIOLET, n * 0.88);
+    mat.color.copy(DAY_SILHOUETTE).lerp(DAY_RIDGE, 0.35);
+    mat.color.lerp(NIGHT_VIOLET, n * 0.92);
     const fogMix = 0.06 + n * 0.06;
     mat.color.lerp(fogScratch, fogMix);
   });
