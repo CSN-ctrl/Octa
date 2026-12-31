@@ -54,20 +54,37 @@ function outwardRotation(
 
 type CrownCardProps = {
   position: Vector3;
+  crownCenter: Vector3;
+  maxReach: number;
   baseEuler: [number, number, number];
   scale: number;
   geometry: BufferGeometry;
   material: MeshStandardMaterial;
 };
 
-function CrownCard({ position, baseEuler, scale, geometry, material }: CrownCardProps) {
+function CrownCard({
+  position,
+  crownCenter,
+  maxReach,
+  baseEuler,
+  scale,
+  geometry,
+  material,
+}: CrownCardProps) {
   const meshRef = useRef<Mesh>(null);
   const { camera } = useThree();
+  const clampedPos = useMemo(() => new Vector3(), []);
 
   useFrame(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    mesh.position.copy(position);
+    clampedPos.copy(position);
+    const delta = clampedPos.clone().sub(crownCenter);
+    if (delta.length() > maxReach) {
+      delta.multiplyScalar(maxReach / delta.length());
+      clampedPos.copy(crownCenter).add(delta);
+    }
+    mesh.position.copy(clampedPos);
     const camYaw = Math.atan2(
       camera.position.x - mesh.position.x,
       camera.position.z - mesh.position.z,
@@ -143,7 +160,7 @@ export function PaintedCanopyCluster({
       const worldPos = crownCenter.clone().add(offset);
       worldPos.y -= cardSize * 0.1;
       const fromCentroid = worldPos.clone().sub(crownCenter);
-      const maxReach = R * 1.0 + cardSize * 0.42;
+      const maxReach = R * 1.0;
       if (fromCentroid.length() > maxReach) {
         fromCentroid.multiplyScalar(maxReach / fromCentroid.length());
         worldPos.copy(crownCenter).add(fromCentroid);
@@ -152,6 +169,8 @@ export function PaintedCanopyCluster({
       return {
         geo,
         position: worldPos,
+        crownCenter: crownCenter.clone(),
+        maxReach,
         baseEuler,
         scale: cardSize,
         key: `card-${idx}-${card.shapeIndex}`,
@@ -168,6 +187,8 @@ export function PaintedCanopyCluster({
         <CrownCard
           key={c.key}
           position={c.position}
+          crownCenter={c.crownCenter}
+          maxReach={c.maxReach}
           baseEuler={c.baseEuler}
           scale={c.scale}
           geometry={c.geo}

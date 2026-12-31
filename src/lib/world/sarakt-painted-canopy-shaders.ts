@@ -6,8 +6,8 @@ import { saraktShaderFallbackTexture } from "@/lib/world/sarakt-shader-fallback-
 
 const DAY_VIOLET = new Color("#8a5ed8");
 const NIGHT_PLUM = new Color("#2a1440");
-const MAX_CANOPY_EMISSIVE = 0.5;
-export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v46-alpha-rim";
+const MAX_CANOPY_EMISSIVE = 0.88;
+export const PAINTED_CANOPY_SHADER_CACHE = "sarakt-painted-canopy-v47-diffuse-rim";
 
 /** Night shading in canopy shaders — dusk preset (19h) has high nightBlend; attenuate while uDusk is up. */
 export function canopyNightShaderBlend(cyclePhase: number): number {
@@ -53,6 +53,15 @@ float litShape = saraktAlphaEdge;
 float duskShade = uDuskCanopy * (1.0 - litShape * 0.35);
 diffuseColor.rgb = mix(diffuseColor.rgb, duskPlum, duskShade * 0.78 * (1.0 - saraktSolidCrown * 0.25));
 diffuseColor.rgb = mix(diffuseColor.rgb, saraktCanopyTex.rgb * 0.42 + nightPlumLo * 0.58, uNightCanopy * saraktAlphaEdge * 0.35 * (1.0 - uDuskCanopy * 0.4));
+float saraktRimAlphaE = smoothstep(0.55, 0.03, diffuseColor.a);
+float saraktRimBody = smoothstep(0.08, 0.62, diffuseColor.a);
+float saraktRimFringe = saraktRimAlphaE * (1.0 - saraktRimBody);
+float saraktRimDx = dFdx(diffuseColor.a);
+float saraktRimDy = dFdy(diffuseColor.a);
+float saraktRimScreen = smoothstep(0.012, 0.24, sqrt(saraktRimDx * saraktRimDx + saraktRimDy * saraktRimDy));
+float saraktRimMask = clamp(max(saraktRimFringe, saraktRimScreen * saraktRimAlphaE), 0.0, 1.0);
+float saraktRimNight = saraktRimMask * uNightCanopy * (1.0 - uDuskCanopy * 0.32);
+diffuseColor.rgb = mix(diffuseColor.rgb, saraktCrimsonMul, clamp(saraktRimNight * 2.15, 0.0, 0.92));
 `;
 
 const DITHER_ALPHATEST = /* glsl */ `

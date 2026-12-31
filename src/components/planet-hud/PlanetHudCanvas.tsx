@@ -43,7 +43,7 @@ export function PlanetHudCanvas({ children, className, graphicsTier }: PlanetHud
             position: OVERVIEW_HERO_CAMERA.toArray(),
             fov: 45,
             near: 0.05,
-            far: 80,
+            far: 160,
           }}
           gl={{ antialias: graphicsTier.pixelRatioCap > 1, alpha: false, powerPreference: "high-performance" }}
           onCreated={onCreated}

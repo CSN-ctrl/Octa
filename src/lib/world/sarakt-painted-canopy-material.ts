@@ -1,5 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   Color,
   DoubleSide,
@@ -47,6 +48,7 @@ export function usePaintedCanopyMaterial(
   cyclePhase: number,
   nightEmissiveScale = 1,
 ): MeshStandardMaterial {
+  const reducedMotion = usePrefersReducedMotion();
   const matRef = useRef<MeshStandardMaterial | null>(null);
   const mat = useMemo(() => {
     const m = createPaintedCanopyMaterial(map ?? null, tintMap ?? null);
@@ -66,7 +68,8 @@ export function usePaintedCanopyMaterial(
   useFrame((state) => {
     const m = matRef.current;
     if (!m) return;
-    updatePaintedCanopyMaterialFrame(m, cyclePhase, nightEmissiveScale, state.clock.elapsedTime);
+    const t = reducedMotion ? 0 : state.clock.elapsedTime;
+    updatePaintedCanopyMaterialFrame(m, cyclePhase, nightEmissiveScale, t);
   });
 
   return mat;

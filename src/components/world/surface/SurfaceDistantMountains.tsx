@@ -17,13 +17,13 @@ const NIGHT_VIOLET = new Color("#0e0818");
 export function SurfaceDistantMountains({ cyclePhase }: SurfaceDistantMountainsProps) {
   const visible = useSaraktHorizonLayerVisible("mountains");
   const meshRef = useRef<Mesh>(null);
-  const geo = useMemo(() => buildDistantMountainRingGeometry(104, 84, 38), []);
+  const geo = useMemo(() => buildDistantMountainRingGeometry(78, 80, 8, 18), []);
   const mat = useMemo(
     () =>
       new MeshLambertMaterial({
         color: DAY_HI.clone(),
         flatShading: false,
-        fog: false,
+        fog: true,
         depthTest: true,
         depthWrite: true,
         side: DoubleSide,

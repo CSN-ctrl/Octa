@@ -41,7 +41,7 @@ export function canopyVolumeCardsForTree(
       Math.sin(el) * shell * 0.72,
       Math.sin(az) * cosEl * shell,
     );
-    if (pos.length() > 0.94) pos.multiplyScalar(0.94 / pos.length());
+    if (pos.length() > 0.9) pos.multiplyScalar(0.9 / pos.length());
     const shapeIndex = shapes[i % shapes.length]!;
     const yaw = rnd() * Math.PI * 2;
     const roll = (rnd() - 0.5) * 0.45;

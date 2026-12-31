@@ -69,13 +69,13 @@ export function buildHorizonRidgelineScreenProfile(
 
 /** Inward-facing world-space mountain wall on a ring (continuous soft silhouette). */
 export function buildDistantMountainRingGeometry(
-  radius = 108,
+  radius = 78,
   radialSegments = 72,
-  peakScale = 22,
+  heightMin = 8,
+  heightMax = 18,
 ): BufferGeometry {
   const cx = SURFACE_SPAWN_X;
   const cz = SURFACE_SPAWN_Z;
-  const baseY = surfaceTerrainHeight(cx, cz) - 0.35;
   const verts = (radialSegments + 1) * 2;
   const positions = new Float32Array(verts * 3);
   const normals = new Float32Array(verts * 3);
@@ -89,18 +89,20 @@ export function buildDistantMountainRingGeometry(
       Math.sin(ang * 5.7 + 1.1) * 0.16 +
       Math.sin(ang * 9.4) * 0.09 +
       Math.sin(ang * 13.1 + 0.6) * 0.05;
-    const h = peakScale * (0.48 + wave);
+    const hNorm = 0.42 + wave;
+    const peakH = heightMin + (heightMax - heightMin) * Math.min(1, Math.max(0, hNorm + 0.35));
     const cos = Math.cos(ang);
     const sin = Math.sin(ang);
     const x = cx + cos * radius;
     const z = cz + sin * radius;
+    const baseY = surfaceTerrainHeight(x, z) - 0.15;
     const bot = i * 2;
     const top = i * 2 + 1;
     positions[bot * 3] = x;
     positions[bot * 3 + 1] = baseY;
     positions[bot * 3 + 2] = z;
     positions[top * 3] = x;
-    positions[top * 3 + 1] = baseY + Math.max(4, h);
+    positions[top * 3 + 1] = baseY + peakH;
     positions[top * 3 + 2] = z;
     const nx = -cos;
     const nz = -sin;
@@ -124,5 +126,6 @@ export function buildDistantMountainRingGeometry(
   geo.setAttribute("position", new BufferAttribute(positions, 3));
   geo.setAttribute("normal", new BufferAttribute(normals, 3));
   geo.setIndex(indices);
+  geo.computeBoundingSphere();
   return geo;
 }
