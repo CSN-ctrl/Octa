@@ -9,7 +9,7 @@ import puppeteer from "puppeteer-core";
 
 const outDir = "/opt/cursor/artifacts";
 const baseUrl = process.env.QA_BASE_URL ?? "http://127.0.0.1:4173";
-const tag = process.env.QA_TAG ?? "ceo-pass76-final";
+const tag = process.env.QA_TAG ?? "ceo-pass78-final";
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1 };
 const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true };
 const SPAWN_X = 0.35;
@@ -20,23 +20,33 @@ function pathWanderX(along) {
 }
 
 const SHOWCASE = { x: SPAWN_X - 5.5, z: SPAWN_Z - 15.5 };
+const BIOME_CAMERA = { x: SHOWCASE.x - 3.4, z: SHOWCASE.z - 2.1 };
 const BIOME_POSE = {
-  x: SHOWCASE.x - 7.5,
-  z: SHOWCASE.z - 3.5,
-  yaw: Math.atan2(SHOWCASE.x + 3.5 - (SHOWCASE.x - 7.5), SHOWCASE.z - 1.2 - (SHOWCASE.z - 3.5)),
-  pitch: -0.038,
+  x: BIOME_CAMERA.x,
+  z: BIOME_CAMERA.z,
+  yaw: Math.atan2(
+    SHOWCASE.x + 1.6 - BIOME_CAMERA.x,
+    SHOWCASE.z + 0.4 - BIOME_CAMERA.z,
+  ),
+  pitch: -0.048,
 };
 
 const landmark = {
   x: SPAWN_X + pathWanderX(17) + 8.2,
   z: SPAWN_Z - 17,
 };
-const CRYSTAL_PILE_POSE = {
-  x: landmark.x - 5.5,
-  z: landmark.z + 2.5,
-  yaw: Math.atan2(landmark.x - (landmark.x - 5.5), landmark.z - (landmark.z + 2.5)),
-  pitch: -0.055,
-};
+/** Matches saraktCrystalLandmarkQaPose — crystal outcrop + pile in frame. */
+const CRYSTAL_PILE_POSE = (() => {
+  const camAlong = 3;
+  const x = SPAWN_X + pathWanderX(camAlong) + 0.2;
+  const z = SPAWN_Z - camAlong;
+  return {
+    x,
+    z,
+    yaw: Math.atan2(landmark.x - x, landmark.z - z),
+    pitch: -0.092,
+  };
+})();
 
 async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
@@ -79,15 +89,20 @@ async function setPose(page, pose) {
   await waitMs(1400);
 }
 
-async function setTier(page, tier) {
+async function hudClick(page, testId) {
   await expandHudIfNeeded(page);
-  await page.click(`[data-testid="world-graphics-tier-${tier}"]`);
+  await page.evaluate((id) => {
+    document.querySelector(`[data-testid="${id}"]`)?.click();
+  }, testId);
+}
+
+async function setTier(page, tier) {
+  await hudClick(page, `world-graphics-tier-${tier}`);
   await waitMs(900);
 }
 
 async function preset(page, key) {
-  await expandHudIfNeeded(page);
-  await page.click(`[data-testid="day-night-preset-${key}"]`);
+  await hudClick(page, `day-night-preset-${key}`);
   await waitMs(key === "night" ? 2600 : 1600);
 }
 

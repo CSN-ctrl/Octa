@@ -1,7 +1,7 @@
 import { Html, OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, DoubleSide, Group, Mesh } from "three";
+import { AdditiveBlending, DoubleSide, Group, Mesh, ShaderMaterial, Uniform } from "three";
 import {
   SARAKT_STAR,
   SARAKT_STAR_POSITION,
@@ -16,8 +16,10 @@ import { WorldScenePostProcessing } from "@/components/world/WorldScenePostProce
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import { WorldRendererTone } from "@/components/world/WorldRendererTone";
 import {
-  createPrimePlanetMaterial,
+  GALAXY_PRIME_SHADER_KEY,
   createZytheraPlanetMaterial,
+  galaxyPrimeFragmentShader,
+  galaxyPrimeVertexShader,
 } from "@/components/world/galaxy/shaders/galaxy-planet-shaders";
 
 const PRIME_SPHERE_RADIUS = 0.22;
@@ -39,7 +41,8 @@ export function SaraktGalaxyViewScene({
 }: SaraktGalaxyViewSceneProps) {
   const starGroup = useRef<Group>(null);
   const primeRef = useRef<Mesh>(null);
-  const primeMat = useMemo(() => createPrimePlanetMaterial(), []);
+  const primeShaderRef = useRef<ShaderMaterial>(null);
+  const primeUniforms = useMemo(() => ({ uTime: new Uniform(0) }), []);
   const zytheraMat = useMemo(() => createZytheraPlanetMaterial(), []);
   const { camera, size } = useThree();
   const dayNight = useMemo(() => snapshotDayNight(cyclePhase), [cyclePhase]);
@@ -57,6 +60,31 @@ export function SaraktGalaxyViewScene({
     camera.lookAt(orbitTarget);
   }, [active, camera, layout.cameraPosition, orbitTarget]);
 
+  useEffect(() => {
+    if (!active || typeof window === "undefined") return;
+    const w = window as unknown as {
+      __SARAKT_GALAXY_PRIME_MAT__?: () => Record<string, unknown>;
+    };
+    w.__SARAKT_GALAXY_PRIME_MAT__ = () => {
+      const mesh = primeRef.current;
+      const attached = mesh?.material;
+      return {
+        meshName: mesh?.name ?? null,
+        meshType: mesh?.type ?? null,
+        materialType: primeShaderRef.current?.type ?? null,
+        materialName: primeShaderRef.current?.name ?? null,
+        shaderCacheKey: primeShaderRef.current?.customProgramCacheKey?.() ?? GALAXY_PRIME_SHADER_KEY,
+        attachedMaterialType:
+          attached && typeof attached === "object" && "type" in attached
+            ? (attached as { type: string }).type
+            : null,
+      };
+    };
+    return () => {
+      delete w.__SARAKT_GALAXY_PRIME_MAT__;
+    };
+  }, [active]);
+
   useFrame((state) => {
     if (!active) return;
     if (starGroup.current) {
@@ -65,7 +93,10 @@ export function SaraktGalaxyViewScene({
     if (primeRef.current) {
       primeRef.current.rotation.y += 0.004;
     }
-    primeMat.uniforms.uTime.value = state.clock.elapsedTime;
+    const primeMat = primeShaderRef.current;
+    if (primeMat?.uniforms.uTime) {
+      primeMat.uniforms.uTime.value = state.clock.elapsedTime;
+    }
   });
 
   if (!active) return null;
@@ -114,6 +145,7 @@ export function SaraktGalaxyViewScene({
       <group position={layout.primePos}>
         <mesh
           ref={primeRef}
+          name="SaraktGalaxyPrime"
           onClick={(e) => {
             e.stopPropagation();
             onLandSaraktPrime();
@@ -126,7 +158,15 @@ export function SaraktGalaxyViewScene({
           }}
         >
           <sphereGeometry args={[PRIME_SPHERE_RADIUS, 48, 48]} />
-          <primitive object={primeMat} attach="material" />
+          <shaderMaterial
+            ref={primeShaderRef}
+            attach="material"
+            uniforms={primeUniforms}
+            vertexShader={galaxyPrimeVertexShader}
+            fragmentShader={galaxyPrimeFragmentShader}
+            customProgramCacheKey={() => GALAXY_PRIME_SHADER_KEY}
+            name="SaraktGalaxyPrimeShader"
+          />
         </mesh>
         <mesh scale={1.12}>
           <sphereGeometry args={[PRIME_SPHERE_RADIUS, 32, 32]} />

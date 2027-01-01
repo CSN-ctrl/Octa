@@ -252,6 +252,56 @@ function SaraktSurfaceSceneInner({
         }
         return payload;
       };
+
+      const biomeScratch = {
+        mat: new Matrix4(),
+        pos: new Vector3(),
+        quat: new Quaternion(),
+        scl: new Vector3(),
+      };
+      (
+        window as unknown as {
+          __SARAKT_BIOME_INSTANCES__?: () => Record<string, unknown>[];
+        }
+      ).__SARAKT_BIOME_INSTANCES__ = () => {
+        const rows: Record<string, unknown>[] = [];
+        scene.traverse((obj) => {
+          if (!("isInstancedMesh" in obj) || !(obj as InstancedMesh).isInstancedMesh) return;
+          const mesh = obj as InstancedMesh;
+          const name = mesh.name ?? "";
+          if (!name.startsWith("Sarakt")) return;
+          const mat0 = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          const positions: { x: number; y: number; z: number }[] = [];
+          const n = Math.min(3, mesh.count);
+          for (let i = 0; i < n; i++) {
+            mesh.getMatrixAt(i, biomeScratch.mat);
+            biomeScratch.mat.decompose(biomeScratch.pos, biomeScratch.quat, biomeScratch.scl);
+            positions.push({
+              x: biomeScratch.pos.x,
+              y: biomeScratch.pos.y,
+              z: biomeScratch.pos.z,
+            });
+          }
+          rows.push({
+            name,
+            count: mesh.count,
+            bufferInstances: mesh.instanceMatrix?.count ?? null,
+            visible: mesh.visible,
+            frustumCulled: mesh.frustumCulled,
+            parentName: mesh.parent?.name ?? null,
+            inSceneGraph: mesh.parent !== null,
+            material: mat0
+              ? {
+                  type: (mat0 as { type?: string }).type,
+                  visible: (mat0 as { visible?: boolean }).visible ?? true,
+                  opacity: (mat0 as { opacity?: number }).opacity ?? 1,
+                }
+              : null,
+            sampleWorldPositions: positions,
+          });
+        });
+        return rows;
+      };
     }
   });
 

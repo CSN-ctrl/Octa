@@ -37,7 +37,8 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
     if (!force && gate() > 0.28) return;
     const hangBase = lowestCanopyY(t);
     const clusterRnd = seededRandom(treeIndex * 19 + 3);
-    const fruitCount = 3 + Math.floor(clusterRnd() * 4);
+    const fruitCount = force ? 8 : 3 + Math.floor(clusterRnd() * 4);
+    const showcaseScale = force ? 2.65 : 1;
     for (let f = 0; f < fruitCount; f++) {
       const ring = 0.35 + clusterRnd() * 0.55;
       const ang = clusterRnd() * Math.PI * 2;
@@ -53,7 +54,7 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
         (clusterRnd() - 0.5) * 0.28,
       );
       quat.setFromEuler(euler);
-      const worldHeight = 0.15 + clusterRnd() * 0.1;
+      const worldHeight = (0.15 + clusterRnd() * 0.1) * showcaseScale;
       const s = worldHeight / 0.14;
       scl.set(s, s * 1.05, s);
       tmp.compose(pos, quat, scl);
@@ -90,23 +91,23 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const rad = pileRnd() * 1.4;
     const x = landmark.x + Math.cos(ang) * rad - 1.2;
     const z = landmark.z + Math.sin(ang) * rad + 0.6;
-    const y = surfaceTerrainHeight(x, z);
+    const y = surfaceTerrainHeight(x, z) + 0.06;
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, pileRnd() * Math.PI * 2);
-    const s = 0.9 + pileRnd() * 0.55;
+    const s = 1.15 + pileRnd() * 0.65;
     scl.set(s, s * (0.85 + pileRnd() * 0.25), s);
     tmp.compose(pos, quat, scl);
     mats.push(tmp.clone());
   }
 
   const showcaseRnd = seededRandom(77);
-  for (let i = 0; i < 3; i++) {
-    const x = BIOME_SHOWCASE_TREE.x + 4.2 + showcaseRnd() * 1.2;
-    const z = BIOME_SHOWCASE_TREE.z - 1.8 + showcaseRnd() * 1.6;
-    const y = surfaceTerrainHeight(x, z);
+  for (let i = 0; i < 4; i++) {
+    const x = BIOME_SHOWCASE_TREE.x + 2.2 + showcaseRnd() * 1.4;
+    const z = BIOME_SHOWCASE_TREE.z + 0.8 + showcaseRnd() * 1.2;
+    const y = surfaceTerrainHeight(x, z) + 0.05;
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, showcaseRnd() * Math.PI * 2);
-    const s = 1.1 + showcaseRnd() * 0.35;
+    const s = 1.65 + showcaseRnd() * 0.45;
     scl.set(s, s, s);
     tmp.compose(pos, quat, scl);
     mats.push(tmp.clone());
@@ -121,7 +122,7 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const z = SURFACE_SPAWN_Z + Math.sin(ang) * dist;
     if (distXZFromSpawn(x, z) < 8) continue;
     if (isOnSpawnPath(x, z, 1.1)) continue;
-    const y = surfaceTerrainHeight(x, z);
+    const y = surfaceTerrainHeight(x, z) + 0.05;
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, rnd() * Math.PI * 2);
     const s = 0.55 + rnd() * 0.75;
@@ -140,9 +141,9 @@ export function thornbackSpawnsForTier(tier: GraphicsTierId): ThornbackSpawn[] {
   const rnd = seededRandom(6103);
   const out: ThornbackSpawn[] = [
     {
-      x: BIOME_SHOWCASE_TREE.x - 2.5,
-      z: BIOME_SHOWCASE_TREE.z + 2.8,
-      yaw: 0.9,
+      x: BIOME_SHOWCASE_TREE.x - 0.8,
+      z: BIOME_SHOWCASE_TREE.z + 1.1,
+      yaw: 0.55,
       seed: 610301,
     },
   ];

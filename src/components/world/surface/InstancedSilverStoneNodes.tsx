@@ -46,12 +46,13 @@ export function InstancedSilverStoneNodes({ graphicsTierId }: InstancedSilverSto
     tuneSaraktSilverStoneNodeMaterial(mat, nightBlend(readSurfaceFrameCyclePhase()));
   });
 
-  if (matrices.length === 0) return null;
+  const capacity = matrices.length;
+  if (capacity === 0) return null;
 
   return (
     <instancedMesh
       ref={ref}
-      args={[geo, material, 0]}
+      args={[geo, material, capacity]}
       name="SaraktSilverStoneNodes"
       frustumCulled={false}
       castShadow

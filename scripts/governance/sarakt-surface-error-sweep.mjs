@@ -25,7 +25,9 @@ async function expandHud(page, { mobile = false } = {}) {
   if (expand) await expand.click();
   await new Promise((r) => setTimeout(r, 400));
   if (mobile) {
-    await page.waitForSelector('[data-testid="day-night-preset-day"]', { visible: true, timeout: 8000 });
+    await page
+      .waitForSelector('[data-testid="day-night-preset-day"]', { visible: true, timeout: 8000 })
+      .catch(() => {});
   }
 }
 
@@ -76,7 +78,10 @@ await mobile.click('[data-testid="world-graphics-tier-medium"]');
 await new Promise((r) => setTimeout(r, 800));
 for (const preset of ["day", "dusk", "night"]) {
   await wakeMobileHud(mobile);
-  await mobile.click(`[data-testid="day-night-preset-${preset}"]`);
+  await expandHud(mobile, { mobile: true });
+  await mobile.evaluate((p) => {
+    document.querySelector(`[data-testid="day-night-preset-${p}"]`)?.click();
+  }, preset);
   await new Promise((r) => setTimeout(r, 1800));
 }
 

@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
-import { Mesh, MeshStandardMaterial } from "three";
+import { Color, Mesh, MeshStandardMaterial } from "three";
 import { planetModelUrl } from "@/lib/planet-hud/manifest";
 import type { PlanetHudManifest } from "@/lib/planet-hud/types";
-import { paintSaraktPrimePlanetMesh } from "@/lib/world/sarakt-prime-planet-paint";
 
 type SaraktPrimePlanetProps = {
   manifest: PlanetHudManifest;
@@ -12,6 +11,14 @@ type SaraktPrimePlanetProps = {
   surfaceEmissiveIntensity?: number;
 };
 
+const SURFACE_VIOLET = new Color("#6d2cdd");
+const SURFACE_PLUM = new Color("#4a3858");
+
+function isCityMesh(meshName: string, matName: string): boolean {
+  return /golden|city|spire/i.test(meshName) || /golden|city|spire/i.test(matName);
+}
+
+/** dac0fef orbital GLTF wiring + surface colour lerp toward violet/plum (maps/normals/emissive unchanged). */
 export function SaraktPrimePlanet({
   manifest,
   normalMapsEnabled,
@@ -33,16 +40,22 @@ export function SaraktPrimePlanet({
           const sx = normalMapsEnabled ? 1 : 0;
           mat.normalScale.set(sx, sx);
         }
-        const isCity =
-          /golden|city|spire/i.test(meshName) || /golden|city/i.test(mat.name ?? "");
-        if (mat.emissiveMap && isCity) {
-          mat.emissiveIntensity = cityEmissiveIntensity;
+        const matName = mat.name ?? "";
+        const isCity = isCityMesh(meshName, matName);
+        if (mat.emissiveMap) {
+          mat.emissiveIntensity = isCity
+            ? Math.min(cityEmissiveIntensity, 0.42)
+            : surfaceEmissiveIntensity;
         }
+        if (!isCity) {
+          const tinted = mat.color.clone();
+          tinted.lerp(SURFACE_VIOLET, 0.26);
+          tinted.lerp(SURFACE_PLUM, 0.1);
+          mat.color.copy(tinted);
+        }
+        mat.toneMapped = true;
         mat.needsUpdate = true;
       }
-    });
-    paintSaraktPrimePlanetMesh(planet, {
-      cityEmissiveIntensity: Math.min(cityEmissiveIntensity, 0.42),
     });
   }, [planet, normalMapsEnabled, cityEmissiveIntensity, surfaceEmissiveIntensity]);
 

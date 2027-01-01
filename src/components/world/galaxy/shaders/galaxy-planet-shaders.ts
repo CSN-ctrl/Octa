@@ -1,6 +1,6 @@
 import { ShaderMaterial, Uniform } from "three";
 
-const primeVertex = /* glsl */ `
+export const galaxyPrimeVertexShader = /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec2 vUv;
@@ -13,7 +13,8 @@ void main() {
 }
 `;
 
-const primeFragment = /* glsl */ `
+/** dac0fef galaxy prime fragment (painted pass reverted after QA still read pink/crimson). */
+export const galaxyPrimeFragmentShader = /* glsl */ `
 uniform float uTime;
 varying vec3 vNormal;
 varying vec3 vView;
@@ -34,23 +35,15 @@ float noise(vec2 p) {
 }
 
 void main() {
-  float n = noise(vUv * 11.0 + vec2(uTime * 0.02, 0.0));
-  float n2 = noise(vUv * 19.0 - uTime * 0.015);
-  float lat = vNormal.y;
-  vec3 soilDark = vec3(0.035, 0.031, 0.063);
-  vec3 soilPlum = vec3(0.106, 0.102, 0.255);
-  vec3 forestLo = vec3(0.427, 0.176, 0.867);
-  vec3 forestHi = vec3(0.541, 0.275, 0.847);
-  vec3 silverLo = vec3(0.733, 0.702, 0.800);
-  vec3 silverHi = vec3(0.910, 0.890, 0.933);
-  vec3 col = mix(soilDark, soilPlum, smoothstep(-0.95, -0.25, lat));
-  float forestBand = smoothstep(-0.35, 0.62, lat) * (0.45 + n * 0.55);
-  col = mix(col, mix(forestLo, forestHi, n2), forestBand);
-  float peak = smoothstep(0.28, 0.88, lat + n * 0.18);
-  col = mix(col, mix(silverLo, silverHi, n2), peak * 0.65);
-  col = mix(col, soilPlum * 0.85, smoothstep(0.42, 0.78, n) * 0.22);
-  float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 3.4);
-  col += mix(silverLo, forestHi, 0.35) * fresnel * 0.14;
+  float n = noise(vUv * 8.0 + vec2(uTime * 0.03, 0.0));
+  float cloud = smoothstep(0.35, 0.75, noise(vUv * 12.0 - uTime * 0.02));
+  vec3 land = mix(vec3(0.12, 0.05, 0.22), vec3(0.28, 0.08, 0.38), n);
+  vec3 cities = vec3(1.0, 0.55, 0.35) * smoothstep(0.62, 0.88, n) * 0.35;
+  vec3 col = mix(land, vec3(0.18, 0.14, 0.32), cloud * 0.45);
+  col += cities * (0.35 + 0.25 * sin(uTime * 2.0 + n * 10.0));
+  float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 2.6);
+  col += vec3(0.9, 0.15, 0.45) * fresnel * 0.85;
+  col += vec3(0.55, 0.2, 0.95) * fresnel * 0.35;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -69,18 +62,23 @@ void main() {
 }
 `;
 
+export const GALAXY_PRIME_SHADER_KEY = "sarakt-galaxy-prime-dac0fef-v9";
+
 export function createPrimePlanetMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
+  const mat = new ShaderMaterial({
     uniforms: { uTime: new Uniform(0) },
-    vertexShader: primeVertex,
-    fragmentShader: primeFragment,
+    vertexShader: galaxyPrimeVertexShader,
+    fragmentShader: galaxyPrimeFragmentShader,
   });
+  mat.customProgramCacheKey = () => GALAXY_PRIME_SHADER_KEY;
+  mat.name = "SaraktGalaxyPrimeShader";
+  return mat;
 }
 
 export function createZytheraPlanetMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {},
-    vertexShader: primeVertex,
+    vertexShader: galaxyPrimeVertexShader,
     fragmentShader: zytheraFragment,
   });
 }

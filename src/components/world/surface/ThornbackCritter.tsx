@@ -77,8 +77,14 @@ export function ThornbackCritter({ spawn }: ThornbackCritterProps) {
     });
   });
 
+  const showcaseScale = spawn.seed === 610301 ? 1.85 : 1;
+
   return (
-    <group ref={root} position={[spawn.x, surfaceTerrainHeight(spawn.x, spawn.z), spawn.z]}>
+    <group
+      ref={root}
+      position={[spawn.x, surfaceTerrainHeight(spawn.x, spawn.z), spawn.z]}
+      scale={showcaseScale}
+    >
       <mesh material={bodyMat} castShadow receiveShadow>
         <boxGeometry args={[0.34, 0.22, 0.48]} />
       </mesh>

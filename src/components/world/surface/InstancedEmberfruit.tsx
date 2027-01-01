@@ -18,10 +18,10 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
   const matRef = useRef<MeshLambertMaterial | null>(null);
   const material = useMemo(() => {
     const mat = new MeshLambertMaterial({
-      color: "#c41e12",
+      color: "#d42818",
       flatShading: true,
-      emissive: new Color("#330808"),
-      emissiveIntensity: 0.04,
+      emissive: new Color("#5a1010"),
+      emissiveIntensity: 0.12,
     });
     matRef.current = mat;
     return mat;
@@ -47,12 +47,13 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
     mat.emissiveIntensity = 0.06 + n * 0.72;
   });
 
-  if (matrices.length === 0) return null;
+  const capacity = matrices.length;
+  if (capacity === 0) return null;
 
   return (
     <instancedMesh
       ref={ref}
-      args={[geo, material, 0]}
+      args={[geo, material, capacity]}
       name="SaraktEmberfruit"
       frustumCulled={false}
       castShadow
