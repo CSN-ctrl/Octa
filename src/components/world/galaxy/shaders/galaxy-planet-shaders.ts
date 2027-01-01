@@ -36,13 +36,16 @@ float noise(vec2 p) {
 void main() {
   float n = noise(vUv * 8.0 + vec2(uTime * 0.03, 0.0));
   float cloud = smoothstep(0.35, 0.75, noise(vUv * 12.0 - uTime * 0.02));
-  vec3 land = mix(vec3(0.12, 0.05, 0.22), vec3(0.28, 0.08, 0.38), n);
-  vec3 cities = vec3(1.0, 0.55, 0.35) * smoothstep(0.62, 0.88, n) * 0.35;
-  vec3 col = mix(land, vec3(0.18, 0.14, 0.32), cloud * 0.45);
-  col += cities * (0.35 + 0.25 * sin(uTime * 2.0 + n * 10.0));
+  vec3 plumSoil = vec3(0.11, 0.06, 0.16);
+  vec3 violetForest = mix(vec3(0.18, 0.1, 0.32), vec3(0.32, 0.14, 0.42), n);
+  float mountain = smoothstep(0.48, 0.82, n + vNormal.y * 0.35);
+  vec3 silverRange = vec3(0.58, 0.56, 0.66);
+  vec3 col = mix(plumSoil, violetForest, smoothstep(0.15, 0.65, n));
+  col = mix(col, silverRange, mountain * 0.62);
+  col = mix(col, vec3(0.16, 0.12, 0.28), cloud * 0.38);
   float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 2.6);
-  col += vec3(0.9, 0.15, 0.45) * fresnel * 0.85;
-  col += vec3(0.55, 0.2, 0.95) * fresnel * 0.35;
+  col += vec3(0.72, 0.42, 0.82) * fresnel * 0.55;
+  col += vec3(0.45, 0.22, 0.68) * fresnel * 0.28;
   gl_FragColor = vec4(col, 1.0);
 }
 `;

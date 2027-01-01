@@ -19,6 +19,7 @@ import { isOctaPrerender } from "@/lib/is-octa-prerender";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
 import { distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
 import { filterTreesForDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
+import { SaraktBiomeCreatures } from "@/components/world/surface/SaraktBiomeCreatures";
 
 type SurfaceFloraAndRocksProps = {
   cyclePhase: number;
@@ -109,6 +110,7 @@ export function SurfaceFloraAndRocks({
       {showDressing ? <SurfaceGroundDressing graphicsTierId={graphicsTierId} /> : null}
       <SurfacePathBiolume cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
       <SurfaceAmbientParticles cyclePhase={cyclePhase} graphicsTierId={graphicsTierId} />
+      <SaraktBiomeCreatures graphicsTierId={graphicsTierId} trees={fullTrees} />
     </group>
   );
 }

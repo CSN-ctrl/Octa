@@ -3,6 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import { Mesh, MeshStandardMaterial } from "three";
 import { planetModelUrl } from "@/lib/planet-hud/manifest";
 import type { PlanetHudManifest } from "@/lib/planet-hud/types";
+import { paintSaraktPrimePlanetMesh } from "@/lib/world/sarakt-prime-planet-paint";
 
 type SaraktPrimePlanetProps = {
   manifest: PlanetHudManifest;
@@ -32,14 +33,15 @@ export function SaraktPrimePlanet({
           const sx = normalMapsEnabled ? 1 : 0;
           mat.normalScale.set(sx, sx);
         }
+        const isCity =
+          /golden|city|spire/i.test(meshName) || /golden|city/i.test(mat.name ?? "");
         if (mat.emissiveMap) {
-          const isCity =
-            /golden|city|spire/i.test(meshName) || /golden|city/i.test(mat.name ?? "");
           mat.emissiveIntensity = isCity ? cityEmissiveIntensity : surfaceEmissiveIntensity;
         }
         mat.needsUpdate = true;
       }
     });
+    paintSaraktPrimePlanetMesh(planet, true);
   }, [planet, normalMapsEnabled, cityEmissiveIntensity, surfaceEmissiveIntensity]);
 
   return <primitive object={planet} />;

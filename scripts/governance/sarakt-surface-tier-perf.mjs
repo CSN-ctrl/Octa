@@ -11,14 +11,39 @@ async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
 }
 
+async function wakeMobileHud(page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
+    window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  });
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="world-hud-root"]')?.getAttribute("data-mobile-hud-faded") ===
+      "false",
+    { timeout: 5000 },
+  ).catch(() => {});
+  await waitMs(200);
+}
+
+async function expandHud(page, { mobile = false } = {}) {
+  if (mobile) await wakeMobileHud(page);
+  const expand = await page.$('[data-testid="world-hud-panel-expand"]');
+  if (expand) await expand.click();
+  await waitMs(400);
+  if (mobile) {
+    await page
+      .waitForSelector('[data-testid="day-night-preset-day"]', { visible: true, timeout: 8000 })
+      .catch(() => {});
+  }
+}
+
 async function enterSurface(page, tierId) {
   await page.goto(`${baseUrl}/world`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.waitForSelector('[data-testid="planet-enter-sarakt-prime"]');
   await page.click('[data-testid="planet-enter-sarakt-prime"]');
   await page.waitForSelector('[data-testid="world-hud-root"]', { timeout: 45_000 });
-  const expand = await page.$('[data-testid="world-hud-panel-expand"]');
-  if (expand) await expand.click();
-  await waitMs(400);
+  const isMobile = tierId === "medium" && (await page.viewport()?.width) < 500;
+  await expandHud(page, { mobile: isMobile });
   const tierBtn = `[data-testid="world-graphics-tier-${tierId}"]`;
   await page.waitForSelector(tierBtn, { timeout: 15_000 }).catch(() => null);
   await page.click(tierBtn).catch(() => {});
