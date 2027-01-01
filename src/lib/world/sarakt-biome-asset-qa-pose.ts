@@ -1,4 +1,8 @@
-import { BIOME_SHOWCASE_TREE } from "@/lib/world/sarakt-biome-asset-placement";
+import {
+  BIOME_SHOWCASE_TREE,
+  saraktHousePlotPlacement,
+  type ThornbackSpawn,
+} from "@/lib/world/sarakt-biome-asset-placement";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
@@ -40,4 +44,60 @@ export function saraktCrystalSilverPileQaPose(): {
 
 export function biomeShowcaseTerrainY(): number {
   return surfaceTerrainHeight(BIOME_SHOWCASE_TREE.x, BIOME_SHOWCASE_TREE.z);
+}
+
+const SHOWCASE_THORN: ThornbackSpawn = { x: -8.05, z: -10.55, yaw: 0.15, seed: 610301 };
+
+export function saraktThornbackV2QaPose(): {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+} {
+  const x = SHOWCASE_THORN.x - 4.2;
+  const z = SHOWCASE_THORN.z - 1.8;
+  return {
+    x,
+    z,
+    yaw: Math.atan2(SHOWCASE_THORN.x - x, SHOWCASE_THORN.z - z),
+    pitch: -0.048,
+  };
+}
+
+export function saraktHousePlotQaPose(): {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+} {
+  const plot = saraktHousePlotPlacement();
+  const x = plot.houseX - 6.5;
+  const z = plot.houseZ - 4.2;
+  return {
+    x,
+    z,
+    yaw: Math.atan2(plot.houseX - x, plot.houseZ - z),
+    pitch: -0.042,
+  };
+}
+
+/** Mid-path framing for pack beast haul. */
+export function saraktPackBeastPathQaPose(): {
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+} {
+  const along = 22;
+  const wander = Math.sin(along * 0.19 + 0.4) * 1.65;
+  const beastX = 0.35 + wander + 0.32;
+  const beastZ = 5.5 - along;
+  const x = beastX + 5.5;
+  const z = beastZ + 2;
+  return {
+    x,
+    z,
+    yaw: Math.atan2(beastX - x, beastZ - z),
+    pitch: -0.055,
+  };
 }

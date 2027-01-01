@@ -8,9 +8,14 @@ import { isOnSpawnPath, pathWanderX } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
 import {
+  DUSKPLUM_GLB_HEIGHT,
+  DUSKPLUM_TARGET_HEIGHT,
   EMBERFRUIT_GLB_MAX_RADIUS,
+  HOUSE_STONE_TRUNK_GLB_SCALE,
   SILVER_STONE_NODE_GLB_HEIGHT,
   SILVER_STONE_PILE_GLB_HEIGHT,
+  WHITE_TRUNK_LOG_GLB_LENGTH,
+  WHITE_TRUNK_LOG_PILE_GLB_HEIGHT,
 } from "@/lib/world/sarakt-biome-asset-manifest";
 
 /** Hero framing tree (Pale Crown / branching silver). */
@@ -30,6 +35,39 @@ function lowestCanopyY(t: TreePlacement): number {
   return t.y + trunkHeightFor(t) * 0.48;
 }
 
+const EMBERFRUIT_TREE_GATE = 0.27;
+const DUSKPLUM_TREE_GATE = 0.15;
+const HOUSE_PLOT_PATH_ALONG = 16;
+const HOUSE_PLOT_PATH_SIDE_M = 5.2;
+
+/** Mutually exclusive per-tree rolls (ember ~27%, duskplum ~15% of the rest). */
+export function treeDecorationFlags(
+  treeIndex: number,
+  forceEmber = false,
+): { ember: boolean; duskplum: boolean } {
+  const rnd = seededRandom(treeIndex * 48271 + 17);
+  const ember = forceEmber || rnd() <= EMBERFRUIT_TREE_GATE;
+  const duskplum = !ember && rnd() <= DUSKPLUM_TREE_GATE;
+  return { ember, duskplum };
+}
+
+export function treeIndexGetsEmberfruit(treeIndex: number, force = false): boolean {
+  return treeDecorationFlags(treeIndex, force).ember;
+}
+
+/** Tree indices that carry emberfruit (for duskplum exclusion). */
+export function treeIndicesWithEmberfruit(trees: TreePlacement[]): Set<number> {
+  const set = new Set<number>();
+  trees.forEach((_, i) => {
+    if (treeIndexGetsEmberfruit(i)) set.add(i);
+  });
+  const showcaseIdx = trees.findIndex(
+    (t) => Math.hypot(t.x - BIOME_SHOWCASE_TREE.x, t.z - BIOME_SHOWCASE_TREE.z) < 2.5,
+  );
+  if (showcaseIdx >= 0) set.add(showcaseIdx);
+  return set;
+}
+
 /** ~20–30% of Pale Crown (branching silver) trees get emberfruit under canopy edge. */
 export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4[] {
   const mats: Matrix4[] = [];
@@ -40,8 +78,7 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
   const euler = new Euler();
 
   const pushCluster = (t: TreePlacement, treeIndex: number, force = false) => {
-    const gate = seededRandom(treeIndex * 47 + 13);
-    if (!force && gate() > 0.27) return;
+    if (!treeIndexGetsEmberfruit(treeIndex, force)) return;
     const hangBase = lowestCanopyY(t);
     const clusterRnd = seededRandom(treeIndex * 19 + 3);
     const fruitCount = 3 + Math.floor(clusterRnd() * 4);
@@ -215,4 +252,122 @@ export function thornbackSpawnsForTier(tier: GraphicsTierId): ThornbackSpawn[] {
     if (out.length >= count) break;
   }
   return out.slice(0, count);
+}
+
+/** Duskplum on ~15% of Pale Crown trees that do not carry emberfruit. */
+export function buildDuskplumInstanceMatrices(
+  trees: TreePlacement[],
+  tier: GraphicsTierId,
+): Matrix4[] {
+  if (tier === "low") return [];
+  const emberTrees = treeIndicesWithEmberfruit(trees);
+  const mats: Matrix4[] = [];
+  const tmp = new Matrix4();
+  const pos = new Vector3();
+  const quat = new Quaternion();
+  const scl = new Vector3();
+  const euler = new Euler();
+  const scale = DUSKPLUM_TARGET_HEIGHT / DUSKPLUM_GLB_HEIGHT;
+
+  const pushCluster = (t: TreePlacement, treeIndex: number) => {
+    const flags = treeDecorationFlags(treeIndex);
+    if (!flags.duskplum || emberTrees.has(treeIndex)) return;
+    const hangBase = lowestCanopyY(t);
+    const clusterRnd = seededRandom(treeIndex * 29 + 5);
+    const fruitCount = 2 + Math.floor(clusterRnd() * 3);
+    const edgeYaw = t.yaw ?? 0;
+    for (let f = 0; f < fruitCount; f++) {
+      const ring = 0.52 + clusterRnd() * 0.38;
+      const ang = edgeYaw + (clusterRnd() - 0.5) * 0.95 + f * 0.42 + 0.6;
+      const oy = -0.08 - clusterRnd() * 0.22 - f * 0.02;
+      pos.set(
+        t.x + Math.cos(ang) * ring,
+        hangBase + oy,
+        t.z + Math.sin(ang) * ring,
+      );
+      euler.set(
+        (clusterRnd() - 0.5) * 0.18,
+        ang + Math.PI * 0.5 + (clusterRnd() - 0.5) * 0.3,
+        (clusterRnd() - 0.5) * 0.14,
+      );
+      quat.setFromEuler(euler);
+      scl.set(scale, scale, scale);
+      tmp.compose(pos, quat, scl);
+      mats.push(tmp.clone());
+    }
+  };
+
+  trees.forEach((t, i) => pushCluster(t, i));
+  return mats;
+}
+
+export function buildWhiteTrunkLogMatrices(tier: GraphicsTierId): Matrix4[] {
+  if (tier === "low") return [];
+  const count = tier === "high" ? 3 : 2;
+  const rnd = seededRandom(8803);
+  const mats: Matrix4[] = [];
+  const tmp = new Matrix4();
+  const pos = new Vector3();
+  const quat = new Quaternion();
+  const scl = new Vector3();
+  const up = new Vector3(0, 1, 0);
+  let guard = 0;
+  while (mats.length < count && guard < 60) {
+    guard += 1;
+    const sample = sampleNearPath(rnd, 1.85);
+    const side = rnd() > 0.5 ? 1 : -1;
+    const x = sample.x + side * (0.4 + rnd() * 0.5);
+    const z = sample.z + (rnd() - 0.5) * 0.8;
+    if (isOnSpawnPath(x, z, 1.1)) continue;
+    const y = surfaceTerrainHeight(x, z);
+    pos.set(x, y + 0.04, z);
+    const yaw = rnd() * Math.PI * 2;
+    quat.setFromAxisAngle(up, yaw);
+    const len = 1.0 + rnd() * 0.25;
+    const s = len / WHITE_TRUNK_LOG_GLB_LENGTH;
+    scl.set(s, s * 0.85, s);
+    tmp.compose(pos, quat, scl);
+    mats.push(tmp.clone());
+  }
+  return mats;
+}
+
+export type HousePlotPlacement = {
+  houseX: number;
+  houseZ: number;
+  houseYaw: number;
+  pileX: number;
+  pileZ: number;
+  pileYaw: number;
+};
+
+/** Single stone+trunk house and log pile beside it — off default spawn axis, ≥15 m from spawn camera. */
+export function saraktHousePlotPlacement(): HousePlotPlacement {
+  const along = HOUSE_PLOT_PATH_ALONG;
+  const z = SURFACE_SPAWN_Z - along;
+  const pathX = SURFACE_SPAWN_X + pathWanderX(along);
+  const houseX = pathX + HOUSE_PLOT_PATH_SIDE_M;
+  const houseZ = z + 0.35;
+  const houseYaw = Math.atan2(pathX - houseX, z - houseZ) + 0.12;
+  const pileX = houseX - 2.35;
+  const pileZ = houseZ + 1.15;
+  const pileYaw = houseYaw + 0.4;
+  return { houseX, houseZ, houseYaw, pileX, pileZ, pileYaw };
+}
+
+export function housePlotHouseScale(): number {
+  return HOUSE_STONE_TRUNK_GLB_SCALE;
+}
+
+export function housePlotLogPileScale(): number {
+  const targetH = 0.62;
+  return targetH / WHITE_TRUNK_LOG_PILE_GLB_HEIGHT;
+}
+
+export function forbiddenAltarPlacement(): { x: number; z: number; yaw: number } {
+  const landmark = saraktCrystalLandmarkWorldXZ();
+  const x = landmark.x - 3.35;
+  const z = landmark.z + 1.45;
+  const yaw = Math.atan2(landmark.x - x, landmark.z - z) - 0.35;
+  return { x, z, yaw };
 }
