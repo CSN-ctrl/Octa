@@ -9,7 +9,7 @@ type ThornbackWanderersProps = {
 };
 
 export function ThornbackWanderers({ graphicsTierId }: ThornbackWanderersProps) {
-  const enabled = isSaraktThornbackSurfaceEnabled();
+  const enabled = isSaraktThornbackSurfaceEnabled(); // default on (CEO); VITE_SARAKT_SURFACE_THORNBACK=false hides
   const spawns = enabled ? thornbackSpawnsForTier(graphicsTierId) : [];
 
   useEffect(() => {
