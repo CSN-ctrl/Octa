@@ -1,0 +1,1 @@
+export { readSaraktCanopyTexDebugForce, readSaraktRimDebugForce } from "@/lib/world/sarakt-surface-canopy-debug";

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "source": "Onyro onyro-tools (MIT) — baked offline for WebGL",
+  "heroes": [
+    {
+      "id": "hero-beech",
+      "seed": 41,
+      "lod": {
+        "low": "/models/sarakt-world/onyro/hero-beech-low.glb",
+        "medium": "/models/sarakt-world/onyro/hero-beech-medium.glb",
+        "high": "/models/sarakt-world/onyro/hero-beech-high.glb"
+      },
+      "triangles": {
+        "low": 19990,
+        "medium": 50667,
+        "high": 57615
+      }
+    },
+    {
+      "id": "hero-oak",
+      "seed": 58,
+      "lod": {
+        "low": "/models/sarakt-world/onyro/hero-oak-low.glb",
+        "medium": "/models/sarakt-world/onyro/hero-oak-medium.glb",
+        "high": "/models/sarakt-world/onyro/hero-oak-high.glb"
+      },
+      "triangles": {
+        "low": 15484,
+        "medium": 39266,
+        "high": 56873
+      }
+    },
+    {
+      "id": "hero-cherry",
+      "seed": 73,
+      "lod": {
+        "low": "/models/sarakt-world/onyro/hero-cherry-low.glb",
+        "medium": "/models/sarakt-world/onyro/hero-cherry-medium.glb",
+        "high": "/models/sarakt-world/onyro/hero-cherry-high.glb"
+      },
+      "triangles": {
+        "low": 11296,
+        "medium": 36383,
+        "high": 81203
+      }
+    }
+  ],
+  "groundCover": [
+    {
+      "species": "feather-grass",
+      "lod": {
+        "low": "/models/sarakt-world/onyro/feather-grass-low.glb",
+        "high": "/models/sarakt-world/onyro/feather-grass-high.glb"
+      },
+      "triangles": {
+        "low": 460,
+        "high": 6246
+      }
+    },
+    {
+      "species": "cow-parsley",
+      "lod": {
+        "low": "/models/sarakt-world/onyro/cow-parsley-low.glb",
+        "high": "/models/sarakt-world/onyro/cow-parsley-high.glb"
+      },
+      "triangles": {
+        "low": 158,
+        "high": 2968
+      }
+    }
+  ],
+  "accents": [
+    {
+      "id": "petal-fungus",
+      "url": "/models/sarakt-world/onyro/accent-petal-fungus.glb",
+      "triangles": 5792
+    }
+  ]
+}

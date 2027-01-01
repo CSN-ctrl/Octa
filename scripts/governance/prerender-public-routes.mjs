@@ -38,6 +38,8 @@ const previewNet = { host: previewHost, port: previewPort };
 
 const NAV_TIMEOUT_MS = 30_000;
 const SEO_READY_TIMEOUT_MS = 15_000;
+const PRERENDER_ROUTE_TIMEOUT_MS = Number(process.env.PRERENDER_ROUTE_TIMEOUT_MS ?? 45_000);
+const PRERENDER_TOTAL_TIMEOUT_MS = Number(process.env.PRERENDER_TOTAL_TIMEOUT_MS ?? 180_000);
 
 function normalizePrerenderedHtml(html) {
   return html.split(previewOrigin).join(canonicalOrigin);
@@ -155,6 +157,15 @@ async function waitForRouteSeoReady(page, route, expectedCanonicalUrl, expectedW
  * @param {string} targetUrl
  * @param {string} expectedPageUrl
  */
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      setTimeout(() => reject(new Error(`Timed out after ${ms}ms: ${label}`)), ms);
+    }),
+  ]);
+}
+
 async function prerenderUrl(page, targetUrl, route) {
   await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: NAV_TIMEOUT_MS });
   await waitForRouteSeoReady(
@@ -168,6 +179,7 @@ async function prerenderUrl(page, targetUrl, route) {
 
 async function main() {
   const prerenderStarted = Date.now();
+  const deadline = prerenderStarted + PRERENDER_TOTAL_TIMEOUT_MS;
 
   const preview = spawn(
     "npx",
@@ -186,20 +198,28 @@ async function main() {
   try {
     await waitForPreviewReady(preview);
 
-    browser = await puppeteer.launch({
-      args: [
-        ...chromium.args,
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-background-networking",
-        "--disable-sync",
-        "--disable-translate",
-      ],
+    const chromiumArgs = [
+      ...chromium.args,
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-background-networking",
+      "--disable-sync",
+      "--disable-translate",
+    ];
+    if (process.env.CI === "true") {
+      chromiumArgs.push("--single-process", "--no-zygote", "--disable-gpu");
+    }
+    browser = await withTimeout(
+      puppeteer.launch({
+        args: chromiumArgs,
       defaultViewport: chromium.defaultViewport,
       executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
-    });
+        headless: chromium.headless,
+      }),
+      90_000,
+      "puppeteer.launch",
+    );
 
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });
@@ -214,10 +234,19 @@ async function main() {
     page.on("request", (req) => handlePrerenderRequest(req, previewNet));
 
     for (const route of PUBLIC_PRERENDER_ROUTES) {
+      if (Date.now() > deadline) {
+        throw new Error(
+          `Prerender exceeded total budget ${PRERENDER_TOTAL_TIMEOUT_MS}ms before route ${route}`,
+        );
+      }
       const routeStarted = Date.now();
       const target = `${previewOrigin}${route === "/" ? "/" : route}`;
       process.stdout.write(`[prerender] ${route} …\n`);
-      const html = await prerenderUrl(page, target, route);
+      const html = await withTimeout(
+        prerenderUrl(page, target, route),
+        PRERENDER_ROUTE_TIMEOUT_MS,
+        route,
+      );
       await writeHtmlForRoute(route, html);
       const elapsedSec = ((Date.now() - routeStarted) / 1000).toFixed(2);
       process.stdout.write(`[prerender] ${route} done in ${elapsedSec}s\n`);
@@ -241,13 +270,31 @@ async function main() {
     if (!indexHtml.includes('<div id="root">') || indexHtml.length < 500) {
       throw new Error("Prerendered index.html looks too small or missing #root markup");
     }
-  } finally {
-    if (browser) await browser.close();
-    preview.kill("SIGTERM");
-  }
 
-  const totalSec = ((Date.now() - prerenderStarted) / 1000).toFixed(2);
-  process.stdout.write(`[prerender] all routes done in ${totalSec}s\n`);
+    const totalSec = ((Date.now() - prerenderStarted) / 1000).toFixed(2);
+    process.stdout.write(`[prerender] all routes done in ${totalSec}s\n`);
+  } finally {
+    if (browser) {
+      try {
+        await withTimeout(browser.close(), 5_000, "browser.close");
+      } catch {
+        browser.process()?.kill("SIGKILL");
+      }
+    }
+    preview.stdout?.removeAllListeners();
+    preview.stderr?.removeAllListeners();
+    preview.stdout?.destroy();
+    preview.stderr?.destroy();
+    if (preview.exitCode == null) {
+      preview.kill("SIGKILL");
+    }
+  }
 }
 
-await main();
+try {
+  await main();
+  process.exit(0);
+} catch (err) {
+  console.error(err);
+  process.exit(1);
+}

@@ -71,6 +71,7 @@ jobs:
   validate_base:
     needs: risk_assessment
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -93,7 +94,15 @@ jobs:
         run: npm run typecheck
 
       - name: Build
-        run: npm run build
+        run: npm run build:ci
+
+      - name: Prerender public routes
+        timeout-minutes: 8
+        env:
+          PRERENDER_ROUTE_TIMEOUT_MS: 45000
+          PRERENDER_TOTAL_TIMEOUT_MS: 180000
+          CI: true
+        run: node scripts/governance/prerender-public-routes.mjs
 
       - name: Verify Vercel API function count (Hobby limit)
         run: npm run verify:vercel-api-functions

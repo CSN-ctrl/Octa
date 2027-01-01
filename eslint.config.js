@@ -21,6 +21,7 @@ export default tseslint.config(
       "public/**",
       "scripts/**",
       "cursor-brain/**",
+      "vendor/onyro-*/**",
       "postcss.config.js",
       "*.min.js",
     ],

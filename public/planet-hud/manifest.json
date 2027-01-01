@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "project": "Sarakt \u2014 Chaos Star Universe",
   "preset": "Sarakt Prime (matches sarakt-prime-isolated-3d-render.png)",
   "seed": 20260901,
@@ -123,7 +123,7 @@
       ],
       "biome": "alpine",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-002",
@@ -143,7 +143,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-003",
@@ -163,7 +163,7 @@
       ],
       "biome": "coastal",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-004",
@@ -183,7 +183,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-005",
@@ -203,7 +203,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-006",
@@ -223,7 +223,7 @@
       ],
       "biome": "coastal",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-007",
@@ -243,7 +243,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-008",
@@ -263,7 +263,7 @@
       ],
       "biome": "coastal",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-009",
@@ -283,7 +283,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-010",
@@ -303,7 +303,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-011",
@@ -323,7 +323,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-012",
@@ -343,7 +343,7 @@
       ],
       "biome": "coastal",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-013",
@@ -363,7 +363,7 @@
       ],
       "biome": "forest",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     },
     {
       "id": "SP-014",
@@ -383,7 +383,7 @@
       ],
       "biome": "alpine",
       "isLand": true,
-      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.5.0)"
+      "verifiedBy": "raycast vs sarakt-prime-planet.glb PlanetSurface (v1.6.0)"
     }
   ],
   "legacyMaps1024": [
@@ -749,6 +749,12 @@
       "low": 1.0,
       "medium": 1.2,
       "high": 1.6
+    },
+    "dayNight": {
+      "floraEmissiveDay": 0.0,
+      "floraEmissiveNight": 1.08,
+      "fullCycleSeconds": 120,
+      "floraAssetNote": "v1.6 embedded PBR + crimson emissive mask (tree/grass GLB)"
     }
   },
   "modelsSha256Verified": {
@@ -824,10 +830,10 @@
   "vegetationModels": [
     {
       "id": "tree",
-      "label": "Sarakt Tree (white trunk, violet leaves)",
+      "label": "Sarakt Tree (white trunk, violet leaves, v1.6 crimson night emissive)",
       "file": "models/sarakt-tree.glb",
-      "triangles": 64,
-      "bytes": 6948,
+      "triangles": 643,
+      "bytes": 80524,
       "bounds": {
         "min": [
           -0.34,
@@ -845,10 +851,10 @@
     },
     {
       "id": "grass",
-      "label": "Sarakt Violet Grass Tuft",
+      "label": "Sarakt Violet Grass Tuft (v1.6 crimson night emissive)",
       "file": "models/sarakt-grass.glb",
-      "triangles": 24,
-      "bytes": 3340,
+      "triangles": 33,
+      "bytes": 8404,
       "bounds": {
         "min": [
           -0.1407,

@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useMemo, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
-import type { WebGLRenderer } from "three";
+import { PCFSoftShadowMap, type WebGLRenderer } from "three";
 import { Loader2 } from "lucide-react";
 import { OVERVIEW_HERO_CAMERA } from "@/lib/planet-hud/camera-framing";
 import type { GraphicsTierSettings } from "@/lib/planet-hud/types";
@@ -28,10 +28,13 @@ export function PlanetHudCanvas({ children, className, graphicsTier }: PlanetHud
 
   const onCreated = useCallback(({ gl }: { gl: WebGLRenderer }) => {
     gl.setClearColor("#09080c", 1);
+    if (graphicsTier.shadows) {
+      gl.shadowMap.type = PCFSoftShadowMap;
+    }
     const canvas = gl.domElement;
     const onContextLost = (e: Event) => e.preventDefault();
     canvas.addEventListener("webglcontextlost", onContextLost, false);
-  }, []);
+  }, [graphicsTier.shadows]);
 
   return (
     <div className={className ?? "relative h-full w-full"}>
@@ -43,12 +46,16 @@ export function PlanetHudCanvas({ children, className, graphicsTier }: PlanetHud
             position: OVERVIEW_HERO_CAMERA.toArray(),
             fov: 45,
             near: 0.05,
-            far: 80,
+            far: 200,
           }}
-          gl={{ antialias: graphicsTier.pixelRatioCap > 1, alpha: false, powerPreference: "high-performance" }}
+          gl={{
+            antialias: graphicsTier.pixelRatioCap > 1,
+            alpha: false,
+            powerPreference: "high-performance",
+            preserveDrawingBuffer: true,
+          }}
           onCreated={onCreated}
         >
-          <color attach="background" args={["#09080c"]} />
           {children}
         </Canvas>
       </Suspense>

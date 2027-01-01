@@ -94,7 +94,7 @@ describe("sample plots", () => {
       "public/planet-hud/manifest.json",
     );
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as PlanetHudManifest;
-    expect(manifest.version).toBe("1.5.0");
+    expect(manifest.version).toBe("1.6.0");
     expect(manifest.planetModel).toBe("sarakt-prime-planet.glb");
     const plots = samplePlotsFromManifest(manifest);
     expect(plots).toHaveLength(14);
