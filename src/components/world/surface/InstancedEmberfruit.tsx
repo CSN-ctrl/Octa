@@ -1,10 +1,12 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { Color, InstancedMesh, MeshStandardMaterial } from "three";
+import { Color, type BufferGeometry, InstancedMesh, MeshStandardMaterial } from "three";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { buildEmberfruitInstanceMatrices } from "@/lib/world/sarakt-biome-asset-placement";
+import { saraktBiomeGlbPath } from "@/lib/world/sarakt-biome-asset-manifest";
+import { bufferGeometryFromGlbRoot, useGLTF } from "@/lib/world/sarakt-biome-glb";
 import { buildEmberfruitGeometry } from "@/lib/world/sarakt-emberfruit-geometry";
 import { expandInstancedMeshBounds } from "@/lib/world/sarakt-instanced-mesh-bounds";
 
@@ -16,9 +18,14 @@ const DAY_CRIMSON = new Color("#c8283a");
 const DAY_HIGHLIGHT = new Color("#e62c1a");
 const NIGHT_EMISSIVE = new Color("#e62c1a");
 
-export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
+function InstancedEmberfruitMesh({
+  trees,
+  geo,
+}: {
+  trees: TreePlacement[];
+  geo: BufferGeometry;
+}) {
   const ref = useRef<InstancedMesh>(null);
-  const geo = useMemo(() => buildEmberfruitGeometry(), []);
   const matRef = useRef<MeshStandardMaterial | null>(null);
   const material = useMemo(() => {
     const mat = new MeshStandardMaterial({
@@ -65,4 +72,25 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
       receiveShadow
     />
   );
+}
+
+function InstancedEmberfruitPlaceholder(props: InstancedEmberfruitProps) {
+  const geo = useMemo(() => buildEmberfruitGeometry(), []);
+  return <InstancedEmberfruitMesh trees={props.trees} geo={geo} />;
+}
+
+function InstancedEmberfruitFromGlb({ url, trees }: InstancedEmberfruitProps & { url: string }) {
+  const { scene } = useGLTF(url);
+  const geo = useMemo(
+    () => bufferGeometryFromGlbRoot(scene, "sarakt-emberfruit") ?? buildEmberfruitGeometry(),
+    [scene],
+  );
+  return <InstancedEmberfruitMesh trees={trees} geo={geo} />;
+}
+
+/** Placeholder lathe berries today; set `SARAKT_BIOME_GLB_PATHS.emberfruit` for Blender GLB. */
+export function InstancedEmberfruit(props: InstancedEmberfruitProps) {
+  const glb = saraktBiomeGlbPath("emberfruit");
+  if (glb) return <InstancedEmberfruitFromGlb url={glb} {...props} />;
+  return <InstancedEmberfruitPlaceholder {...props} />;
 }

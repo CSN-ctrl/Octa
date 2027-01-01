@@ -1,6 +1,8 @@
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { Color, Group, Mesh, MeshLambertMaterial } from "three";
+import { useMemo, useRef, type RefObject } from "react";
+import { Color, Group, Mesh, MeshLambertMaterial, type Object3D } from "three";
+import { saraktBiomeGlbPath } from "@/lib/world/sarakt-biome-asset-manifest";
+import { useGLTF } from "@/lib/world/sarakt-biome-glb";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { isOnSpawnPath } from "@/lib/world/surface-path-utils";
 import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z } from "@/lib/world/surface-spawn-anchor";
@@ -18,30 +20,7 @@ function legOffset(phase: number, index: number): [number, number, number] {
   return [side * 0.28, swing, front * 0.34];
 }
 
-/** ~1.2 m body-length critter with silver-lavender dorsal spines. */
-export function ThornbackCritter({ spawn }: ThornbackCritterProps) {
-  const root = useRef<Group>(null);
-  const bodyMat = useMemo(
-    () =>
-      new MeshLambertMaterial({
-        color: "#7d788c",
-        flatShading: true,
-        emissive: new Color("#3a3848"),
-        emissiveIntensity: 0.1,
-      }),
-    [],
-  );
-  const spineMat = useMemo(
-    () =>
-      new MeshLambertMaterial({
-        color: "#c5bcd8",
-        flatShading: true,
-        emissive: new Color("#8a82a8"),
-        emissiveIntensity: 0.12,
-      }),
-    [],
-  );
-  const legRefs = useRef<Mesh[]>([]);
+function useThornbackWalk(root: RefObject<Group | null>, spawn: ThornbackSpawn, legRefs: RefObject<Mesh[]>) {
   const state = useMemo(() => {
     const rnd = seededRandom(spawn.seed);
     return {
@@ -85,6 +64,33 @@ export function ThornbackCritter({ spawn }: ThornbackCritterProps) {
       leg.position.set(lx, 0.08 + ly, lz);
     });
   });
+}
+
+/** ~1.2 m body-length critter with silver-lavender dorsal spines (placeholder until GLB). */
+function ThornbackCritterPlaceholder({ spawn }: ThornbackCritterProps) {
+  const root = useRef<Group>(null);
+  const bodyMat = useMemo(
+    () =>
+      new MeshLambertMaterial({
+        color: "#7d788c",
+        flatShading: true,
+        emissive: new Color("#3a3848"),
+        emissiveIntensity: 0.1,
+      }),
+    [],
+  );
+  const spineMat = useMemo(
+    () =>
+      new MeshLambertMaterial({
+        color: "#c5bcd8",
+        flatShading: true,
+        emissive: new Color("#8a82a8"),
+        emissiveIntensity: 0.12,
+      }),
+    [],
+  );
+  const legRefs = useRef<Mesh[]>([]);
+  useThornbackWalk(root, spawn, legRefs);
 
   return (
     <group
@@ -116,4 +122,29 @@ export function ThornbackCritter({ spawn }: ThornbackCritterProps) {
       ))}
     </group>
   );
+}
+
+function ThornbackCritterFromGlb({ url, spawn }: ThornbackCritterProps & { url: string }) {
+  const root = useRef<Group>(null);
+  const legRefs = useRef<Mesh[]>([]);
+  const { scene } = useGLTF(url);
+  const model = useMemo(() => scene.clone(true) as Object3D, [scene]);
+  useThornbackWalk(root, spawn, legRefs);
+
+  return (
+    <group
+      ref={root}
+      name={spawn.seed === 610301 ? "SaraktThornbackShowcase" : "SaraktThornback"}
+      position={[spawn.x, surfaceTerrainHeight(spawn.x, spawn.z) + 0.14, spawn.z]}
+    >
+      <primitive object={model} />
+    </group>
+  );
+}
+
+/** Set `SARAKT_BIOME_GLB_PATHS.thornback` + `VITE_SARAKT_SURFACE_THORNBACK=true` when the GLB is ready. */
+export function ThornbackCritter(props: ThornbackCritterProps) {
+  const glb = saraktBiomeGlbPath("thornback");
+  if (glb) return <ThornbackCritterFromGlb url={glb} {...props} />;
+  return <ThornbackCritterPlaceholder {...props} />;
 }

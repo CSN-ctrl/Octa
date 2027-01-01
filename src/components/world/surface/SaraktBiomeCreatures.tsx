@@ -1,16 +1,18 @@
+import { Suspense, useEffect } from "react";
 import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { InstancedEmberfruit } from "@/components/world/surface/InstancedEmberfruit";
 import { InstancedSilverStoneNodes } from "@/components/world/surface/InstancedSilverStoneNodes";
 import { ThornbackWanderers } from "@/components/world/surface/ThornbackWanderers";
 import { PathHaulerLoop } from "@/components/world/surface/PathHaulerLoop";
+import { preloadSaraktBiomeGlbs } from "@/lib/world/sarakt-biome-glb";
 
 type SaraktBiomeCreaturesProps = {
   graphicsTierId: GraphicsTierId;
   trees: TreePlacement[];
 };
 
-export function SaraktBiomeCreatures({ graphicsTierId, trees }: SaraktBiomeCreaturesProps) {
+function SaraktBiomeCreaturesInner({ graphicsTierId, trees }: SaraktBiomeCreaturesProps) {
   return (
     <group name="SaraktBiomeCreatures">
       <InstancedEmberfruit trees={trees} />
@@ -18,5 +20,17 @@ export function SaraktBiomeCreatures({ graphicsTierId, trees }: SaraktBiomeCreat
       <ThornbackWanderers graphicsTierId={graphicsTierId} />
       {graphicsTierId === "high" ? <PathHaulerLoop /> : null}
     </group>
+  );
+}
+
+export function SaraktBiomeCreatures(props: SaraktBiomeCreaturesProps) {
+  useEffect(() => {
+    preloadSaraktBiomeGlbs();
+  }, []);
+
+  return (
+    <Suspense fallback={null}>
+      <SaraktBiomeCreaturesInner {...props} />
+    </Suspense>
   );
 }

@@ -2,7 +2,7 @@ import { BIOME_SHOWCASE_TREE } from "@/lib/world/sarakt-biome-asset-placement";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
-/** Frames showcase tree fruit, nearby silver nodes, and Thornback (medium/high). */
+/** Frames showcase tree emberfruit clusters and nearby silver stone nodes. */
 export function saraktBiomeAssetQaPose(): {
   x: number;
   z: number;
