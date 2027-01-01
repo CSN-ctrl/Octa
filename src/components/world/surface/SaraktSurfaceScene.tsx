@@ -223,13 +223,38 @@ function SaraktSurfaceSceneInner({
         const hits = rc.intersectObject(scene, true);
         const hit = hits.find((h) => h.object.visible) ?? hits[0];
         if (!hit) return { error: "no hits", hitCount: hits.length };
+        const hitSummaries = hits.slice(0, 8).map((h) => {
+          const chains: string[] = [];
+          for (let p = h.object.parent; p; p = p.parent) {
+            chains.push(p.name ? `${p.type}:${p.name}` : p.type);
+            if (chains.length > 10) break;
+          }
+          const m = Array.isArray((h.object as Mesh).material)
+            ? (h.object as Mesh).material[0]
+            : (h.object as Mesh).material;
+          return {
+            distance: h.distance,
+            type: h.object.type,
+            name: h.object.name || "(unnamed)",
+            parentChain: chains,
+            mat: m ? (m as { type?: string }).type : null,
+            color: (m as { color?: Color })?.color?.getHexString?.() ?? null,
+          };
+        });
         const obj = hit.object;
         const meshLike = obj as Mesh;
         const mat = Array.isArray(meshLike.material)
           ? meshLike.material[0]
           : meshLike.material;
+        const parentChain: string[] = [];
+        for (let p = obj.parent; p; p = p.parent) {
+          const label = p.name ? `${p.type}:${p.name}` : p.type;
+          parentChain.push(label);
+          if (parentChain.length > 12) break;
+        }
         const payload: Record<string, unknown> = {
           hitCount: hits.length,
+          allHits: hitSummaries,
           distance: hit.distance,
           point: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
           object: {
@@ -239,6 +264,7 @@ function SaraktSurfaceSceneInner({
             isInstancedMesh: "isInstancedMesh" in obj && (obj as InstancedMesh).isInstancedMesh,
             instanceId: hit.instanceId ?? null,
             parentType: obj.parent?.type ?? null,
+            parentChain,
           },
           material: mat
             ? { type: (mat as { type?: string }).type, color: (mat as { color?: Color }).color?.getHexString?.() }

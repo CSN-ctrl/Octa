@@ -3,6 +3,7 @@ import type { GraphicsTierId } from "@/lib/planet-hud/types";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { seededRandom } from "@/lib/world/surface-seeded-random";
 import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z, distXZFromSpawn } from "@/lib/world/surface-spawn-anchor";
+import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { isOnSpawnPath, pathWanderX } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
@@ -80,6 +81,20 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
 
 type PathSample = { x: number; z: number; along: number };
 
+const SPAWN_CAMERA_CLEAR_M = 6;
+
+function distFromSpawnCamera(x: number, z: number): number {
+  return Math.hypot(x - DEFAULT_GROUNDED_POSE.x, z - DEFAULT_GROUNDED_POSE.z);
+}
+
+/** Skip or shrink silver nodes that would dominate the default spawn camera cone. */
+function silverNodeTargetHeight(x: number, z: number, targetH: number): number | null {
+  const d = distFromSpawnCamera(x, z);
+  if (d < SPAWN_CAMERA_CLEAR_M) return null;
+  if (d < 10) return targetH * (0.42 + ((d - SPAWN_CAMERA_CLEAR_M) / 4) * 0.58);
+  return targetH;
+}
+
 function sampleNearPath(rnd: () => number, halfWidth: number): PathSample {
   const along = 3 + rnd() * 46;
   const z = SURFACE_SPAWN_Z - along;
@@ -109,10 +124,12 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const x = sample.x + (showcaseRnd() - 0.5) * 1.2;
     const z = sample.z + (showcaseRnd() - 0.5) * 1.2;
     if (isOnSpawnPath(x, z, 1.05)) continue;
+    const targetH0 = 0.48 + showcaseRnd() * 0.28;
+    const targetH = silverNodeTargetHeight(x, z, targetH0);
+    if (targetH == null) continue;
     const y = surfaceTerrainHeight(x, z);
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, showcaseRnd() * Math.PI * 2);
-    const targetH = 0.48 + showcaseRnd() * 0.28;
     const s = targetH / SILVER_STONE_NODE_GLB_HEIGHT;
     scl.set(s, s * (0.9 + showcaseRnd() * 0.12), s);
     tmp.compose(pos, quat, scl);
@@ -125,11 +142,12 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const sample = sampleNearPath(rnd, 2.2);
     const { x, z } = sample;
     if (isOnSpawnPath(x, z, 1.15)) continue;
-    if (distXZFromSpawn(x, z) < 6) continue;
+    const targetH0 = 0.4 + rnd() * 0.38;
+    const targetH = silverNodeTargetHeight(x, z, targetH0);
+    if (targetH == null) continue;
     const y = surfaceTerrainHeight(x, z);
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, rnd() * Math.PI * 2);
-    const targetH = 0.4 + rnd() * 0.38;
     const s = targetH / SILVER_STONE_NODE_GLB_HEIGHT;
     scl.set(s, s * (0.85 + rnd() * 0.2), s);
     tmp.compose(pos, quat, scl);

@@ -10,6 +10,7 @@ import { saraktBiomeEmissiveIntensity } from "@/lib/world/sarakt-biome-asset-man
 
 const NIGHT_RIM = new Color("#9a8ab8");
 const NIGHT_HEM = new Color("#4a4560");
+const DAY_PLUM_TINT = new Color("#b8a0c8");
 
 export function traverseBiomeMaterials(root: Object3D, fn: (mat: MeshStandardMaterial) => void): void {
   root.traverse((obj) => {
@@ -52,11 +53,14 @@ export function tuneThornbackGlbMaterials(root: Object3D, nightMix: number): voi
     mat.emissiveIntensity = intensity + nightMix * 0.35;
     if (nightMix > 0.35) {
       mat.emissive.lerp(NIGHT_RIM, nightMix * 0.22);
-    } else {
-      mat.emissive.multiplyScalar(0.92);
     }
-    mat.color.lerp(NIGHT_HEM, nightMix * 0.18);
+    mat.color.lerp(NIGHT_HEM, nightMix * 0.12);
   });
+}
+
+export function tintThornbackDayPlum(baseColor: Color, nightMix: number): Color {
+  const plum = baseColor.clone().multiply(DAY_PLUM_TINT);
+  return baseColor.clone().lerp(plum, (1 - nightMix) * 0.72);
 }
 
 export function cloneMeshStandardMaterial(source: Material): MeshStandardMaterial {

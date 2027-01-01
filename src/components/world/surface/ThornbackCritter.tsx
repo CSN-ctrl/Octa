@@ -12,7 +12,10 @@ import {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { saraktBiomeGlbPath, THORNBACK_GLB_SCALE } from "@/lib/world/sarakt-biome-asset-manifest";
-import { tuneThornbackGlbMaterials } from "@/lib/world/sarakt-biome-glb-materials";
+import {
+  tintThornbackDayPlum,
+  tuneThornbackGlbMaterials,
+} from "@/lib/world/sarakt-biome-glb-materials";
 import { useGLTF } from "@/lib/world/sarakt-biome-glb";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { isOnSpawnPath } from "@/lib/world/surface-path-utils";
@@ -219,8 +222,9 @@ function ThornbackCritterFromGlb({ url, spawn }: ThornbackCritterProps & { url: 
         if (!raw || !("emissiveIntensity" in raw)) continue;
         const base = materialBases.current.get(mesh.id);
         if (base) {
-          (raw as MeshLambertMaterial).color.copy(base.color);
-          (raw as MeshLambertMaterial).emissive.copy(base.emissive);
+          const std = raw as MeshLambertMaterial;
+          std.color.copy(tintThornbackDayPlum(base.color, n));
+          std.emissive.copy(base.emissive);
         }
       }
     });

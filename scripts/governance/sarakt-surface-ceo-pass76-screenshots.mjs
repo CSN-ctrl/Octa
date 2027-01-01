@@ -9,7 +9,7 @@ import puppeteer from "puppeteer-core";
 
 const outDir = "/opt/cursor/artifacts";
 const baseUrl = process.env.QA_BASE_URL ?? "http://127.0.0.1:4173";
-const tag = process.env.QA_TAG ?? "ceo-pass81-glbs";
+const tag = process.env.QA_TAG ?? "ceo-pass82-fixes";
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1 };
 const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true };
 const SPAWN_X = 0.35;
