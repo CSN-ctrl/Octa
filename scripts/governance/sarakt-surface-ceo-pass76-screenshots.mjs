@@ -9,7 +9,7 @@ import puppeteer from "puppeteer-core";
 
 const outDir = "/opt/cursor/artifacts";
 const baseUrl = process.env.QA_BASE_URL ?? "http://127.0.0.1:4173";
-const tag = process.env.QA_TAG ?? "ceo-pass78-final";
+const tag = process.env.QA_TAG ?? "ceo-pass79-final";
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1 };
 const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true };
 const SPAWN_X = 0.35;
@@ -20,15 +20,16 @@ function pathWanderX(along) {
 }
 
 const SHOWCASE = { x: SPAWN_X - 5.5, z: SPAWN_Z - 15.5 };
-const BIOME_CAMERA = { x: SHOWCASE.x - 3.4, z: SHOWCASE.z - 2.1 };
+const SHOWCASE_THORN = { x: -8.05, z: -10.55 };
+const BIOME_CAMERA = { x: SHOWCASE_THORN.x - 4.4, z: SHOWCASE_THORN.z - 1.6 };
 const BIOME_POSE = {
   x: BIOME_CAMERA.x,
   z: BIOME_CAMERA.z,
   yaw: Math.atan2(
-    SHOWCASE.x + 1.6 - BIOME_CAMERA.x,
-    SHOWCASE.z + 0.4 - BIOME_CAMERA.z,
+    (SHOWCASE.x + SHOWCASE_THORN.x) * 0.5 - BIOME_CAMERA.x,
+    (SHOWCASE.z + SHOWCASE_THORN.z) * 0.5 - BIOME_CAMERA.z,
   ),
-  pitch: -0.048,
+  pitch: -0.052,
 };
 
 const landmark = {
@@ -129,7 +130,7 @@ await shot(desk, "surface-night-medium");
 await setTier(desk, "high");
 await preset(desk, "day");
 await setPose(desk, BIOME_POSE);
-await waitMs(3200);
+await waitMs(4200);
 await shot(desk, "surface-biome-assets-closeup");
 await setPose(desk, CRYSTAL_PILE_POSE);
 await waitMs(3000);

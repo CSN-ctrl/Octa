@@ -6,6 +6,8 @@ import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z, distXZFromSpawn } from "@/lib/world/s
 import { isOnSpawnPath } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
+import { EMBERFRUIT_AUTHORED_RADIUS } from "@/lib/world/sarakt-emberfruit-geometry";
+import { SILVER_STONE_CLUSTER_HEIGHT } from "@/lib/world/sarakt-silver-stone-node-geometry";
 
 /** Hero framing tree used for biome QA framing (matches buildHeroTreePlacements). */
 export const BIOME_SHOWCASE_TREE = {
@@ -37,26 +39,26 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
     if (!force && gate() > 0.28) return;
     const hangBase = lowestCanopyY(t);
     const clusterRnd = seededRandom(treeIndex * 19 + 3);
-    const fruitCount = force ? 8 : 3 + Math.floor(clusterRnd() * 4);
-    const showcaseScale = force ? 2.65 : 1;
+    const fruitCount = 3 + Math.floor(clusterRnd() * (force ? 3 : 4));
+    const edgeYaw = t.yaw ?? 0;
     for (let f = 0; f < fruitCount; f++) {
-      const ring = 0.35 + clusterRnd() * 0.55;
-      const ang = clusterRnd() * Math.PI * 2;
-      const oy = -0.08 - clusterRnd() * 0.42 - f * 0.03;
+      const ring = 0.58 + clusterRnd() * 0.42;
+      const ang = edgeYaw + (clusterRnd() - 0.5) * 1.1 + f * 0.35;
+      const oy = -0.12 - clusterRnd() * 0.28 - f * 0.025;
       pos.set(
         t.x + Math.cos(ang) * ring,
         hangBase + oy,
         t.z + Math.sin(ang) * ring,
       );
       euler.set(
-        (clusterRnd() - 0.5) * 0.35,
-        (t.yaw ?? 0) + clusterRnd() * Math.PI * 2,
-        (clusterRnd() - 0.5) * 0.28,
+        (clusterRnd() - 0.5) * 0.22,
+        ang + Math.PI * 0.5 + (clusterRnd() - 0.5) * 0.35,
+        (clusterRnd() - 0.5) * 0.18,
       );
       quat.setFromEuler(euler);
-      const worldHeight = (0.15 + clusterRnd() * 0.1) * showcaseScale;
-      const s = worldHeight / 0.14;
-      scl.set(s, s * 1.05, s);
+      const targetRadius = 0.12 + clusterRnd() * 0.08;
+      const s = targetRadius / EMBERFRUIT_AUTHORED_RADIUS;
+      scl.set(s, s, s);
       tmp.compose(pos, quat, scl);
       mats.push(tmp.clone());
     }
@@ -94,8 +96,9 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const y = surfaceTerrainHeight(x, z) + 0.06;
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, pileRnd() * Math.PI * 2);
-    const s = 1.15 + pileRnd() * 0.65;
-    scl.set(s, s * (0.85 + pileRnd() * 0.25), s);
+    const targetH = 0.42 + pileRnd() * 0.36;
+    const s = targetH / SILVER_STONE_CLUSTER_HEIGHT;
+    scl.set(s, s * (0.88 + pileRnd() * 0.18), s);
     tmp.compose(pos, quat, scl);
     mats.push(tmp.clone());
   }
@@ -107,7 +110,8 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const y = surfaceTerrainHeight(x, z) + 0.05;
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, showcaseRnd() * Math.PI * 2);
-    const s = 1.65 + showcaseRnd() * 0.45;
+    const targetH = 0.55 + showcaseRnd() * 0.22;
+    const s = targetH / SILVER_STONE_CLUSTER_HEIGHT;
     scl.set(s, s, s);
     tmp.compose(pos, quat, scl);
     mats.push(tmp.clone());
@@ -125,8 +129,9 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     const y = surfaceTerrainHeight(x, z) + 0.05;
     pos.set(x, y, z);
     quat.setFromAxisAngle(up, rnd() * Math.PI * 2);
-    const s = 0.55 + rnd() * 0.75;
-    scl.set(s, s * (0.8 + rnd() * 0.35), s);
+    const targetH = 0.4 + rnd() * 0.38;
+    const s = targetH / SILVER_STONE_CLUSTER_HEIGHT;
+    scl.set(s, s * (0.82 + rnd() * 0.28), s);
     tmp.compose(pos, quat, scl);
     mats.push(tmp.clone());
   }
@@ -141,9 +146,9 @@ export function thornbackSpawnsForTier(tier: GraphicsTierId): ThornbackSpawn[] {
   const rnd = seededRandom(6103);
   const out: ThornbackSpawn[] = [
     {
-      x: BIOME_SHOWCASE_TREE.x - 0.8,
-      z: BIOME_SHOWCASE_TREE.z + 1.1,
-      yaw: 0.55,
+      x: -8.05,
+      z: -10.55,
+      yaw: 0.15,
       seed: 610301,
     },
   ];

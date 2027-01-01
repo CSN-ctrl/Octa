@@ -37,7 +37,7 @@ export function InstancedSilverStoneNodes({ graphicsTierId }: InstancedSilverSto
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = matrices.length;
-    expandInstancedMeshBounds(mesh, matrices.length, 4);
+    expandInstancedMeshBounds(mesh, matrices.length, 5.5);
   }, [matrices]);
 
   useFrame(() => {

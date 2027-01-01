@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { Color, InstancedMesh, MeshLambertMaterial } from "three";
+import { Color, InstancedMesh, MeshStandardMaterial } from "three";
 import type { TreePlacement } from "@/components/world/surface/BranchingSilverTrees";
 import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
@@ -12,16 +12,21 @@ type InstancedEmberfruitProps = {
   trees: TreePlacement[];
 };
 
+const DAY_CRIMSON = new Color("#c8283a");
+const DAY_HIGHLIGHT = new Color("#e62c1a");
+const NIGHT_EMISSIVE = new Color("#e62c1a");
+
 export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
   const ref = useRef<InstancedMesh>(null);
   const geo = useMemo(() => buildEmberfruitGeometry(), []);
-  const matRef = useRef<MeshLambertMaterial | null>(null);
+  const matRef = useRef<MeshStandardMaterial | null>(null);
   const material = useMemo(() => {
-    const mat = new MeshLambertMaterial({
-      color: "#d42818",
-      flatShading: true,
-      emissive: new Color("#5a1010"),
-      emissiveIntensity: 0.12,
+    const mat = new MeshStandardMaterial({
+      color: DAY_CRIMSON.clone(),
+      roughness: 0.42,
+      metalness: 0.04,
+      emissive: new Color("#4a1018"),
+      emissiveIntensity: 0.1,
     });
     matRef.current = mat;
     return mat;
@@ -35,16 +40,16 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = matrices.length;
-    expandInstancedMeshBounds(mesh, matrices.length, 3);
+    expandInstancedMeshBounds(mesh, matrices.length, 2.2);
   }, [matrices]);
 
   useFrame(() => {
     const mat = matRef.current;
     if (!mat) return;
     const n = nightBlend(readSurfaceFrameCyclePhase());
-    mat.color.set("#c41e12").lerp(new Color("#e62c1a"), n * 0.35);
-    mat.emissive.set("#330808").lerp(new Color("#e62c1a"), n * 0.92);
-    mat.emissiveIntensity = 0.06 + n * 0.72;
+    mat.color.copy(DAY_CRIMSON).lerp(DAY_HIGHLIGHT, 0.38 + (1 - n) * 0.22);
+    mat.emissive.set("#3a0a10").lerp(NIGHT_EMISSIVE, n * 0.95);
+    mat.emissiveIntensity = 0.08 + n * 0.82;
   });
 
   const capacity = matrices.length;
