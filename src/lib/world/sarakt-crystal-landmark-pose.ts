@@ -13,7 +13,7 @@ export function saraktCrystalLandmarkWorldXZ(): { x: number; z: number } {
   };
 }
 
-/** Night Medium QA framing: on-path ~15 m from landmark — full outcrop + crystal in frame. */
+/** On-path framing: silver pile, crystal spire, and Forbidden Technique altar. */
 export function saraktCrystalLandmarkQaPose(): {
   x: number;
   z: number;
@@ -21,14 +21,14 @@ export function saraktCrystalLandmarkQaPose(): {
   pitch: number;
 } {
   const { x: lx, z: lz } = saraktCrystalLandmarkWorldXZ();
-  const camAlong = 3;
-  const wanderPath = pathWanderX(camAlong);
-  const x = DEFAULT_GROUNDED_POSE.x + wanderPath + 0.2;
-  const z = DEFAULT_GROUNDED_POSE.z - camAlong;
+  const x = lx - 5.2;
+  const z = lz + 3.8;
+  const lookX = lx + 1.2;
+  const lookZ = lz - 0.6;
   return {
     x,
     z,
-    yaw: Math.atan2(lx - x, lz - z),
-    pitch: -0.092,
+    yaw: Math.atan2(lookX - x, lookZ - z),
+    pitch: -0.078,
   };
 }

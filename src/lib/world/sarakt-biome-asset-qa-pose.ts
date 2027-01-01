@@ -3,7 +3,10 @@ import {
   saraktHousePlotPlacement,
   type ThornbackSpawn,
 } from "@/lib/world/sarakt-biome-asset-placement";
-import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
+import {
+  saraktCrystalLandmarkQaPose,
+  saraktCrystalLandmarkWorldXZ,
+} from "@/lib/world/sarakt-crystal-landmark-pose";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 
 /** Frames showcase tree emberfruit clusters and nearby silver stone nodes. */
@@ -71,15 +74,17 @@ export function saraktHousePlotQaPose(): {
   pitch: number;
 } {
   const plot = saraktHousePlotPlacement();
-  const x = plot.houseX - 6.5;
-  const z = plot.houseZ - 4.2;
+  const x = plot.houseX + Math.sin(plot.houseYaw) * 8.5;
+  const z = plot.houseZ + Math.cos(plot.houseYaw) * 8.5;
   return {
     x,
     z,
     yaw: Math.atan2(plot.houseX - x, plot.houseZ - z),
-    pitch: -0.042,
+    pitch: -0.038,
   };
 }
+
+export const saraktForbiddenAltarQaPose = saraktCrystalLandmarkQaPose;
 
 /** Mid-path framing for pack beast haul. */
 export function saraktPackBeastPathQaPose(): {
