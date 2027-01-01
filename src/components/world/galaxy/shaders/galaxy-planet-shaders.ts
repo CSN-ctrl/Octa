@@ -34,18 +34,23 @@ float noise(vec2 p) {
 }
 
 void main() {
-  float n = noise(vUv * 8.0 + vec2(uTime * 0.03, 0.0));
-  float cloud = smoothstep(0.35, 0.75, noise(vUv * 12.0 - uTime * 0.02));
-  vec3 plumSoil = vec3(0.11, 0.06, 0.16);
-  vec3 violetForest = mix(vec3(0.18, 0.1, 0.32), vec3(0.32, 0.14, 0.42), n);
-  float mountain = smoothstep(0.48, 0.82, n + vNormal.y * 0.35);
-  vec3 silverRange = vec3(0.58, 0.56, 0.66);
-  vec3 col = mix(plumSoil, violetForest, smoothstep(0.15, 0.65, n));
-  col = mix(col, silverRange, mountain * 0.62);
-  col = mix(col, vec3(0.16, 0.12, 0.28), cloud * 0.38);
-  float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 2.6);
-  col += vec3(0.72, 0.42, 0.82) * fresnel * 0.55;
-  col += vec3(0.45, 0.22, 0.68) * fresnel * 0.28;
+  float n = noise(vUv * 11.0 + vec2(uTime * 0.02, 0.0));
+  float n2 = noise(vUv * 19.0 - uTime * 0.015);
+  float lat = vNormal.y;
+  vec3 soilDark = vec3(0.035, 0.031, 0.063);
+  vec3 soilPlum = vec3(0.106, 0.102, 0.255);
+  vec3 forestLo = vec3(0.427, 0.176, 0.867);
+  vec3 forestHi = vec3(0.541, 0.275, 0.847);
+  vec3 silverLo = vec3(0.733, 0.702, 0.800);
+  vec3 silverHi = vec3(0.910, 0.890, 0.933);
+  vec3 col = mix(soilDark, soilPlum, smoothstep(-0.95, -0.25, lat));
+  float forestBand = smoothstep(-0.35, 0.62, lat) * (0.45 + n * 0.55);
+  col = mix(col, mix(forestLo, forestHi, n2), forestBand);
+  float peak = smoothstep(0.28, 0.88, lat + n * 0.18);
+  col = mix(col, mix(silverLo, silverHi, n2), peak * 0.65);
+  col = mix(col, soilPlum * 0.85, smoothstep(0.42, 0.78, n) * 0.22);
+  float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 3.4);
+  col += mix(silverLo, forestHi, 0.35) * fresnel * 0.14;
   gl_FragColor = vec4(col, 1.0);
 }
 `;

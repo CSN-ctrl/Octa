@@ -35,13 +35,15 @@ export function SaraktPrimePlanet({
         }
         const isCity =
           /golden|city|spire/i.test(meshName) || /golden|city/i.test(mat.name ?? "");
-        if (mat.emissiveMap) {
-          mat.emissiveIntensity = isCity ? cityEmissiveIntensity : surfaceEmissiveIntensity;
+        if (mat.emissiveMap && isCity) {
+          mat.emissiveIntensity = cityEmissiveIntensity;
         }
         mat.needsUpdate = true;
       }
     });
-    paintSaraktPrimePlanetMesh(planet, true);
+    paintSaraktPrimePlanetMesh(planet, {
+      cityEmissiveIntensity: Math.min(cityEmissiveIntensity, 0.42),
+    });
   }, [planet, normalMapsEnabled, cityEmissiveIntensity, surfaceEmissiveIntensity]);
 
   return <primitive object={planet} />;

@@ -1,5 +1,5 @@
 /**
- * CEO pass76: Day, Night Medium, biome asset frame, Orbital planet, Galaxy planet, Mobile.
+ * CEO pass76: Day, Night, biome close-up (high), crystal pile, Orbital, Galaxy, Mobile.
  */
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outDir = "/opt/cursor/artifacts";
 const baseUrl = process.env.QA_BASE_URL ?? "http://127.0.0.1:4173";
 const tag = process.env.QA_TAG ?? "ceo-pass76-final";
@@ -16,11 +15,27 @@ const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true }
 const SPAWN_X = 0.35;
 const SPAWN_Z = 5.5;
 
+function pathWanderX(along) {
+  return Math.sin(along * 0.19 + 0.4) * 1.65;
+}
+
+const SHOWCASE = { x: SPAWN_X - 5.5, z: SPAWN_Z - 15.5 };
 const BIOME_POSE = {
-  x: SPAWN_X - 3.2,
-  z: SPAWN_Z - 22,
-  yaw: Math.atan2(SPAWN_X - (SPAWN_X - 3.2) - 4, SPAWN_Z - (SPAWN_Z - 22)),
-  pitch: -0.06,
+  x: SHOWCASE.x - 7.5,
+  z: SHOWCASE.z - 3.5,
+  yaw: Math.atan2(SHOWCASE.x + 3.5 - (SHOWCASE.x - 7.5), SHOWCASE.z - 1.2 - (SHOWCASE.z - 3.5)),
+  pitch: -0.038,
+};
+
+const landmark = {
+  x: SPAWN_X + pathWanderX(17) + 8.2,
+  z: SPAWN_Z - 17,
+};
+const CRYSTAL_PILE_POSE = {
+  x: landmark.x - 5.5,
+  z: landmark.z + 2.5,
+  yaw: Math.atan2(landmark.x - (landmark.x - 5.5), landmark.z - (landmark.z + 2.5)),
+  pitch: -0.055,
 };
 
 async function waitMs(ms) {
@@ -61,19 +76,19 @@ async function setPose(page, pose) {
   await page.evaluate((p) => {
     window.dispatchEvent(new CustomEvent("sarakt-surface-set-pose", { detail: p }));
   }, pose);
-  await waitMs(1200);
+  await waitMs(1400);
 }
 
 async function setTier(page, tier) {
   await expandHudIfNeeded(page);
   await page.click(`[data-testid="world-graphics-tier-${tier}"]`);
-  await waitMs(800);
+  await waitMs(900);
 }
 
 async function preset(page, key) {
   await expandHudIfNeeded(page);
   await page.click(`[data-testid="day-night-preset-${key}"]`);
-  await waitMs(key === "night" ? 2200 : 1500);
+  await waitMs(key === "night" ? 2600 : 1600);
 }
 
 async function shot(page, name) {
@@ -96,11 +111,16 @@ await preset(desk, "day");
 await shot(desk, "surface-day-medium-default");
 await preset(desk, "night");
 await shot(desk, "surface-night-medium");
+await setTier(desk, "high");
+await preset(desk, "day");
 await setPose(desk, BIOME_POSE);
-await waitMs(2800);
+await waitMs(3200);
 await shot(desk, "surface-biome-assets-closeup");
+await setPose(desk, CRYSTAL_PILE_POSE);
+await waitMs(3000);
+await shot(desk, "surface-crystal-silver-pile");
 await desk.click('[data-testid="world-view-tab-orbital"]');
-await waitMs(5000);
+await waitMs(5500);
 await shot(desk, "orbital-hud-planet");
 await desk.click('[data-testid="world-view-tab-galaxy"]');
 await waitMs(4500);
@@ -116,4 +136,4 @@ await waitMs(2000);
 await shot(mobile, "surface-day-mobile");
 
 await browser.close();
-console.log(JSON.stringify({ tag, outDir, biomePose: BIOME_POSE }));
+console.log(JSON.stringify({ tag, outDir, biomePose: BIOME_POSE, crystalPilePose: CRYSTAL_PILE_POSE }));

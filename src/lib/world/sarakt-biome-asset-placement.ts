@@ -7,12 +7,21 @@ import { isOnSpawnPath } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
 
-function canopyHangY(t: TreePlacement): number {
+/** Hero framing tree used for biome QA framing (matches buildHeroTreePlacements). */
+export const BIOME_SHOWCASE_TREE = {
+  x: SURFACE_SPAWN_X - 5.5,
+  z: SURFACE_SPAWN_Z - 15.5,
+};
+
+function trunkHeightFor(t: TreePlacement): number {
   const scale = t.scale ?? 1;
   const variant = t.sizeVariant ?? "forest";
-  const trunk =
-    variant === "framing" ? 4.6 : variant === "hero" ? 3.6 : 2.65;
-  return t.y + trunk * scale * 0.78;
+  const trunk = variant === "framing" ? 4.6 : variant === "hero" ? 3.6 : 2.65;
+  return trunk * scale;
+}
+
+function lowestCanopyY(t: TreePlacement): number {
+  return t.y + trunkHeightFor(t) * 0.48;
 }
 
 export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4[] {
@@ -23,29 +32,42 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
   const scl = new Vector3();
   const euler = new Euler();
 
-  trees.forEach((t, treeIndex) => {
-    const rnd = seededRandom(treeIndex * 47 + 13);
-    if (rnd() > 0.28) return;
-    const hangBase = canopyHangY(t);
+  const pushCluster = (t: TreePlacement, treeIndex: number, force = false) => {
+    const gate = seededRandom(treeIndex * 47 + 13);
+    if (!force && gate() > 0.28) return;
+    const hangBase = lowestCanopyY(t);
     const clusterRnd = seededRandom(treeIndex * 19 + 3);
     const fruitCount = 3 + Math.floor(clusterRnd() * 4);
     for (let f = 0; f < fruitCount; f++) {
-      const ox = (clusterRnd() - 0.5) * 0.55;
-      const oz = (clusterRnd() - 0.5) * 0.55;
-      const oy = -clusterRnd() * 0.35 - f * 0.04;
-      pos.set(t.x + ox, hangBase + oy, t.z + oz);
+      const ring = 0.35 + clusterRnd() * 0.55;
+      const ang = clusterRnd() * Math.PI * 2;
+      const oy = -0.08 - clusterRnd() * 0.42 - f * 0.03;
+      pos.set(
+        t.x + Math.cos(ang) * ring,
+        hangBase + oy,
+        t.z + Math.sin(ang) * ring,
+      );
       euler.set(
-        (clusterRnd() - 0.5) * 0.4,
-        (t.yaw ?? 0) + clusterRnd() * Math.PI * 2,
         (clusterRnd() - 0.5) * 0.35,
+        (t.yaw ?? 0) + clusterRnd() * Math.PI * 2,
+        (clusterRnd() - 0.5) * 0.28,
       );
       quat.setFromEuler(euler);
-      const s = 0.85 + clusterRnd() * 0.45;
+      const worldHeight = 0.15 + clusterRnd() * 0.1;
+      const s = worldHeight / 0.14;
       scl.set(s, s * 1.05, s);
       tmp.compose(pos, quat, scl);
       mats.push(tmp.clone());
     }
-  });
+  };
+
+  trees.forEach((t, i) => pushCluster(t, i));
+
+  const showcaseTree = trees.find(
+    (t) => Math.hypot(t.x - BIOME_SHOWCASE_TREE.x, t.z - BIOME_SHOWCASE_TREE.z) < 2.5,
+  );
+  if (showcaseTree) pushCluster(showcaseTree, 9001, true);
+
   return mats;
 }
 
@@ -77,8 +99,21 @@ export function buildSilverStoneNodeMatrices(tier: GraphicsTierId): Matrix4[] {
     mats.push(tmp.clone());
   }
 
+  const showcaseRnd = seededRandom(77);
+  for (let i = 0; i < 3; i++) {
+    const x = BIOME_SHOWCASE_TREE.x + 4.2 + showcaseRnd() * 1.2;
+    const z = BIOME_SHOWCASE_TREE.z - 1.8 + showcaseRnd() * 1.6;
+    const y = surfaceTerrainHeight(x, z);
+    pos.set(x, y, z);
+    quat.setFromAxisAngle(up, showcaseRnd() * Math.PI * 2);
+    const s = 1.1 + showcaseRnd() * 0.35;
+    scl.set(s, s, s);
+    tmp.compose(pos, quat, scl);
+    mats.push(tmp.clone());
+  }
+
   let guard = 0;
-  while (mats.length < target + pileCount && guard < target * 50) {
+  while (mats.length < target + pileCount + 3 && guard < target * 50) {
     guard += 1;
     const ang = rnd() * Math.PI * 2;
     const dist = 14 + rnd() * 48;
@@ -103,7 +138,14 @@ export function thornbackSpawnsForTier(tier: GraphicsTierId): ThornbackSpawn[] {
   if (tier === "low") return [];
   const count = tier === "high" ? 5 : 3;
   const rnd = seededRandom(6103);
-  const out: ThornbackSpawn[] = [];
+  const out: ThornbackSpawn[] = [
+    {
+      x: BIOME_SHOWCASE_TREE.x - 2.5,
+      z: BIOME_SHOWCASE_TREE.z + 2.8,
+      yaw: 0.9,
+      seed: 610301,
+    },
+  ];
   let guard = 0;
   while (out.length < count && guard < 80) {
     guard += 1;
@@ -113,6 +155,7 @@ export function thornbackSpawnsForTier(tier: GraphicsTierId): ThornbackSpawn[] {
     const z = SURFACE_SPAWN_Z + Math.sin(ang) * dist;
     if (isOnSpawnPath(x, z, 1.35)) continue;
     if (distXZFromSpawn(x, z) < 14) continue;
+    if (Math.hypot(x - out[0].x, z - out[0].z) < 3) continue;
     out.push({ x, z, yaw: rnd() * Math.PI * 2, seed: Math.floor(rnd() * 1e6) });
   }
   return out;

@@ -6,6 +6,7 @@ import { nightBlend } from "@/lib/planet-hud/day-night-cycle";
 import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
 import { buildEmberfruitInstanceMatrices } from "@/lib/world/sarakt-biome-asset-placement";
 import { buildEmberfruitGeometry } from "@/lib/world/sarakt-emberfruit-geometry";
+import { expandInstancedMeshBounds } from "@/lib/world/sarakt-instanced-mesh-bounds";
 
 type InstancedEmberfruitProps = {
   trees: TreePlacement[];
@@ -34,7 +35,7 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = matrices.length;
-    mesh.computeBoundingSphere();
+    expandInstancedMeshBounds(mesh, matrices.length, 3);
   }, [matrices]);
 
   useFrame(() => {
@@ -43,7 +44,7 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
     const n = nightBlend(readSurfaceFrameCyclePhase());
     mat.color.set("#c41e12").lerp(new Color("#e62c1a"), n * 0.35);
     mat.emissive.set("#330808").lerp(new Color("#e62c1a"), n * 0.92);
-    mat.emissiveIntensity = 0.05 + n * 0.55;
+    mat.emissiveIntensity = 0.06 + n * 0.72;
   });
 
   if (matrices.length === 0) return null;
@@ -53,6 +54,7 @@ export function InstancedEmberfruit({ trees }: InstancedEmberfruitProps) {
       ref={ref}
       args={[geo, material, 0]}
       name="SaraktEmberfruit"
+      frustumCulled={false}
       castShadow
       receiveShadow
     />

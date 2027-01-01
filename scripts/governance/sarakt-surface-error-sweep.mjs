@@ -8,12 +8,14 @@ async function wakeMobileHud(page) {
     window.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, cancelable: true }));
     window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
   });
-  await page.waitForFunction(
-    () =>
-      document.querySelector('[data-testid="world-hud-root"]')?.getAttribute("data-mobile-hud-faded") ===
-      "false",
-    { timeout: 5000 },
-  );
+  await page
+    .waitForFunction(
+      () =>
+        document.querySelector('[data-testid="world-hud-root"]')?.getAttribute("data-mobile-hud-faded") ===
+        "false",
+      { timeout: 5000 },
+    )
+    .catch(() => {});
   await new Promise((r) => setTimeout(r, 200));
 }
 

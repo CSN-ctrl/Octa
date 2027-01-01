@@ -10,6 +10,7 @@ import {
   createSaraktSilverStoneNodeMaterial,
   tuneSaraktSilverStoneNodeMaterial,
 } from "@/lib/world/sarakt-silver-stone-node-material";
+import { expandInstancedMeshBounds } from "@/lib/world/sarakt-instanced-mesh-bounds";
 
 type InstancedSilverStoneNodesProps = {
   graphicsTierId: GraphicsTierId;
@@ -36,7 +37,7 @@ export function InstancedSilverStoneNodes({ graphicsTierId }: InstancedSilverSto
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.count = matrices.length;
-    mesh.computeBoundingSphere();
+    expandInstancedMeshBounds(mesh, matrices.length, 4);
   }, [matrices]);
 
   useFrame(() => {
@@ -52,6 +53,7 @@ export function InstancedSilverStoneNodes({ graphicsTierId }: InstancedSilverSto
       ref={ref}
       args={[geo, material, 0]}
       name="SaraktSilverStoneNodes"
+      frustumCulled={false}
       castShadow
       receiveShadow
     />
