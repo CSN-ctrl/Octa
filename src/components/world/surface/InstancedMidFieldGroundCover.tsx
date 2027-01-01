@@ -21,7 +21,7 @@ import { SURFACE_SPAWN_X, SURFACE_SPAWN_Z, distXZFromSpawn } from "@/lib/world/s
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { isOnSpawnPath } from "@/lib/world/surface-path-utils";
 import { readSurfaceFrameCyclePhase } from "@/lib/world/sarakt-surface-cycle-phase-frame";
-import { isInHousePlotExclusion } from "@/lib/world/sarakt-house-plot-exclusion";
+import { isInBiomePropClearZone } from "@/lib/world/sarakt-house-plot-exclusion";
 
 type InstancedMidFieldGroundCoverProps = {
   graphicsTierId: GraphicsTierId;
@@ -65,7 +65,7 @@ function placeMidFieldMatrices(count: number, seed: number, species: "grass" | "
       const cx = x + ox;
       const cz = z + oz;
       if (isOnSpawnPath(cx, cz, 0.95)) continue;
-      if (isInHousePlotExclusion(cx, cz)) continue;
+      if (isInBiomePropClearZone(cx, cz)) continue;
       const y = surfaceTerrainHeight(cx, cz);
       const distScale = 1.45 + (d / 48) * 1.15;
       const base = species === "grass" ? 1.05 : 0.95;

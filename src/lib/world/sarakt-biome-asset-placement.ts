@@ -7,7 +7,10 @@ import { DEFAULT_GROUNDED_POSE } from "@/lib/world/grounded-surface-camera";
 import { isOnSpawnPath, pathWanderX } from "@/lib/world/surface-path-utils";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { saraktCrystalLandmarkWorldXZ } from "@/lib/world/sarakt-crystal-landmark-pose";
-import { isInHousePlotExclusion } from "@/lib/world/sarakt-house-plot-exclusion";
+import {
+  isInBiomePropClearZone,
+  isInHousePlotExclusion,
+} from "@/lib/world/sarakt-house-plot-exclusion";
 import {
   DUSKPLUM_GLB_HEIGHT,
   DUSKPLUM_TARGET_HEIGHT,
@@ -81,7 +84,7 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
   const euler = new Euler();
 
   const pushCluster = (t: TreePlacement, treeIndex: number, force = false) => {
-    if (isInHousePlotExclusion(t.x, t.z)) return;
+    if (isInBiomePropClearZone(t.x, t.z)) return;
     if (!treeIndexGetsEmberfruit(treeIndex, force)) return;
     const hangBase = lowestCanopyY(t);
     const clusterRnd = seededRandom(treeIndex * 19 + 3);
@@ -96,7 +99,7 @@ export function buildEmberfruitInstanceMatrices(trees: TreePlacement[]): Matrix4
         hangBase + oy,
         t.z + Math.sin(ang) * ring,
       );
-      if (isInHousePlotExclusion(pos.x, pos.z)) continue;
+      if (isInBiomePropClearZone(pos.x, pos.z)) continue;
       euler.set(
         (clusterRnd() - 0.5) * 0.22,
         ang + Math.PI * 0.5 + (clusterRnd() - 0.5) * 0.35,
@@ -277,7 +280,7 @@ export function buildDuskplumInstanceMatrices(
   const scale = DUSKPLUM_TARGET_HEIGHT / DUSKPLUM_GLB_HEIGHT;
 
   const pushCluster = (t: TreePlacement, treeIndex: number) => {
-    if (isInHousePlotExclusion(t.x, t.z)) return;
+    if (isInBiomePropClearZone(t.x, t.z)) return;
     const flags = treeDecorationFlags(treeIndex);
     if (!flags.duskplum || emberTrees.has(treeIndex)) return;
     const hangBase = lowestCanopyY(t);
@@ -293,7 +296,7 @@ export function buildDuskplumInstanceMatrices(
         hangBase + oy,
         t.z + Math.sin(ang) * ring,
       );
-      if (isInHousePlotExclusion(pos.x, pos.z)) continue;
+      if (isInBiomePropClearZone(pos.x, pos.z)) continue;
       euler.set(
         (clusterRnd() - 0.5) * 0.18,
         ang + Math.PI * 0.5 + (clusterRnd() - 0.5) * 0.3,
@@ -328,7 +331,7 @@ export function buildWhiteTrunkLogMatrices(tier: GraphicsTierId): Matrix4[] {
     const x = sample.x + side * (0.4 + rnd() * 0.5);
     const z = sample.z + (rnd() - 0.5) * 0.8;
     if (isOnSpawnPath(x, z, 1.1)) continue;
-    if (isInHousePlotExclusion(x, z)) continue;
+    if (isInBiomePropClearZone(x, z)) continue;
     const y = surfaceTerrainHeight(x, z);
     pos.set(x, y + 0.04, z);
     const yaw = rnd() * Math.PI * 2;

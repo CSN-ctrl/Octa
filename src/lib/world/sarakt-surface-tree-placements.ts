@@ -7,7 +7,7 @@ import {
 import { filterTreesForDefaultSpawnView } from "@/lib/world/surface-spawn-view-cull";
 import { surfaceTerrainHeight } from "@/lib/world/surface-terrain";
 import { surfaceFloraCountsForTier } from "@/lib/world/surface-visual-quality";
-import { isInHousePlotExclusion } from "@/lib/world/sarakt-house-plot-exclusion";
+import { isInBiomePropClearZone } from "@/lib/world/sarakt-house-plot-exclusion";
 
 export function buildSurfaceTreePlacements(graphicsTierId: GraphicsTierId): TreePlacement[] {
   const counts = surfaceFloraCountsForTier(graphicsTierId);
@@ -27,5 +27,5 @@ export function buildSurfaceTreePlacements(graphicsTierId: GraphicsTierId): Tree
     66,
   ).map((t) => ({ ...t, scale: (t.scale ?? 1) * 0.82 }));
   const merged = [...heroes, ...nearForest, ...midForest];
-  return merged.filter((t) => !isInHousePlotExclusion(t.x, t.z));
+  return merged.filter((t) => !isInBiomePropClearZone(t.x, t.z));
 }
