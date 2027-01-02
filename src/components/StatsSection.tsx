@@ -1,13 +1,10 @@
 import { motion } from 'framer-motion';
-import { Users, Bitcoin, Building2, Target, MapPin } from 'lucide-react';
+import { Users, Target, MapPin } from 'lucide-react';
 import AnimatedCounter from '@/components/AnimatedCounter';
 import { useILOStats } from '@/hooks/useILOStats';
 
 const StatsSection = () => {
   const { stats: iloStats } = useILOStats();
-  
-  // Calculate BTC eligible (example: 1 BTC entry per €1000 raised)
-  const btcEligible = Math.floor(iloStats.totalRaisedEUR / 1000);
   
   // Calculate total land bought (each plot costs 110 USDC)
   const totalLandBought = Math.floor(iloStats.totalRaisedUSDC / 110);
@@ -28,13 +25,6 @@ const stats = [
       bgGlow: 'emerald-500/20',
   },
   {
-    icon: Bitcoin,
-      value: btcEligible,
-      label: 'BTC Entries',
-      gradient: 'from-amber-400 to-orange-500',
-      bgGlow: 'amber-500/20',
-  },
-  {
     icon: Target,
       value: iloStats.spotsRemaining,
     label: 'Spots Left',
@@ -49,7 +39,7 @@ const stats = [
       <div className="absolute inset-0 bg-gradient-to-b from-muted/30 via-transparent to-muted/30" />
       
       <div className="max-w-6xl mx-auto relative z-10">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {stats.map((stat, index) => (
             <motion.div
               key={stat.label}

@@ -1088,7 +1088,7 @@ export default function Deposit() {
           </Button>
           <Button
             className="bg-gradient-cosmic hover:opacity-90 text-white"
-            onClick={() => navigate("/invest")}
+            onClick={() => navigate("/docs")}
           >
             Buy land
             <ArrowRight className="h-4 w-4 ml-1" />

@@ -18,7 +18,6 @@ interface EnvVars {
   VITE_BLOCKCHAIN_ID?: string;
   VITE_NETWORK_NAME?: string;
   VITE_NATIVE_TOKEN?: string;
-  VITE_ENABLE_PRIVATE_KEY_CUSTODY?: string;
   VITE_ENABLE_TEST_ROUTES?: string;
 }
 
@@ -32,7 +31,6 @@ const defaults: Partial<EnvVars> = {
   VITE_BLOCKCHAIN_ID: SARAKT_NETWORK_BLOCKCHAIN_ID,
   VITE_NETWORK_NAME: "Avalanche Fuji C-Chain",
   VITE_NATIVE_TOKEN: "AVAX",
-  VITE_ENABLE_PRIVATE_KEY_CUSTODY: "false",
   VITE_ENABLE_TEST_ROUTES: "false",
 };
 
@@ -47,7 +45,6 @@ export const env = (() => {
     VITE_BLOCKCHAIN_ID: import.meta.env.VITE_BLOCKCHAIN_ID,
     VITE_NETWORK_NAME: import.meta.env.VITE_NETWORK_NAME,
     VITE_NATIVE_TOKEN: import.meta.env.VITE_NATIVE_TOKEN,
-    VITE_ENABLE_PRIVATE_KEY_CUSTODY: import.meta.env.VITE_ENABLE_PRIVATE_KEY_CUSTODY,
     VITE_ENABLE_TEST_ROUTES: import.meta.env.VITE_ENABLE_TEST_ROUTES,
   };
 
@@ -80,17 +77,6 @@ export const getAvalancheRpc = () => env.VITE_AVALANCHE_RPC;
 function envEnabled(value: string | undefined): boolean {
   return String(value || "").toLowerCase() === "true";
 }
-
-/**
- * Private-key custody paths are disabled by default and hard-disabled in production
- * unless explicitly enabled at build time.
- */
-export const isPrivateKeyCustodyEnabled = (): boolean => {
-  if (import.meta.env.PROD) return false;
-  const raw = (import.meta.env.VITE_ENABLE_PRIVATE_KEY_CUSTODY as string | undefined) ?? "";
-  if (raw === "") return true;
-  return envEnabled(raw);
-};
 
 /**
  * Development/test routes are disabled in production by default.

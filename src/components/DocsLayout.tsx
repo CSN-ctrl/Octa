@@ -163,6 +163,7 @@ export function DocsLayout({ children, title, description }: DocsLayoutProps) {
                 size="icon"
                 onClick={() => setSidebarOpen(false)}
                 className="hover:bg-white/[0.05] text-muted-foreground"
+                aria-label="Close documentation sidebar"
               >
                 <Menu className="h-4 w-4" />
               </Button>
@@ -174,8 +175,15 @@ export function DocsLayout({ children, title, description }: DocsLayoutProps) {
                   <div className="flex items-center">
                     {section.subsections ? (
                       <button
+                        type="button"
                         onClick={() => toggleSection(section.id)}
                         className="p-1 hover:bg-primary/10 rounded"
+                        aria-label={
+                          expandedSections.has(section.id)
+                            ? `Collapse ${section.title} section`
+                            : `Expand ${section.title} section`
+                        }
+                        aria-expanded={expandedSections.has(section.id)}
                       >
                         {expandedSections.has(section.id) ? (
                           <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -224,8 +232,7 @@ export function DocsLayout({ children, title, description }: DocsLayoutProps) {
           </div>
         </aside>
 
-        {/* Main Content Area */}
-        <main className="flex-1 min-w-0 transition-all duration-300 ease-in-out">
+        <div className="flex-1 min-w-0 transition-all duration-300 ease-in-out">
           {!sidebarOpen && (
             <div className="fixed top-24 left-4 z-50">
               <Button
@@ -233,6 +240,7 @@ export function DocsLayout({ children, title, description }: DocsLayoutProps) {
                 size="icon"
                 onClick={() => setSidebarOpen(true)}
                 className="bg-background/90 backdrop-blur-xl border-white/[0.1] shadow-[var(--glow-card)]"
+                aria-label="Open documentation sidebar"
               >
                 <Menu className="h-4 w-4" />
               </Button>
@@ -253,7 +261,7 @@ export function DocsLayout({ children, title, description }: DocsLayoutProps) {
             {/* Page Content */}
             {children}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

@@ -29,7 +29,7 @@ export function DashboardAffiliateSection({
             Affiliate Program
           </CardTitle>
           <CardDescription>
-            Generate and share your referral links to earn 15% commission
+            Generate and share your referral links to earn referral rewards
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

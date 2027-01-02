@@ -24,7 +24,6 @@ const ROUTES = [
   "/universe",
   "/business",
   "/ilo",
-  "/invest",
   "/apply-expert",
   "/financial-hub",
   "/nanofiber-research",

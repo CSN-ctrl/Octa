@@ -5,7 +5,7 @@ import { Landmark } from "lucide-react";
 export default function DocsSovereigntyCity() {
   return (
     <DocsLayout 
-      title="City Ownership" 
+      title="City Governance" 
       description="Set local rules and control city governance"
     >
       <Card className="glass-card border-primary/30">
@@ -13,7 +13,7 @@ export default function DocsSovereigntyCity() {
           <div className="flex items-start gap-3">
             <Landmark className="h-6 w-6 text-primary mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <CardTitle className="text-lg mb-2">City Ownership</CardTitle>
+              <CardTitle className="text-lg mb-2">City Governance</CardTitle>
             </div>
           </div>
         </CardHeader>

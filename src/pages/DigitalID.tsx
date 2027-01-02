@@ -17,35 +17,21 @@ import {
   CheckCircle2,
   XCircle,
   RefreshCw,
-  Plus,
   Copy,
   LogOut,
-  Key,
   Network,
   Trash2
 } from "lucide-react";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 import { useWallet } from "@/contexts/WalletContext";
-import { useAccountManagement } from "@/contexts/AccountManagementContext";
 import { useDigitalID } from "@/hooks/useDigitalID";
 import { useLandPlots } from "@/hooks/useLandPlots";
-import { AccountSelector } from "@/components/AccountSelector";
-import { ethers } from "ethers";
 import { formatEther } from "ethers";
 // RPC provider removed - using Supabase only
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LazyImage } from "@/components/ui/LazyImage";
-import { isPrivateKeyCustodyEnabled } from "@/env";
 
 const DigitalID = () => {
   const navigate = useNavigate();
@@ -54,12 +40,7 @@ const DigitalID = () => {
   const { digitalID, hasDigitalID, loading: idLoading, registerDigitalID, checkDigitalID, hasContract, deactivateDigitalID } = useDigitalID();
   const { userPlots, loading: plotsLoading } = useLandPlots();
   
-  // Wallet management state
-  const [newWalletAddress, setNewWalletAddress] = useState<string | null>(null);
-  const [newWalletPrivateKey, setNewWalletPrivateKey] = useState<string | null>(null);
-  const [showNewWallet, setShowNewWallet] = useState(false);
   const [switchingWallet, setSwitchingWallet] = useState(false);
-  const privateKeyCustodyEnabled = isPrivateKeyCustodyEnabled();
   
   const [idType, setIdType] = useState<'personal' | 'corporate' | 'organization' | null>(null);
   
@@ -238,76 +219,6 @@ const DigitalID = () => {
     }
   };
 
-  // Create new wallet on Chaos Star Network
-  const createNewWallet = () => {
-    if (!privateKeyCustodyEnabled) {
-      toast.error("Private-key custody paths are disabled in this build.");
-      return;
-    }
-    try {
-      const wallet = ethers.Wallet.createRandom();
-      const newAddress = wallet.address;
-      const privateKey = wallet.privateKey;
-      
-      setNewWalletAddress(newAddress);
-      setNewWalletPrivateKey(privateKey);
-      setShowNewWallet(true);
-      
-      toast.success("New wallet created on Chaos Star Network!");
-    } catch (error: any) {
-      logger.error("Error creating wallet:", error);
-      toast.error("Failed to create new wallet");
-    }
-  };
-
-  // Switch to new wallet
-  const switchToNewWallet = async () => {
-    if (!privateKeyCustodyEnabled) {
-      toast.error("Private-key custody paths are disabled in this build.");
-      return;
-    }
-    if (!newWalletPrivateKey) {
-      toast.error("No wallet created yet");
-      return;
-    }
-
-    setSwitchingWallet(true);
-    try {
-      // Disconnect current wallet
-      await disconnect();
-      
-      // RPC provider removed - using Supabase only
-      // Provider not needed for signing - wallet signer is used instead
-
-      // Create wallet from private key (no provider needed for key generation)
-      const wallet = new ethers.Wallet(newWalletPrivateKey);
-      
-      // Try to connect via MetaMask by requesting account switch
-      const { ethereum } = window as any;
-      if (ethereum) {
-        // For now, just show the wallet details - user needs to import it into MetaMask
-        toast.info("Please import this wallet into MetaMask to use it. Private key has been copied to clipboard.");
-        await navigator.clipboard.writeText(newWalletPrivateKey);
-      } else {
-        // Store the wallet info for later use
-        localStorage.setItem("chaos_star_wallet_private_key", newWalletPrivateKey);
-        toast.success("Wallet created! You can now import it into MetaMask.");
-      }
-
-      // Check Digital ID for new wallet
-      if (newWalletAddress) {
-        await checkDigitalID(newWalletAddress);
-      }
-      
-      toast.success("Wallet created successfully!");
-    } catch (error: any) {
-      logger.error("Error switching wallet:", error);
-      toast.error(error.message || "Failed to switch wallet");
-    } finally {
-      setSwitchingWallet(false);
-    }
-  };
-
   // Switch to different wallet
   const handleSwitchWallet = async () => {
     setSwitchingWallet(true);
@@ -331,18 +242,6 @@ const DigitalID = () => {
     if (address) {
       await navigator.clipboard.writeText(address);
       toast.success("Address copied to clipboard");
-    }
-  };
-
-  // Copy private key to clipboard (for new wallet)
-  const copyPrivateKey = async () => {
-    if (!privateKeyCustodyEnabled) {
-      toast.error("Private-key custody paths are disabled in this build.");
-      return;
-    }
-    if (newWalletPrivateKey) {
-      await navigator.clipboard.writeText(newWalletPrivateKey);
-      toast.success("Private key copied to clipboard");
     }
   };
 
@@ -915,93 +814,6 @@ const DigitalID = () => {
               Wallet Management
             </h3>
             <div className="flex gap-2">
-              {privateKeyCustodyEnabled && (
-                <Dialog open={showNewWallet} onOpenChange={setShowNewWallet}>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        createNewWallet();
-                      }}
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create New Wallet
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>New Wallet Created on Chaos Star Network</DialogTitle>
-                    <DialogDescription>
-                      Your new wallet has been generated. Save the private key securely - you'll need it to access this wallet.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 mt-4">
-                    <div>
-                      <Label className="text-sm font-medium mb-2 block">Wallet Address</Label>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          value={newWalletAddress || ""}
-                          readOnly
-                          className="font-mono text-sm"
-                        />
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={async () => {
-                            if (newWalletAddress) {
-                              await navigator.clipboard.writeText(newWalletAddress);
-                              toast.success("Wallet address copied to clipboard");
-                            }
-                          }}
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    <div>
-                      <Label className="text-sm font-medium mb-2 block">Private Key (Keep this secret!)</Label>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="password"
-                          value={newWalletPrivateKey || ""}
-                          readOnly
-                          className="font-mono text-sm"
-                        />
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={copyPrivateKey}
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        ⚠️ Never share your private key with anyone. Import this into MetaMask to use it.
-                      </p>
-                    </div>
-                    <Button
-                      variant="cosmic"
-                      className="w-full"
-                      onClick={switchToNewWallet}
-                      disabled={switchingWallet}
-                    >
-                      {switchingWallet ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Switching...
-                        </>
-                      ) : (
-                        <>
-                          <Key className="h-4 w-4 mr-2" />
-                          Import to MetaMask
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  </DialogContent>
-                </Dialog>
-              )}
               <Button variant="outline" size="sm" onClick={handleSwitchWallet} disabled={switchingWallet}>
                 {switchingWallet ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />

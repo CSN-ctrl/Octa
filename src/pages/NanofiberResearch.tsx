@@ -383,7 +383,7 @@ export default function NanofiberResearch() {
                         <div className="flex items-start justify-between mb-3">
                           <div>
                             <h3 className="font-bold">{circle.location}</h3>
-                            <p className="text-xs text-muted-foreground">Circle {circle.id}</p>
+                            <p className="text-xs text-[#bbb3cc]">Circle {circle.id}</p>
                           </div>
                           {hasLicense || isLicensed ? (
                             <Badge className="bg-green-500">
@@ -403,17 +403,31 @@ export default function NanofiberResearch() {
                         <div className="space-y-2 mb-4">
                           <div>
                             <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="text-muted-foreground">Coverage</span>
+                              <span className="text-[#bbb3cc]">Coverage</span>
                               <span className="font-medium">{circle.coverage.toFixed(0)}%</span>
                             </div>
-                            <Progress value={circle.coverage} className="h-1.5" />
+                            <Progress
+                              value={circle.coverage}
+                              className="h-1.5"
+                              aria-label={`Coverage for ${circle.location}`}
+                              aria-valuenow={Math.round(circle.coverage)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                            />
                           </div>
                           <div>
                             <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="text-muted-foreground">Density</span>
+                              <span className="text-[#bbb3cc]">Density</span>
                               <span className="font-medium">{circle.density.toFixed(0)}%</span>
                             </div>
-                            <Progress value={circle.density} className="h-1.5" />
+                            <Progress
+                              value={circle.density}
+                              className="h-1.5"
+                              aria-label={`Density for ${circle.location}`}
+                              aria-valuenow={Math.round(circle.density)}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                            />
                           </div>
                           <div className="flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">Harvest Yield</span>

@@ -1072,7 +1072,7 @@ export default function UnifiedUniverse() {
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight bg-gradient-cosmic bg-clip-text text-transparent">
               {HOMEPAGE_SEO.h1}
             </h1>
-            <p className="text-lg sm:text-xl text-muted-foreground">{HOMEPAGE_SEO.summary}</p>
+            <p className="text-lg sm:text-xl text-[#e8e3ee]">{HOMEPAGE_SEO.summary}</p>
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
               <Button
                 variant="cosmic"
@@ -1215,6 +1215,7 @@ export default function UnifiedUniverse() {
                               variant="cosmic"
                               size="sm"
                               className="w-full h-8 text-[11px] gap-1 rounded-lg tracking-wide uppercase group-hover:shadow-[0_1px_0_0_rgba(255,255,255,0.16)_inset,0_0_0_1px_rgba(232,220,180,0.12)_inset,0_8px_24px_-6px_hsl(268_65%_44%_/_0.35)] transition-[box-shadow,opacity] duration-200"
+                              aria-label={`Select ${planet.name}`}
                             >
                               Select
                               <ArrowRight className="h-2.5 w-2.5 opacity-90" />

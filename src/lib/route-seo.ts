@@ -63,12 +63,6 @@ export const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     canonicalPath: "/ilo",
     indexable: true,
   },
-  "/invest": {
-    title: "Chaos Star Universe | Account Programs",
-    description: "Learn about phased participation programs inside Chaos Star Universe and Sarakt Genesis.",
-    canonicalPath: "/invest",
-    indexable: false,
-  },
   "/apply-expert": {
     title: "Apply as Expert | Chaos Star Universe",
     description: "Apply to become a verified expert contributor and help shape systems inside Chaos Star Universe.",
@@ -272,19 +266,19 @@ const DOCS_ROUTE_SEO: Record<string, RouteSeoConfig> = {
     indexable: true,
   },
   "/docs/sovereignty/city": {
-    title: "City Sovereignty | Sarakt Genesis Docs",
+    title: "City Governance | Sarakt Genesis Docs",
     description: "City-level sovereignty mechanics in Sarakt Genesis.",
     canonicalPath: "/docs/sovereignty/city",
     indexable: true,
   },
   "/docs/sovereignty/planet": {
-    title: "Planet Sovereignty | Sarakt Genesis Docs",
+    title: "Planet Governance | Sarakt Genesis Docs",
     description: "Planet-scale sovereignty in Chaos Star Universe.",
     canonicalPath: "/docs/sovereignty/planet",
     indexable: true,
   },
   "/docs/sovereignty/star-system": {
-    title: "Star System Sovereignty | Sarakt Genesis Docs",
+    title: "Star System Governance | Sarakt Genesis Docs",
     description: "Star-system sovereignty and governance in Chaos Star Universe.",
     canonicalPath: "/docs/sovereignty/star-system",
     indexable: true,

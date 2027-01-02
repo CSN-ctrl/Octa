@@ -18,7 +18,6 @@ type DashboardSection =
   | "asset-management"
   | "transfers"
   | "market-primary"
-  | "market-speculative"
   | "hnwi-purchases";
 
 interface DashboardMobileNavProps {

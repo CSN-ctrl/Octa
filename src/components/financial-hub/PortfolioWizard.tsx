@@ -116,7 +116,7 @@ export function PortfolioWizard({ address, onComplete, onMarketViewChange }: Por
                       return (
                         <div key={id} className={`p-4 rounded border ${selected ? "border-primary bg-primary/5" : "bg-card/50"}`}>
                           <div className="font-medium">Manager #{i}</div>
-                          <div className="text-sm text-muted-foreground">ROI ≥ 20% annualized • Verified</div>
+                          <div className="text-sm text-muted-foreground">Verified track record ≥ 20% annualized • Verified</div>
                           <div className="mt-2 flex items-center gap-2">
                             <Button size="sm" onClick={() => setSelectedManagerId(id)} variant={selected ? "default" : "outline"}>
                               {selected ? "Selected" : "Select"}
@@ -127,7 +127,7 @@ export function PortfolioWizard({ address, onComplete, onMarketViewChange }: Por
                       );
                     })}
                   </div>
-                  <div className="mt-4 text-xs text-muted-foreground">Requirements: ≥6-12 months verified performance, ROI ≥20%, admin approval.</div>
+                  <div className="mt-4 text-xs text-muted-foreground">Requirements: ≥6-12 months verified performance, ≥20% annualized track record, admin approval.</div>
                 </Card>
                 <div className="flex justify-between">
                   <Button variant="outline" onClick={() => setCreationStep(2)}>Back</Button>

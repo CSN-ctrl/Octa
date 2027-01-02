@@ -277,7 +277,7 @@ export const Navigation = () => {
                 className="gap-2 rounded-full px-3.5 shadow-md shadow-primary/12 hover:shadow-primary/22 transition-shadow duration-300"
                 asChild
               >
-                <Link to="/ilo" aria-label="Initial Land Offering">
+                <Link to="/ilo" aria-label="ILO — Initial Land Offering">
                   <Rocket className="h-4 w-4 opacity-95" aria-hidden />
                   <span className="font-semibold tracking-[0.12em] text-[12px] uppercase">ILO</span>
                 </Link>

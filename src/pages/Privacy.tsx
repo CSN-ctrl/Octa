@@ -75,7 +75,7 @@ export default function Privacy() {
                     this is the Commission for Personal Data Protection (
                     <a
                       href="https://www.cpdp.bg"
-                      className="text-primary underline underline-offset-4"
+                      className="text-[#d0a2ea] underline underline-offset-4 hover:text-[#e8e3ee]"
                       target="_blank"
                       rel="noopener noreferrer"
                     >

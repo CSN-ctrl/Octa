@@ -79,7 +79,6 @@ import { useWallet } from "@/contexts/WalletContext";
 import { isDashboardAdmin } from "@/lib/dashboard-admin";
 import type { AdminTab, UserData } from "@/features/admin-dashboard/types";
 import {
-  TREASURY_DEFAULT_BALANCE,
   TREASURY_TX_PAGE_SIZE,
   TREASURY_WALLET,
 } from "@/features/admin-dashboard/constants";
@@ -343,53 +342,24 @@ export default function AdminDashboard() {
 
       if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
         logger.error("Error loading treasury:", error);
-        setTreasuryBalance(TREASURY_DEFAULT_BALANCE);
-        (window as any).treasuryBalance = TREASURY_DEFAULT_BALANCE;
+        setTreasuryBalance(0);
+        (window as any).treasuryBalance = 0;
         window.dispatchEvent(new CustomEvent('treasuryBalanceUpdate'));
         return;
       }
 
-      let balance = typeof data?.xbgl_balance === 'number' && !Number.isNaN(data.xbgl_balance)
-        ? data.xbgl_balance
-        : 0;
-
-      // If balance is negative or zero, reset to default (1 million) and persist
-      if (balance < 0 || balance === 0) {
-        balance = TREASURY_DEFAULT_BALANCE;
-        try {
-          const { error: updateError } = await supabase
-            .from("user_balances")
-            .upsert({
-              wallet_address: TREASURY_WALLET.toLowerCase(),
-              xbgl_balance: TREASURY_DEFAULT_BALANCE,
-              avax_balance: data?.avax_balance ?? 0,
-              chaos_balance: data?.chaos_balance ?? 0,
-              sc_balance: data?.sc_balance ?? 0,
-            }, {
-              onConflict: 'wallet_address'
-            });
-
-          if (updateError) {
-            logger.error("Failed to reset treasury balance (check RLS):", updateError);
-            toast.error("Treasury reset failed. Run SQL: UPDATE user_balances SET xbgl_balance = 1000000 WHERE wallet_address = '0x96ddab023a0e95e61a976b1a2fc98d7ab4901c33';");
-          } else {
-            logger.info("Treasury balance reset to 1 million xBGL");
-            toast.success("Treasury balance reset to 1,000,000 xBGL");
-          }
-        } catch (updateErr) {
-          logger.error("Error resetting treasury balance:", updateErr);
-        }
-      } else if (balance !== TREASURY_DEFAULT_BALANCE) {
-        // Show actual balance from DB
-      }
+      const balance =
+        typeof data?.xbgl_balance === "number" && !Number.isNaN(data.xbgl_balance) && data.xbgl_balance > 0
+          ? data.xbgl_balance
+          : 0;
 
       setTreasuryBalance(balance);
       (window as any).treasuryBalance = balance;
       window.dispatchEvent(new CustomEvent('treasuryBalanceUpdate'));
     } catch (error: any) {
       logger.error("Failed to load treasury balance:", error);
-      setTreasuryBalance(TREASURY_DEFAULT_BALANCE);
-      (window as any).treasuryBalance = TREASURY_DEFAULT_BALANCE;
+      setTreasuryBalance(0);
+      (window as any).treasuryBalance = 0;
       window.dispatchEvent(new CustomEvent('treasuryBalanceUpdate'));
     }
   };
@@ -1139,38 +1109,9 @@ export default function AdminDashboard() {
     }
   };
 
-  // Initialize treasury if it doesn't exist
+  // Read treasury balance from DB (no client-side balance writes on load)
   const initializeTreasury = async () => {
-    try {
-      const { data: existing } = await supabase
-        .from("user_balances")
-        .select("*")
-        .eq("wallet_address", TREASURY_WALLET.toLowerCase())
-        .single();
-
-      if (!existing) {
-        // Create treasury with default balance (1 million xBGL)
-        await supabase
-          .from("user_balances")
-          .insert({
-            wallet_address: TREASURY_WALLET.toLowerCase(),
-            xbgl_balance: TREASURY_DEFAULT_BALANCE,
-            avax_balance: 0,
-            chaos_balance: 0,
-          });
-        const balance = TREASURY_DEFAULT_BALANCE;
-        setTreasuryBalance(balance);
-        (window as any).treasuryBalance = balance;
-        window.dispatchEvent(new CustomEvent('treasuryBalanceUpdate'));
-      } else {
-        const balance = existing.xbgl_balance || 0;
-        setTreasuryBalance(balance);
-        (window as any).treasuryBalance = balance;
-        window.dispatchEvent(new CustomEvent('treasuryBalanceUpdate'));
-      }
-    } catch (error: any) {
-      logger.error("Failed to initialize treasury:", error);
-    }
+    await loadTreasuryBalance();
   };
 
   // Manual load function (only called on button click)
@@ -1512,83 +1453,6 @@ export default function AdminDashboard() {
       toast.error("Failed to load users");
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Fix user balance function (for correcting incorrect balances)
-  const fixUserBalance = async (email: string, newBalance: number) => {
-    try {
-      // First, find the wallet address for this email
-      // Check ownership_registry first
-      const { data: ownershipData } = await supabase
-        .from("ownership_registry")
-        .select("wallet_address")
-        .eq("email", email.toLowerCase())
-        .limit(1)
-        .single();
-
-      let walletAddress: string | null = null;
-
-      if (ownershipData?.wallet_address) {
-        walletAddress = ownershipData.wallet_address.toLowerCase();
-      } else {
-        // Try to find from auth.users via RPC function or direct query
-        // Check if there's a way to get wallet from email
-        // For now, try using email as wallet_address identifier
-        walletAddress = email.toLowerCase();
-      }
-
-      if (!walletAddress) {
-        toast.error(`Could not find wallet address for ${email}`);
-        return;
-      }
-
-      // Get or create balance record
-      let balanceRecord: any = null;
-      const { data: existingBalance } = await supabase
-        .from("user_balances")
-        .select("*")
-        .eq("wallet_address", walletAddress)
-        .single();
-
-      balanceRecord = existingBalance;
-
-      // If balance doesn't exist, create it
-      if (!balanceRecord) {
-        const { data: newBalanceRecord } = await supabase
-          .from("user_balances")
-          .insert({
-            wallet_address: walletAddress,
-            xbgl_balance: newBalance,
-            avax_balance: 0,
-            chaos_balance: 0,
-          })
-          .select()
-          .single();
-        balanceRecord = newBalanceRecord;
-      } else {
-        // Update existing balance
-        const { data: updatedBalance } = await supabase
-          .from("user_balances")
-          .update({
-            xbgl_balance: Math.max(0, newBalance), // Ensure non-negative
-            last_synced: new Date().toISOString(),
-          })
-          .eq("wallet_address", walletAddress)
-          .select()
-          .single();
-        balanceRecord = updatedBalance;
-      }
-
-      // Reload users to reflect the change
-      await loadUsers();
-
-      toast.success(`Balance fixed for ${email}: ${newBalance} xBGL`);
-      logger.log(`Fixed balance for ${email} (${walletAddress}): ${newBalance} xBGL`);
-    } catch (error: any) {
-      console.error("Failed to fix balance:", error);
-      toast.error(`Failed to fix balance: ${error.message}`);
-      logger.error("Failed to fix balance:", error);
     }
   };
 
@@ -1992,68 +1856,6 @@ export default function AdminDashboard() {
       setLoadingCities(false);
     }
   };
-
-  // One-time balance corrections for specific accounts
-  useEffect(() => {
-    const applyOneTimeBalanceFixes = async () => {
-      const BALANCE_FIXES = [
-        { email: "kalusevgeorgi@gmail.com", balance: 100 },
-        { email: "vader056@gmail.com", balance: 34 },
-      ];
-
-      for (const fix of BALANCE_FIXES) {
-        try {
-          const fixedKey = `balance_fixed_${fix.email}`;
-          if (localStorage.getItem(fixedKey)) {
-            continue;
-          }
-
-          const { data: ownershipData } = await supabase
-            .from("ownership_registry")
-            .select("wallet_address")
-            .eq("email", fix.email.toLowerCase())
-            .limit(1)
-            .single();
-
-          const walletAddress = ownershipData?.wallet_address
-            ? ownershipData.wallet_address.toLowerCase()
-            : fix.email.toLowerCase();
-
-          if (!walletAddress) continue;
-
-          const { data: currentBalance } = await supabase
-            .from("user_balances")
-            .select("xbgl_balance, avax_balance, chaos_balance")
-            .eq("wallet_address", walletAddress)
-            .single();
-
-          if (currentBalance && currentBalance.xbgl_balance !== fix.balance) {
-            await supabase
-              .from("user_balances")
-              .upsert({
-                wallet_address: walletAddress,
-                xbgl_balance: fix.balance,
-                avax_balance: currentBalance?.avax_balance || 0,
-                chaos_balance: currentBalance?.chaos_balance || 0,
-                last_synced: new Date().toISOString(),
-              }, { onConflict: "wallet_address" });
-          }
-
-          localStorage.setItem(fixedKey, "true");
-          console.log(`✅ Fixed balance for ${fix.email}: ${fix.balance} xBGL`);
-        } catch (error: any) {
-          console.error(`Error fixing balance for ${fix.email}:`, error);
-        }
-      }
-    };
-
-    // Run fix after a short delay to ensure other data is loaded
-    const timer = setTimeout(() => {
-      applyOneTimeBalanceFixes();
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, []);
 
   // Auto-load data when switching tabs
   useEffect(() => {

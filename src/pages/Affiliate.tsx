@@ -184,7 +184,7 @@ export default function Affiliate() {
               Your Affiliate Code
             </CardTitle>
             <CardDescription>
-              Share this code or link to earn 15% commission on referrals
+              Share this code or link to earn referral rewards when tagged users make purchases
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -364,7 +364,7 @@ export default function Affiliate() {
             <p>• Share your referral link with others</p>
             <p>• When someone clicks your link, they're automatically tagged with your affiliate code</p>
             <p>• The first affiliate to tag a user gets credit - it can't be changed</p>
-            <p>• When a tagged user makes a purchase, you earn 15% commission</p>
+            <p>• When a tagged user makes a purchase, you earn referral rewards per program terms</p>
             <p>• Commissions are tracked and paid according to system rules</p>
           </CardContent>
         </Card>

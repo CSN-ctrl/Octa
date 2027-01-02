@@ -70,7 +70,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { PlotDocumentUpload } from "@/components/plots/PlotDocumentUpload";
-import { PlotFractionalOwnership } from "@/components/plots/PlotFractionalOwnership";
 import { TransactionHistory } from "@/components/TransactionHistory";
 import { LazyImage } from "@/components/ui/LazyImage";
 import { AssetManagementSection } from "@/components/dashboard/AssetManagementSection";
@@ -101,7 +100,7 @@ import {
 import { isPhase1DashboardOnly } from "@/config/phase1-dashboard";
 
 // Type definitions for better type safety
-type DashboardSection = 'asset-management' | 'transfers' | 'market-primary' | 'market-speculative' | 'hnwi-purchases';
+type DashboardSection = 'asset-management' | 'transfers' | 'market-primary' | 'hnwi-purchases';
 
 interface TransactionData {
   id?: string;
@@ -166,7 +165,7 @@ export default function Dashboard() {
   }, [ownedPlots.length, portfolios]);
   const { isOpen: isSidebarOpen, setIsOpen: setIsSidebarOpen } = useDashboardSidebar();
   const phase1DashboardOnly = isPhase1DashboardOnly();
-  const [activeSection, setActiveSection] = useState<"asset-management" | "transfers" | "market-primary" | "market-speculative" | "hnwi-purchases">("asset-management");
+  const [activeSection, setActiveSection] = useState<"asset-management" | "transfers" | "market-primary" | "hnwi-purchases">("asset-management");
   const [activeTab, setActiveTab] = useState("assets");
   const [governmentPlots, setGovernmentPlots] = useState<any[]>([]);
   const [governmentResources, setGovernmentResources] = useState<any[]>([]);
@@ -174,17 +173,12 @@ export default function Dashboard() {
   const [purchasingItem, setPurchasingItem] = useState<string | null>(null);
   const [marketListings, setMarketListings] = useState<any[]>([]);
   const [myListings, setMyListings] = useState<any[]>([]);
-  const [speculativeContracts, setSpeculativeContracts] = useState<any[]>([]);
-  const [loadingSpeculative, setLoadingSpeculative] = useState(false);
-  const [selectedContract, setSelectedContract] = useState<any>(null);
   // Transfer state
   const [transferRecipient, setTransferRecipient] = useState("");
   const [transferAmount, setTransferAmount] = useState("");
   const [transferMemo, setTransferMemo] = useState("");
   const [transferring, setTransferring] = useState(false);
   const [recentRecipients, setRecentRecipients] = useState<string[]>([]);
-  const [contractAmount, setContractAmount] = useState("");
-  const [showContractDialog, setShowContractDialog] = useState(false);
 
   // HNWI Purchases state
   const [availableStarSystems, setAvailableStarSystems] = useState<any[]>([]);
@@ -210,7 +204,6 @@ export default function Dashboard() {
   const [plotDocuments, setPlotDocuments] = useState<Record<number, any[]>>({});
   const [loadingDocuments, setLoadingDocuments] = useState<Record<number, boolean>>({});
   const [showDocumentUpload, setShowDocumentUpload] = useState<number | null>(null);
-  const [showFractionalOwnership, setShowFractionalOwnership] = useState<number | null>(null);
   const [showOnboardingChecklist, setShowOnboardingChecklist] = useState(
     () => !isOnboardingChecklistDismissed()
   );
@@ -238,7 +231,7 @@ export default function Dashboard() {
     const tab = searchParams.get('tab');
     const refresh = searchParams.get('refresh');
     
-    if (section && ['asset-management', 'transfers', 'market-primary', 'market-speculative', 'hnwi-purchases'].includes(section)) {
+    if (section && ['asset-management', 'transfers', 'market-primary', 'hnwi-purchases'].includes(section)) {
       setActiveSection(section as DashboardSection);
     }
     
@@ -1233,7 +1226,6 @@ export default function Dashboard() {
     if (
       phase1DashboardOnly &&
       (activeSection === "market-primary" ||
-        activeSection === "market-speculative" ||
         activeSection === "hnwi-purchases")
     ) {
       setActiveSection("asset-management");
@@ -1247,12 +1239,6 @@ export default function Dashboard() {
     }
   }, [activeSection, address]);
 
-  // Load speculative market data when Speculative Market section is active
-  useEffect(() => {
-    if (activeSection === "market-speculative") {
-      loadSpeculativeMarket();
-    }
-  }, [activeSection, address]);
 
   // Load HNWI assets when HNWI Purchases section is active
   useEffect(() => {
@@ -2368,82 +2354,6 @@ export default function Dashboard() {
     }
   };
 
-  // Load speculative market contracts
-  const loadSpeculativeMarket = async () => {
-    if (!address) return;
-    setLoadingSpeculative(true);
-    try {
-      // Mock futures contracts for now
-      const contracts = [
-        {
-          id: "1",
-          name: "Octavia Land Index Futures",
-          description: "Futures contract tracking the overall land plot market",
-          current_price: 105.50,
-          leverage: 10,
-          risk_level: "high",
-          change_24h: 5.2,
-          expiry_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days
-        },
-        {
-          id: "2",
-          name: "Energy Crystals Futures",
-          description: "Futures contract for energy crystal prices",
-          current_price: 520.75,
-          leverage: 5,
-          risk_level: "medium",
-          change_24h: -2.1,
-          expiry_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(), // 15 days
-        },
-        {
-          id: "3",
-          name: "Central District Plot Futures",
-          description: "High-leverage futures on premium central plots",
-          current_price: 150.00,
-          leverage: 20,
-          risk_level: "high",
-          change_24h: 12.5,
-          expiry_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days
-        },
-        {
-          id: "4",
-          name: "Technology Blueprint Futures",
-          description: "Futures on technology blueprint market",
-          current_price: 1025.00,
-          leverage: 3,
-          risk_level: "low",
-          change_24h: 0.8,
-          expiry_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(), // 60 days
-        },
-        {
-          id: "5",
-          name: "Industrial Zone Futures",
-          description: "Futures tracking industrial zone development",
-          current_price: 85.25,
-          leverage: 15,
-          risk_level: "high",
-          change_24h: -8.3,
-          expiry_date: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(), // 21 days
-        },
-        {
-          id: "6",
-          name: "Mineral Resources Futures",
-          description: "Futures contract for raw mineral prices",
-          current_price: 195.50,
-          leverage: 8,
-          risk_level: "medium",
-          change_24h: 3.7,
-          expiry_date: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString(), // 45 days
-        },
-      ];
-      setSpeculativeContracts(contracts);
-    } catch (error: any) {
-      logger.error("Failed to load speculative market:", error);
-      toast.error("Failed to load speculative market data");
-    } finally {
-      setLoadingSpeculative(false);
-    }
-  };
 
   // Load HNWI assets (star systems, planets, cities available for purchase)
   const loadHNWIAssets = async () => {
@@ -2748,86 +2658,6 @@ export default function Dashboard() {
             />
           )}
 
-          {/* Futures Contract Trading Dialog */}
-          <Dialog open={showContractDialog} onOpenChange={setShowContractDialog}>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Trade Futures Contract</DialogTitle>
-                <DialogDescription>
-                  {selectedContract?.name} - {selectedContract?.leverage}x Leverage
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="p-4 rounded-lg bg-primary/5 border border-primary/10">
-                  <div className="text-sm text-muted-foreground select-none">Current Price</div>
-                  <div className="text-2xl font-bold text-primary select-none">
-                    {selectedContract?.current_price} xBGL
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1 select-none">
-                    24h: {selectedContract?.change_24h >= 0 ? '+' : ''}{selectedContract?.change_24h}%
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Investment Amount (xBGL) *</Label>
-                  <Input
-                    type="number"
-                    value={contractAmount}
-                    onChange={(e) => setContractAmount(e.target.value)}
-                    placeholder="100"
-                  />
-                  <p className="text-xs text-muted-foreground select-none">
-                    With {selectedContract?.leverage}x leverage, your position value will be {selectedContract?.leverage ? (parseFloat(contractAmount || "0") * selectedContract.leverage).toFixed(2) : "0"} xBGL
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="default"
-                    className="flex-1"
-                    onClick={async () => {
-                      if (!address || !selectedContract || !contractAmount) {
-                        toast.error("Please fill in all fields");
-                        return;
-                      }
-                      const amount = parseFloat(contractAmount);
-                      if (isNaN(amount) || amount <= 0) {
-                        toast.error("Please enter a valid amount");
-                        return;
-                      }
-                      // Placeholder for futures trading logic
-                      toast.info("Futures trading functionality coming soon");
-                      setShowContractDialog(false);
-                      setContractAmount("");
-                    }}
-                  >
-                    <TrendingUp className="h-4 w-4 mr-2" />
-                    Long
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    className="flex-1"
-                    onClick={async () => {
-                      if (!address || !selectedContract || !contractAmount) {
-                        toast.error("Please fill in all fields");
-                        return;
-                      }
-                      const amount = parseFloat(contractAmount);
-                      if (isNaN(amount) || amount <= 0) {
-                        toast.error("Please enter a valid amount");
-                        return;
-                      }
-                      // Placeholder for futures trading logic
-                      toast.info("Futures trading functionality coming soon");
-                      setShowContractDialog(false);
-                      setContractAmount("");
-                    }}
-                  >
-                    <TrendingDown className="h-4 w-4 mr-2" />
-                    Short
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
           </div>
 
       </DashboardLayout>

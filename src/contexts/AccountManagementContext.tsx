@@ -4,17 +4,7 @@ import { toast } from "sonner";
 import { ethers } from "ethers";
 import { useWallet } from "./WalletContext";
 import { CONTRACT_ADDRESSES } from "@/lib/contracts";
-import { isPrivateKeyCustodyEnabled } from "@/env";
 import { saraktNetworkExtBcRpc } from "@/config/sarakt-network";
-
-export interface UniversalWallet {
-  id: string;
-  address: string;
-  accountId: string | null; // null if not linked to an account
-  name: string;
-  createdAt: number;
-  encryptedPrivateKey: string; // Base64 encoded encrypted private key
-}
 
 interface AccountManagementContextType {
   // Accounts
@@ -26,14 +16,6 @@ interface AccountManagementContextType {
   createAccount: (account: any) => Promise<void>;
   updateAccount: (id: string, updates: any) => Promise<void>;
   deleteAccount: (id: string) => Promise<void>;
-  
-  // Universal Wallets
-  universalWallets: UniversalWallet[];
-  createUniversalWallet: (accountId: string | null, name: string) => Promise<UniversalWallet>;
-  deleteUniversalWallet: (walletId: string) => Promise<void>;
-  getWalletPrivateKey: (walletId: string) => Promise<string | null>;
-  getWalletSigner: (walletId: string) => Promise<ethers.Wallet | null>;
-  loadUniversalWallets: () => void;
   
   // ChaosStar CLI Info
   chaosStarSubnets: any[];
@@ -67,7 +49,6 @@ const MAIN_FUNDED_ACCOUNT = "0x7852031cbD4b980457962D30D11e7CC684109fEa";
 
 export function AccountManagementProvider({ children }: { children: ReactNode }) {
   const { address, isConnected, signer } = useWallet();
-  const privateKeyCustodyEnabled = isPrivateKeyCustodyEnabled();
   
   // Accounts
   const [accounts, setAccounts] = useState<accountApi.Account[]>([]);
@@ -89,9 +70,6 @@ export function AccountManagementProvider({ children }: { children: ReactNode })
   
   // xBGL Token balance
   const [csnBalance, setCsnBalance] = useState<string | null>(null);
-  
-  // Universal Wallets
-  const [universalWallets, setUniversalWallets] = useState<UniversalWallet[]>([]);
 
   const loadAccounts = async () => {
     if (!address) return;
@@ -646,165 +624,6 @@ export function AccountManagementProvider({ children }: { children: ReactNode })
     }
   };
 
-  // Universal Wallet Functions
-  const STORAGE_KEY = "octavia_universal_wallets";
-  
-  // Simple encryption using a passphrase derived from the connected wallet address
-  const getEncryptionKey = (): string => {
-    if (!address) throw new Error("Wallet not connected");
-    // Use address as part of encryption key (in production, use proper key derivation)
-    return `octavia_${address.toLowerCase()}`;
-  };
-  
-  // Simple encryption (XOR cipher - for production, use proper encryption)
-  const encryptPrivateKey = (privateKey: string): string => {
-    const key = getEncryptionKey();
-    const keyBytes = new TextEncoder().encode(key);
-    const dataBytes = new TextEncoder().encode(privateKey);
-    const encrypted = new Uint8Array(dataBytes.length);
-    for (let i = 0; i < dataBytes.length; i++) {
-      encrypted[i] = dataBytes[i] ^ keyBytes[i % keyBytes.length];
-    }
-    return btoa(String.fromCharCode(...encrypted));
-  };
-  
-  const decryptPrivateKey = (encrypted: string): string => {
-    const key = getEncryptionKey();
-    const keyBytes = new TextEncoder().encode(key);
-    const encryptedBytes = new Uint8Array(
-      atob(encrypted)
-        .split("")
-        .map((c) => c.charCodeAt(0))
-    );
-    const decrypted = new Uint8Array(encryptedBytes.length);
-    for (let i = 0; i < encryptedBytes.length; i++) {
-      decrypted[i] = encryptedBytes[i] ^ keyBytes[i % keyBytes.length];
-    }
-    return new TextDecoder().decode(decrypted);
-  };
-  
-  const loadUniversalWallets = () => {
-    if (!privateKeyCustodyEnabled) {
-      setUniversalWallets([]);
-      return;
-    }
-    if (!address) {
-      setUniversalWallets([]);
-      return;
-    }
-    
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (!stored) {
-        setUniversalWallets([]);
-        return;
-      }
-      
-      const allWallets: UniversalWallet[] = JSON.parse(stored);
-      // Filter wallets for current user (in production, use proper user identification)
-      setUniversalWallets(allWallets);
-    } catch (error) {
-      console.error("Failed to load universal wallets:", error);
-      setUniversalWallets([]);
-    }
-  };
-  
-  const saveUniversalWallets = (wallets: UniversalWallet[]) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(wallets));
-      setUniversalWallets(wallets);
-    } catch (error) {
-      console.error("Failed to save universal wallets:", error);
-      throw error;
-    }
-  };
-  
-  const createUniversalWallet = async (accountId: string | null, name: string): Promise<UniversalWallet> => {
-    if (!privateKeyCustodyEnabled) {
-      throw new Error("Private-key custody paths are disabled in this build.");
-    }
-    if (!address) {
-      throw new Error("Wallet not connected");
-    }
-    
-    try {
-      // Generate new wallet
-      const wallet = ethers.Wallet.createRandom();
-      const walletAddress = await wallet.getAddress();
-      const privateKey = wallet.privateKey;
-      
-      // Encrypt private key
-      const encryptedPrivateKey = encryptPrivateKey(privateKey);
-      
-      // Create wallet object
-      const newWallet: UniversalWallet = {
-        id: `wallet_${Date.now()}_${Math.random().toString(36).substring(7)}`,
-        address: walletAddress,
-        accountId,
-        name: name || `Wallet ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`,
-        createdAt: Date.now(),
-        encryptedPrivateKey,
-      };
-      
-      // Save to storage
-      const currentWallets = [...universalWallets, newWallet];
-      saveUniversalWallets(currentWallets);
-      
-      toast.success(`Universal wallet created: ${newWallet.name}`);
-      return newWallet;
-    } catch (error: any) {
-      console.error("Failed to create universal wallet:", error);
-      toast.error(error.message || "Failed to create wallet");
-      throw error;
-    }
-  };
-  
-  const deleteUniversalWallet = async (walletId: string) => {
-    if (!privateKeyCustodyEnabled) {
-      throw new Error("Private-key custody paths are disabled in this build.");
-    }
-    try {
-      const updatedWallets = universalWallets.filter((w) => w.id !== walletId);
-      saveUniversalWallets(updatedWallets);
-      toast.success("Wallet deleted");
-    } catch (error: any) {
-      console.error("Failed to delete universal wallet:", error);
-      toast.error(error.message || "Failed to delete wallet");
-      throw error;
-    }
-  };
-  
-  const getWalletPrivateKey = async (walletId: string): Promise<string | null> => {
-    if (!privateKeyCustodyEnabled) {
-      return null;
-    }
-    try {
-      const wallet = universalWallets.find((w) => w.id === walletId);
-      if (!wallet) return null;
-      
-      return decryptPrivateKey(wallet.encryptedPrivateKey);
-    } catch (error) {
-      console.error("Failed to decrypt wallet private key:", error);
-      return null;
-    }
-  };
-  
-  const getWalletSigner = async (walletId: string): Promise<ethers.Wallet | null> => {
-    try {
-      const privateKey = await getWalletPrivateKey(walletId);
-      if (!privateKey) return null;
-      
-      // RPC provider removed - using Supabase only
-      const provider: ethers.Provider | null = null;
-      if (!provider) return null;
-      
-      return new ethers.Wallet(privateKey, provider);
-    } catch (error) {
-      console.error("Failed to get wallet signer:", error);
-      return null;
-    }
-  };
-
   // Auto-load on mount and when address changes
   useEffect(() => {
     if (address && isConnected) {
@@ -815,9 +634,6 @@ export function AccountManagementProvider({ children }: { children: ReactNode })
       loadClusters();
       loadTransfers();
       loadxBGLBalance();
-      loadUniversalWallets();
-    } else {
-      setUniversalWallets([]);
     }
   }, [address, isConnected]);
 
@@ -832,12 +648,6 @@ export function AccountManagementProvider({ children }: { children: ReactNode })
         createAccount,
         updateAccount,
         deleteAccount,
-        universalWallets,
-        createUniversalWallet,
-        deleteUniversalWallet,
-        getWalletPrivateKey,
-        getWalletSigner,
-        loadUniversalWallets,
         chaosStarSubnets,
         networkStatus,
         chaosStarKeys,

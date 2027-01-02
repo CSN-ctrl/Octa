@@ -174,7 +174,7 @@ const ApplyExpert = () => {
             className="flex flex-col gap-3"
           >
             <Button
-              onClick={() => navigate("/invest")}
+              onClick={() => navigate("/docs")}
               className="w-full bg-gradient-cosmic hover:opacity-90 text-white h-12 text-lg font-semibold"
             >
               Back to Investment Options
@@ -211,7 +211,7 @@ const ApplyExpert = () => {
         >
           <Button
             variant="ghost"
-            onClick={() => navigate("/invest")}
+            onClick={() => navigate("/docs")}
             className="gap-2 hover:bg-card/50"
           >
             <ArrowLeft className="w-4 h-4" />
