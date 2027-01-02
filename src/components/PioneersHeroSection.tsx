@@ -8,6 +8,7 @@ import {
   getIloDepositButtonLabel,
   getIloDepositHelperLine,
 } from '@/lib/genesis-product-copy';
+import { isAvaxDepositNetwork } from '@/lib/networks';
 
 const PioneersHeroSection = () => {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ const PioneersHeroSection = () => {
   const depositNetworkId = getDepositNetworkId();
   const depositButtonLabel = getIloDepositButtonLabel(depositNetworkId);
   const depositHelperLine = getIloDepositHelperLine(depositNetworkId);
+  const isTestnetDeposit = isAvaxDepositNetwork(depositNetworkId);
 
   return (
     <section className="relative min-h-[calc(100vh-6rem)] flex flex-col items-center justify-center px-4 pt-24 pb-20 overflow-hidden">
@@ -85,8 +87,8 @@ const PioneersHeroSection = () => {
           transition={{ delay: 0.5 }}
           className="text-xl md:text-2xl text-muted-foreground mb-12"
         >
-          Enter Sarakt, the Genesis world of Chaos Star Universe, through the Initial Land Offering and establish your
-          position in a scalable World-as-a-Service economy.
+          Enter Sarakt, the Genesis world of Chaos Star Universe, through the Initial Land Offering, and explore a
+          World-as-a-Service world built around plots, permits and buildings.
         </motion.p>
 
         {/* Progress Bar - Enhanced */}
@@ -125,14 +127,35 @@ const PioneersHeroSection = () => {
           transition={{ delay: 0.9 }}
           className="flex flex-col items-center gap-4"
         >
-          <button 
+          <button
             onClick={handleJoinClick}
             className="btn-primary-glow text-lg animate-pulse-glow"
           >
-            {depositButtonLabel}
+            {isTestnetDeposit ? "Explore Wave 1" : depositButtonLabel}
           </button>
-          {depositHelperLine ? (
-            <p className="text-sm text-muted-foreground max-w-md text-center">{depositHelperLine}</p>
+          {!isTestnetDeposit && depositHelperLine ? (
+            <p className="text-sm text-[#bbb3cc] max-w-md text-center">{depositHelperLine}</p>
+          ) : null}
+          {isTestnetDeposit ? (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-6 w-full max-w-md rounded-xl border border-[#7f47e1]/60 bg-[#1b1a41]/90 p-4 text-left"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#d0a2ea] mb-3">
+                Testnet only
+              </p>
+              <button
+                type="button"
+                onClick={handleJoinClick}
+                className="btn-secondary-glow w-full text-sm"
+              >
+                {depositButtonLabel}
+              </button>
+              {depositHelperLine ? (
+                <p className="mt-3 text-xs text-[#bbb3cc] leading-relaxed">{depositHelperLine}</p>
+              ) : null}
+            </motion.div>
           ) : null}
         </motion.div>
       </motion.div>

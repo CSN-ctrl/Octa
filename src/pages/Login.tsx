@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useWallet } from "@/contexts/WalletContext";
@@ -7,6 +7,7 @@ import { WalletConnectButton } from "@/components/WalletConnectButton";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -46,7 +47,7 @@ export default function Login() {
 
   const signupForm = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { email: "", password: "", confirmPassword: "" },
+    defaultValues: { email: "", password: "", confirmPassword: "", acceptedLegalTerms: false },
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -520,6 +521,46 @@ export default function Login() {
                         <AlertDescription>{signupError}</AlertDescription>
                       </Alert>
                     )}
+
+                    <FormField
+                      control={signupForm.control}
+                      name="acceptedLegalTerms"
+                      render={({ field }) => (
+                        <FormItem>
+                          <div className="flex items-start gap-3 rounded-lg border border-border/50 p-3">
+                            <FormControl>
+                              <Checkbox
+                                id="signup-legal-terms"
+                                checked={field.value === true}
+                                onCheckedChange={(checked) => field.onChange(checked === true)}
+                                aria-required="true"
+                                aria-describedby="signup-legal-terms-hint"
+                                className="mt-0.5"
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-snug">
+                              <FormLabel
+                                htmlFor="signup-legal-terms"
+                                className="text-sm font-normal cursor-pointer text-foreground"
+                              >
+                                I agree to the{" "}
+                                <Link to="/terms" className="text-primary underline underline-offset-4">
+                                  Terms
+                                </Link>{" "}
+                                and{" "}
+                                <Link to="/privacy" className="text-primary underline underline-offset-4">
+                                  Privacy Policy
+                                </Link>
+                              </FormLabel>
+                              <p id="signup-legal-terms-hint" className="sr-only">
+                                Required before you can create an account.
+                              </p>
+                              <FormMessage />
+                            </div>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
 
                     <Button
                       type="submit"

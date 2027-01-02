@@ -146,6 +146,7 @@ describe("Login auth actions", () => {
     fireEvent.change(screen.getByPlaceholderText("Confirm your password"), {
       target: { value: "password123" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the Terms/i }));
     fireEvent.click(screen.getByRole("button", { name: /Create Account/i }));
 
     await waitFor(() => {
@@ -181,6 +182,7 @@ describe("Login auth actions", () => {
     fireEvent.change(screen.getByPlaceholderText("Confirm your password"), {
       target: { value: "password123" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /I agree to the Terms/i }));
     fireEvent.click(screen.getByRole("button", { name: /Create Account/i }));
 
     await waitFor(() => {

@@ -1,13 +1,10 @@
 import { motion } from 'framer-motion';
-import { Users, Bitcoin, Building2, Target, MapPin } from 'lucide-react';
+import { Users, Building2, Target, MapPin } from 'lucide-react';
 import AnimatedCounter from '@/components/AnimatedCounter';
 import { useILOStats } from '@/hooks/useILOStats';
 
 const StatsSection = () => {
   const { stats: iloStats } = useILOStats();
-  
-  // Calculate BTC eligible (example: 1 BTC entry per €1000 raised)
-  const btcEligible = Math.floor(iloStats.totalRaisedEUR / 1000);
   
   // Calculate total land bought (each plot costs 110 USDC)
   const totalLandBought = Math.floor(iloStats.totalRaisedUSDC / 110);
@@ -28,11 +25,11 @@ const stats = [
       bgGlow: 'emerald-500/20',
   },
   {
-    icon: Bitcoin,
-      value: btcEligible,
-      label: 'BTC Entries',
-      gradient: 'from-amber-400 to-orange-500',
-      bgGlow: 'amber-500/20',
+    icon: Building2,
+      value: 25,
+      label: 'Wave 1 collectibles',
+      gradient: 'from-violet-500 to-purple-600',
+      bgGlow: 'violet-500/20',
   },
   {
     icon: Target,

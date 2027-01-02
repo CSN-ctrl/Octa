@@ -22,9 +22,23 @@ export function getPaymentRailProfile(): PaymentRailProfile {
   return "fuji-43113";
 }
 
-/** Deposit UI network id (see src/lib/networks.ts). */
+/** Deposit UI network id (see src/lib/networks.ts). Production uses Base USDC; Fuji only in dev/preview. */
 export function getDepositNetworkId(): string {
-  return "avalanche-fuji";
+  if (import.meta.env.DEV) {
+    return "avalanche-fuji";
+  }
+  if (typeof window !== "undefined") {
+    const w = window as Window & { __OCTA_PRERENDER__?: boolean };
+    if (w.__OCTA_PRERENDER__) {
+      return "avalanche-fuji";
+    }
+  }
+  const enableTest =
+    String(import.meta.env.VITE_ENABLE_TEST_ROUTES ?? "").toLowerCase() === "true";
+  if (enableTest) {
+    return "avalanche-fuji";
+  }
+  return "base";
 }
 
 export function getPaymentNetworkName(): string {

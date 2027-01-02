@@ -347,7 +347,6 @@ function AppContent() {
                           <Pioneers />
                         </RouteErrorBoundary>
                       } />
-                      <Route path="/invest" element={<Navigate to="/docs" replace />} />
                       <Route path="/apply-expert" element={<Navigate to="/support" replace />} />
                       <Route path="/financial-hub" element={<Navigate to="/docs" replace />} />
                       {testRoutesEnabled ? (

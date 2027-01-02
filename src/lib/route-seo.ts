@@ -63,12 +63,6 @@ export const ROUTE_SEO_CONFIG: Record<string, RouteSeoConfig> = {
     canonicalPath: "/ilo",
     indexable: true,
   },
-  "/invest": {
-    title: "Chaos Star Universe | Account Programs",
-    description: "Learn about phased participation programs inside Chaos Star Universe and Sarakt Genesis.",
-    canonicalPath: "/invest",
-    indexable: false,
-  },
   "/apply-expert": {
     title: "Apply as Expert | Chaos Star Universe",
     description: "Apply to become a verified expert contributor and help shape systems inside Chaos Star Universe.",

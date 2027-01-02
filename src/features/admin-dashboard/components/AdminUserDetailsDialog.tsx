@@ -257,7 +257,7 @@ export function AdminUserDetailsDialog({
                           <TableHead>Name</TableHead>
                           <TableHead>Initial Investment</TableHead>
                           <TableHead>Current Value</TableHead>
-                          <TableHead>ROI</TableHead>
+                          <TableHead>Performance</TableHead>
                           <TableHead>Status</TableHead>
                         </TableRow>
                       </TableHeader>

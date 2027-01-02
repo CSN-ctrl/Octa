@@ -284,7 +284,7 @@ export default function DAOFinancialHub() {
                           <p className="text-lg font-bold text-white">${portfolio.value.toLocaleString()}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-400">ROI</p>
+                          <p className="text-xs text-gray-400">Performance</p>
                           <p className="text-lg font-bold text-green-400">+{portfolio.roi}%</p>
                         </div>
                         <div>

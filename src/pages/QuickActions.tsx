@@ -70,7 +70,7 @@ export default function QuickActionsPage() {
               <Input value={pmBio} onChange={(e) => setPmBio(e.target.value)} placeholder="Short description" />
             </div>
             <div>
-              <div className="text-sm font-medium mb-1">ROI (annualized %)</div>
+              <div className="text-sm font-medium mb-1">Performance (annualized %)</div>
               <Input type="number" value={pmRoi} onChange={(e) => setPmRoi(parseFloat(e.target.value || "0"))} />
             </div>
             <div>
@@ -546,7 +546,7 @@ export default function QuickActionsPage() {
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <p className="text-xs text-muted-foreground">ROI</p>
+                          <p className="text-xs text-muted-foreground">Performance</p>
                           <p className="text-sm font-bold text-green-500">
                             +{manager.roi_annualized.toFixed(2)}%
                           </p>

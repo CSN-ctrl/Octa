@@ -1033,7 +1033,7 @@ export default function HowItWorks() {
                     <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 ml-2">
                       <li>`xBGL` functions as the primary economic unit</li>
                       <li>Secondary tokens support specialized systems and services</li>
-                      <li>Optional private/shadow transaction layers can be enabled for advanced use cases</li>
+                      <li>Optional private transaction layers can be enabled for advanced use cases</li>
                     </ul>
                   </div>
                 </CardContent>

@@ -106,7 +106,7 @@ export function HnwiPurchasesSection({
                   </span>
                 </h1>
                 <p className="text-muted-foreground/80 mt-2 text-lg select-none font-light">
-                  Exclusive celestial real estate for discerning investors
+                  Premium celestial assets for experienced participants
                 </p>
               </div>
             </div>

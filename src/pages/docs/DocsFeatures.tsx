@@ -46,8 +46,8 @@ export default function DocsFeatures() {
                 <h4 className="font-semibold">Progression</h4>
               </div>
               <p className="text-sm text-muted-foreground">
-                Start as worker, become landowner. Start small, grow big. Multiple income streams. Build your empire where
-                citizens concentrate and spend
+                Progression: start as a worker and grow into new roles over time. In the long term, the in-world path runs
+                from worker to investor to owner. Build alongside other citizens and AI populations as the world develops.
               </p>
             </div>
           </div>

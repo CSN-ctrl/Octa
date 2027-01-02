@@ -212,7 +212,7 @@ export default function Lore() {
                   of survival, resilience, and the reclamation of their cosmic destiny. Through 
                   blockchain technology and decentralized ownership, they are building a new 
                   future—one where they control their own destiny, build their own homes, and 
-                  create prosperity for generations to come.
+                  shape their world for generations to come.
                 </p>
               </div>
             </div>

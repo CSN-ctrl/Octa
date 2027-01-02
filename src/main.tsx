@@ -1,11 +1,20 @@
 import { createRoot } from "react-dom/client";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/400-italic.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/great-vibes/400.css";
 import App from "./App.tsx";
 import "./index.css";
+import { purgeWalletPrivateKeysFromBrowserStorage } from "./lib/wallet-private-key-cleanup";
 import { initSentry } from "./lib/sentry";
 import {
   clearStaleSupabaseSession,
   isStaleSupabaseRefreshError,
 } from "./lib/supabase-auth-recovery";
+
+purgeWalletPrivateKeysFromBrowserStorage();
 
 // Initialize Sentry error tracking
 const sentry = initSentry();

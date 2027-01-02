@@ -9,13 +9,13 @@ export function usePortfolio(walletAddress?: string | null) {
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
   const [loading, setLoading] = useState(false);
   const [totalValue, setTotalValue] = useState(0);
-  const [totalROI, setTotalROI] = useState(0);
+  const [totalPerformance, setTotalPerformance] = useState(0);
 
   const fetchPortfolios = useCallback(async () => {
     if (!walletAddress) {
       setPortfolios([]);
       setTotalValue(0);
-      setTotalROI(0);
+      setTotalPerformance(0);
       return;
     }
 
@@ -27,16 +27,16 @@ export function usePortfolio(walletAddress?: string | null) {
       // Calculate totals
       const total = data.reduce((sum, p) => sum + Number(p.current_value || 0), 0);
       const totalInvested = data.reduce((sum, p) => sum + Number(p.initial_investment || 0), 0);
-      const avgROI = totalInvested > 0 ? ((total - totalInvested) / totalInvested) * 100 : 0;
+      const avgPerformance = totalInvested > 0 ? ((total - totalInvested) / totalInvested) * 100 : 0;
       
       setTotalValue(total);
-      setTotalROI(avgROI);
+      setTotalPerformance(avgPerformance);
     } catch (error: any) {
       console.error("Error fetching portfolios:", error);
       toast.error("Failed to fetch portfolios");
       setPortfolios([]);
       setTotalValue(0);
-      setTotalROI(0);
+      setTotalPerformance(0);
     } finally {
       setLoading(false);
     }
@@ -113,7 +113,7 @@ export function usePortfolio(walletAddress?: string | null) {
     portfolios,
     loading,
     totalValue,
-    totalROI,
+    totalPerformance,
     createPortfolio,
     updateAutoReinvest,
     refresh: fetchPortfolios,

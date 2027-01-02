@@ -45,7 +45,6 @@ import {
   Link2,
 } from "lucide-react";
 import { PlotDocumentUpload } from "@/components/plots/PlotDocumentUpload";
-import { PlotFractionalOwnership } from "@/components/plots/PlotFractionalOwnership";
 import { TransactionHistory } from "@/components/TransactionHistory";
 import { LazyImage } from "@/components/ui/LazyImage";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,7 +122,6 @@ export function AssetManagementSection({
     initial_investment: "",
     risk_level: "medium",
   });
-  const [showFractionalOwnership, setShowFractionalOwnership] = useState<number | null>(null);
   const [showDocumentUpload, setShowDocumentUpload] = useState<number | null>(null);
 
   // Use external tab state if provided, otherwise use internal state
@@ -452,30 +450,6 @@ export function AssetManagementSection({
                 </div>
               )}
 
-              {/* Fractional Ownership Dialog */}
-              {showFractionalOwnership !== null && (
-                <Dialog open={showFractionalOwnership !== null} onOpenChange={(open) => !open && setShowFractionalOwnership(null)}>
-                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                      <DialogTitle>Fractional Ownership - Plot #{showFractionalOwnership}</DialogTitle>
-                      <DialogDescription>
-                        Manage fractional ownership shares for this plot
-                      </DialogDescription>
-                    </DialogHeader>
-                    {(() => {
-                      const plot = ownedPlots.find((p: any) => p.id === showFractionalOwnership);
-                      return plot ? (
-                        <PlotFractionalOwnership
-                          plotId={showFractionalOwnership}
-                          onUpdate={() => {
-                            // Refresh plot data if needed
-                          }}
-                        />
-                      ) : null;
-                    })()}
-                  </DialogContent>
-                </Dialog>
-              )}
 
               {/* Document Upload Dialog */}
               {showDocumentUpload !== null && (
@@ -643,7 +617,7 @@ export function AssetManagementSection({
                                 </div>
                               </div>
                               <div>
-                                <div className="text-xs text-muted-foreground">ROI</div>
+                                <div className="text-xs text-muted-foreground">Performance</div>
                                 <div className="font-semibold text-green-600">
                                   {Number(portfolio.roi_percent || 0).toFixed(2)}%
                                 </div>

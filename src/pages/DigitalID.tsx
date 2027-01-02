@@ -289,9 +289,7 @@ const DigitalID = () => {
         toast.info("Please import this wallet into MetaMask to use it. Private key has been copied to clipboard.");
         await navigator.clipboard.writeText(newWalletPrivateKey);
       } else {
-        // Store the wallet info for later use
-        localStorage.setItem("chaos_star_wallet_private_key", newWalletPrivateKey);
-        toast.success("Wallet created! You can now import it into MetaMask.");
+        toast.success("Wallet created! Import the private key into MetaMask to use this wallet.");
       }
 
       // Check Digital ID for new wallet

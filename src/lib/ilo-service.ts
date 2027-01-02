@@ -592,73 +592,10 @@ export async function checkEligibility(walletAddress: string): Promise<void> {
       shares.filter(s => s.platform === 'tiktok').length >= 1 &&
       shares.filter(s => s.platform === 'instagram').length >= 1;
 
-    const eligibleForBTC = has3CommentsOnEach && hasSharedAll3;
-
-    // Octa Investment Group canonical rule: social actions affect BTC award eligibility only.
-    await (supabase as any)
-      .from("ilo_participants")
-      .update({
-        eligible_for_btc: eligibleForBTC,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("wallet_address", walletAddress.toLowerCase());
-
     // Update stats
     await updateGenesisStats();
   } catch (error) {
     console.error("Failed to check eligibility:", error);
-  }
-}
-
-/**
- * Select random BTC winner from eligible participants
- */
-export async function selectBTCWinner(): Promise<{ success: boolean; winner?: string; message: string }> {
-  try {
-    const { data: eligible } = await (supabase as any)
-      .from("ilo_participants")
-      .select("wallet_address")
-      .eq("eligible_for_btc", true);
-
-    if (!eligible || eligible.length === 0) {
-      return { success: false, message: "No eligible participants" };
-    }
-
-    // Random selection
-    const randomIndex = Math.floor(Math.random() * eligible.length);
-    const winner = eligible[randomIndex].wallet_address;
-
-    // Record prize
-    await (supabase as any)
-      .from("genesis_prizes")
-      .insert({
-        wallet_address: winner,
-        prize_type: "btc",
-        prize_value: "1 BTC",
-        awarded: true,
-        awarded_at: new Date().toISOString(),
-      });
-
-    // Update stats
-    const { data: statsData } = await supabase
-      .from("genesis_stats")
-      .select("id")
-      .single();
-
-    await supabase
-      .from("genesis_stats")
-      .upsert({
-        id: statsData?.id || "default",
-        btc_winner_selected: true,
-        btc_winner_wallet: winner,
-        updated_at: new Date().toISOString(),
-      }, {
-        onConflict: "id",
-      });
-
-    return { success: true, winner, message: "BTC winner selected!" };
-  } catch (error: any) {
-    return { success: false, message: error.message || "Failed to select winner" };
   }
 }
 

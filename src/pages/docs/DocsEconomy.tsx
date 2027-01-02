@@ -20,7 +20,7 @@ export default function DocsEconomy() {
           <div>
             <h4 className="font-semibold mb-2 text-sm">Economic Flow</h4>
             <p className="text-sm text-muted-foreground">
-              Land to resource extraction to refinement to production to trade to profit.
+              Land to resource extraction to refinement to production to trade and use.
             </p>
             <p className="text-sm text-muted-foreground mt-2">
               This pipeline is intentionally asymmetric: worlds depend on external inputs, creating durable trade
@@ -40,7 +40,7 @@ export default function DocsEconomy() {
             <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 ml-2">
               <li>Universe reserve currency: <strong className="text-foreground font-medium">xBGL</strong></li>
               <li>Secondary tokens for specialized systems</li>
-              <li>Optional private/shadow transaction layer</li>
+              <li>Optional private transaction layer</li>
             </ul>
           </div>
         </CardContent>
