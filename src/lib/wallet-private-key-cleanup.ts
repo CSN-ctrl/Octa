@@ -5,6 +5,9 @@ export const FORBIDDEN_WALLET_PRIVATE_KEY_STORAGE_KEYS = [
   "octa_wallet_private_key",
 ] as const;
 
+/** Legacy browser storage keys removed on load (no longer written). */
+export const LEGACY_BROWSER_STORAGE_PURGE_KEYS = ["octavia_universal_wallets"] as const;
+
 /**
  * Remove any persisted wallet private key material from browser storage (one-time hygiene on load).
  */
@@ -14,6 +17,9 @@ export function purgeWalletPrivateKeysFromBrowserStorage(): void {
     for (const key of FORBIDDEN_WALLET_PRIVATE_KEY_STORAGE_KEYS) {
       localStorage.removeItem(key);
       sessionStorage.removeItem(key);
+    }
+    for (const key of LEGACY_BROWSER_STORAGE_PURGE_KEYS) {
+      localStorage.removeItem(key);
     }
   } catch {
     // Storage may be blocked in strict privacy modes.

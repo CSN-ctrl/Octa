@@ -4,7 +4,6 @@ import {
   connectWallet,
   getConnectedAddress,
   disconnectWalletConnect,
-  connectWithPrivateKey,
   detectWallets,
   getBestWallet,
   requestProviderAnnouncements,
@@ -18,7 +17,6 @@ import { saveConnectedWallet } from "@/lib/supabase-service";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { logger } from "@/lib/logger";
-import { isPrivateKeyCustodyEnabled } from "@/env";
 import { trackProductEvent } from "@/lib/product-analytics";
 
 interface WalletContextType {
@@ -226,23 +224,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const connectWithKey = async (privateKey: string) => {
-    if (!isPrivateKeyCustodyEnabled()) {
-      const message = "Private-key wallet import is disabled in this build.";
-      toast.error(message);
-      throw new Error(message);
-    }
-    try {
-      const { signer: newSigner, address: newAddress } = await connectWithPrivateKey(privateKey);
-      setSigner(newSigner);
-      setAddress(newAddress);
-      setWalletProvider(null); // Not using external provider
-      await refreshBalance(newAddress);
-      toast.success("Wallet connected with private key!");
-    } catch (error: any) {
-      logger.error("Failed to connect with private key:", error);
-      toast.error(error.message || "Failed to connect with private key");
-    }
+  const connectWithKey = async (_privateKey: string) => {
+    const message = "Private-key wallet import is not available.";
+    toast.error(message);
+    throw new Error(message);
   };
 
   useEffect(() => {

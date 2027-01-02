@@ -129,39 +129,37 @@ export default function Cookies() {
                       oauth_code_verifier, oauth_state
                     </td>
                     <td className="p-2">
-                      Your Supabase sign-in session, so you stay signed in between visits, and a temporary code used
-                      during sign-up, sign-in or password reset. The two session storage keys are used only by the OAuth
-                      test page
+                      Your sign-in session and the one-time codes used to complete a secure sign-in
                     </td>
+                    <td className="p-2">When you sign up or sign in</td>
                     <td className="p-2">
-                      After interaction: when you sign up, sign in or reset your password. The OAuth test page keys are
-                      set only when that page is used
-                    </td>
-                    <td className="p-2">
-                      The session stays until you sign out or clear site data. The code verifier is removed when the step
-                      is completed [CONFIRM WITH FRONTEND]. Session storage ends when the tab closes
+                      The session stays until you sign out. The one-time sign-in codes are removed when you close the
+                      tab.
                     </td>
                   </tr>
                   <tr className="border-b border-border/30">
                     <td className="p-2">Referral</td>
                     <td className="p-2">Local storage: chaosstar_affiliate_code</td>
-                    <td className="p-2">The referral code from a link that contains a ref or affiliate parameter</td>
+                    <td className="p-2">The referral code from a link you opened</td>
                     <td className="p-2">
-                      Before login, when you open such a referral link. It is not set on a plain visit [VERIFY]
+                      When you open a link containing ?ref= or ?affiliate=, even before signing in
                     </td>
-                    <td className="p-2">Until it is cleared [CONFIRM WITH FRONTEND]</td>
+                    <td className="p-2">
+                      Until you clear your browser&apos;s site data. It has no automatic expiry.
+                    </td>
                   </tr>
                   <tr className="border-b border-border/30">
-                    <td className="p-2">Product analytics buffer</td>
+                    <td className="p-2">Product analytics</td>
                     <td className="p-2">Local storage: octa_product_analytics_buffer</td>
                     <td className="p-2">
-                      A short list of up to 50 recent feature events from the site&apos;s own product analytics, such
-                      as completing sign-up, connecting a wallet or a plot purchase. This is separate from Vercel Web
-                      Analytics, which stores nothing on your device [CONFIRM WITH FRONTEND: the exact contents, and
-                      whether the buffered events are sent anywhere]
+                      A short list of up to 50 recent product events, such as sign-up completed, wallet connected,
+                      deposit started or credited, plot purchased and certificate viewed. Each event records the page and
+                      the time, and a wallet address only if the action involved one. No email is stored.
                     </td>
-                    <td className="p-2">After interaction: when one of those feature events happens</td>
-                    <td className="p-2">Until it is cleared [CONFIRM WITH FRONTEND]</td>
+                    <td className="p-2">After you interact with those features</td>
+                    <td className="p-2">
+                      Kept on your device until you clear site data; only the latest 50 events are kept.
+                    </td>
                   </tr>
                   <tr className="border-b border-border/30">
                     <td className="p-2">Onboarding and interface preferences</td>
@@ -170,46 +168,44 @@ export default function Cookies() {
                       octa_chunk_reload_once. Cookie: sidebar:state
                     </td>
                     <td className="p-2">
-                      Whether you dismissed the dashboard onboarding checklist, whether a portfolio was created in the
-                      financial hub, a flag that lets the site reload once if part of it fails to load after an update,
-                      and whether the dashboard sidebar is open or closed
+                      Whether you&apos;ve dismissed the onboarding guide or finished a setup step, a one-time reload
+                      flag used after a loading error, and whether the sidebar is open or closed
                     </td>
                     <td className="p-2">
-                      After login: when you dismiss the checklist, create a portfolio or toggle the sidebar. The reload
-                      flag is set only if a loading error happens
+                      After sign-in; the sidebar cookie only when you toggle the sidebar
                     </td>
                     <td className="p-2">
-                      Local storage stays until it is cleared [CONFIRM WITH FRONTEND]. Session storage ends when the tab
-                      closes. The cookie lasts 7 days
+                      The sidebar cookie lasts 7 days, the reload flag until you close the tab, and the others until
+                      you clear site data.
                     </td>
                   </tr>
                   <tr className="border-b border-border/30">
                     <td className="p-2">Demo and simulation data</td>
                     <td className="p-2">
-                      Local storage: sim_mode, mock_star_systems, mock_planets, octa_permit_applications_mock_v1,
-                      octa_onchain_deposits_v1, contract_addresses, balance_fixed_{"{email}"}
+                      Local storage: sim_mode, mock_star_systems, mock_planets, octa_permit_applications_mock_v1
                     </td>
-                    <td className="p-2">
-                      Simulation mode on or off, sample star systems and planets used in demo views, sample permit
-                      applications, a local history of up to 30 on-chain deposits, cached contract addresses, and flags
-                      used by admin tools
-                    </td>
-                    <td className="p-2">
-                      After interaction or after login, when you use the related feature [CONFIRM WITH FRONTEND: when
-                      each of these is written]
-                    </td>
-                    <td className="p-2">Until it is cleared [CONFIRM WITH FRONTEND]</td>
+                    <td className="p-2">Sample data for demo and simulation views</td>
+                    <td className="p-2">When you use those views</td>
+                    <td className="p-2">Until you clear site data.</td>
+                  </tr>
+                  <tr className="border-b border-border/30">
+                    <td className="p-2">Technical cache</td>
+                    <td className="p-2">Local storage: contract_addresses</td>
+                    <td className="p-2">Cached public smart-contract addresses. No personal data.</td>
+                    <td className="p-2">When the app loads contract information</td>
+                    <td className="p-2">Until you clear site data.</td>
                   </tr>
                   <tr className="border-b border-border/30">
                     <td className="p-2">Wallet and transfer history</td>
                     <td className="p-2">
-                      Local storage: recent_recipients_{"{account}"}, transfers_{"{address}"}
+                      Local storage: recent_recipients_{"{account}"}, transfers_{"{address}"}, octa_onchain_deposits_v1
                     </td>
                     <td className="p-2">
-                      Up to 5 recent transfer recipients, and your transfer history in the personal vault area
+                      Up to 5 recent transfer recipients, your transfer history, and up to 30 recent test-network
+                      deposits (transaction ID, amounts, time and status)
                     </td>
-                    <td className="p-2">After login: when you make a transfer</td>
-                    <td className="p-2">Until it is cleared [CONFIRM WITH FRONTEND]</td>
+                    <td className="p-2">After sign-in, when you make transfers or deposits</td>
+                    <td className="p-2">Until you clear site data.</td>
                   </tr>
                   <tr>
                     <td className="p-2">Digital ID and personal vault</td>
@@ -226,7 +222,16 @@ export default function Cookies() {
                 </tbody>
               </table>
             </div>
-            <p>You can clear all of this storage in your browser settings.</p>
+            <p>
+              The same events are also recorded in our own database (hosted by Supabase), linked to your account if you
+              are signed in, to help us understand how features are used. This is separate from Vercel Web Analytics,
+              which stores nothing on your device.
+            </p>
+            <p>
+              Apart from your sign-in session (removed when you sign out), tab-only items (removed when you close the
+              tab) and the sidebar cookie (7 days), this information stays on your device until you clear your
+              browser&apos;s site data. You can clear all of it at any time in your browser settings.
+            </p>
           </section>
 
           <section className="space-y-2">

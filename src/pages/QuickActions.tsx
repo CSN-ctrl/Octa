@@ -3,8 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { ArrowDownRight, ArrowUpRight, ShoppingCart, Star, Trophy, TrendingUp, Zap, Shield, ArrowLeft } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingUp, ArrowLeft } from "lucide-react";
 import { ethers } from "ethers";
 import { useLandPlots } from "@/hooks/useLandPlots";
 import { useChainLand } from "@/hooks/useChainLand";
@@ -13,10 +12,7 @@ import { useGameBalance } from "@/hooks/useGameBalance";
 import { isOnChainLandMode } from "@/lib/chain-land-holdings";
 import { getPlotPriceInXBGL } from "@/lib/exchange-rates";
 import { GAME_CURRENCY_SYMBOL } from "@/lib/game-currency";
-import { usePortfolio } from "@/hooks/usePortfolio";
 import { useWallet } from "@/contexts/WalletContext";
-import { usePortfolioManagers } from "@/hooks/usePortfolioManagers";
-import { useMarketplace } from "@/hooks/useMarketplace";
 import { useDigitalID } from "@/hooks/useDigitalID";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -28,16 +24,9 @@ export default function QuickActionsPage() {
   const { buyPlotWithXbgl, phase1PriceWei, salesActive } = useChainLand();
   const { formattedXbgl, refreshBalance } = useGameBalance();
   const { balances } = useTreasury();
-  const { portfolios } = usePortfolio(address);
-  const { managers, loading: managersLoading, applyAsManager } = usePortfolioManagers();
-  const { listings, loading: marketplaceLoading } = useMarketplace();
   const { hasDigitalID, checkDigitalID } = useDigitalID();
   const navigate = useNavigate();
   const [plotId, setPlotId] = useState<string>("");
-  const [pmName, setPmName] = useState<string>("");
-  const [pmBio, setPmBio] = useState<string>("");
-  const [pmRoi, setPmRoi] = useState<number>(20);
-  const [pmSharpe, setPmSharpe] = useState<number>(1);
   const [purchasing, setPurchasing] = useState(false);
 
   return (
@@ -53,55 +42,6 @@ export default function QuickActionsPage() {
           </div>
           <div className="w-[72px] shrink-0" /> {/* Spacer to balance Back button */}
         </div>
-
-        {/* Portfolio Manager Application */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Apply as Portfolio Manager</CardTitle>
-            <CardDescription>Share your details to request approval</CardDescription>
-          </CardHeader>
-          <CardContent className="grid md:grid-cols-4 gap-3">
-            <div className="md:col-span-2">
-              <div className="text-sm font-medium mb-1">Display Name</div>
-              <Input value={pmName} onChange={(e) => setPmName(e.target.value)} placeholder="e.g., Octavia Capital" />
-            </div>
-            <div className="md:col-span-2">
-              <div className="text-sm font-medium mb-1">Bio</div>
-              <Input value={pmBio} onChange={(e) => setPmBio(e.target.value)} placeholder="Short description" />
-            </div>
-            <div>
-              <div className="text-sm font-medium mb-1">Performance (annualized %)</div>
-              <Input type="number" value={pmRoi} onChange={(e) => setPmRoi(parseFloat(e.target.value || "0"))} />
-            </div>
-            <div>
-              <div className="text-sm font-medium mb-1">Sharpe Ratio</div>
-              <Input type="number" value={pmSharpe} onChange={(e) => setPmSharpe(parseFloat(e.target.value || "0"))} />
-            </div>
-            <div className="md:col-span-4">
-              <Button
-                disabled={!address || !pmName}
-                onClick={async () => {
-                  if (!address || !pmName) return;
-                  try {
-                    await applyAsManager({
-                      wallet_address: address,
-                      display_name: pmName,
-                      bio: pmBio,
-                      roi_annualized: pmRoi / 100,
-                      sharpe_ratio: pmSharpe,
-                    });
-                    setPmName("");
-                    setPmBio("");
-                    setPmRoi(20);
-                    setPmSharpe(1);
-                  } catch {}
-                }}
-              >
-                Submit Application
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* Phase 1 Plot Purchase */}
@@ -186,52 +126,6 @@ export default function QuickActionsPage() {
                         const price = await contract.phase1PriceAVAX();
                         const txHash = await buyPlotPhase1AVAX(id);
                         if (txHash) {
-                          // Add plot to primary portfolio
-                          try {
-                            const { getPortfolio, upsertPortfolio } = await import("@/lib/api");
-                            // Convert price from wei to AVAX (1e18)
-                            const priceBigInt = typeof price === 'bigint' ? price : BigInt(String(price));
-                            const priceNum = Number(priceBigInt) / 1e18;
-                            
-                            // Get existing portfolio or create new one
-                            let portfolioData;
-                            try {
-                              portfolioData = await getPortfolio(address);
-                            } catch {
-                              // Portfolio doesn't exist, will create it
-                              portfolioData = null;
-                            }
-                            
-                            // Get existing holdings or start fresh
-                            const existingHoldings = portfolioData?.portfolio?.holdings || [];
-                            
-                            // Add the new plot holding
-                            const newHolding = {
-                              asset_type: "plot",
-                              identifier: String(id),
-                              cost_basis: priceNum,
-                              yield_annual: 0.05, // Default 5% annual yield for plots
-                            };
-                            
-                            // Check if plot already exists in holdings
-                            const plotExists = existingHoldings.some(
-                              (h: any) => h.asset_type === "plot" && h.identifier === String(id)
-                            );
-                            
-                            if (!plotExists) {
-                              await upsertPortfolio({
-                                wallet: address,
-                                holdings: [...existingHoldings, newHolding],
-                                portfolio_type: "primary",
-                              });
-                              toast.success("Plot added to primary portfolio");
-                            }
-                          } catch (portfolioError: any) {
-                            console.error("Error adding to portfolio:", portfolioError);
-                            // Don't fail the purchase if portfolio update fails
-                            toast.warning("Purchase successful, but failed to add to portfolio");
-                          }
-                          
                           // Navigate to confirmation page
                           const priceStr = typeof price === 'bigint' ? price.toString() : String(price);
                           navigate(`/purchase-confirmation?plotId=${id}&txHash=${txHash}&price=${priceStr}&currency=AVAX`);
@@ -283,52 +177,6 @@ export default function QuickActionsPage() {
                         const price = await contract.phase1PriceUSDC();
                         const txHash = await buyPlotPhase1USDC(id);
                         if (txHash) {
-                          // Add plot to primary portfolio
-                          try {
-                            const { getPortfolio, upsertPortfolio } = await import("@/lib/api");
-                            // Convert price from smallest unit to USDC (1e6 decimals)
-                            const priceBigInt = typeof price === 'bigint' ? price : BigInt(String(price));
-                            const priceNum = Number(priceBigInt) / 1e6;
-                            
-                            // Get existing portfolio or create new one
-                            let portfolioData;
-                            try {
-                              portfolioData = await getPortfolio(address);
-                            } catch {
-                              // Portfolio doesn't exist, will create it
-                              portfolioData = null;
-                            }
-                            
-                            // Get existing holdings or start fresh
-                            const existingHoldings = portfolioData?.portfolio?.holdings || [];
-                            
-                            // Add the new plot holding
-                            const newHolding = {
-                              asset_type: "plot",
-                              identifier: String(id),
-                              cost_basis: priceNum,
-                              yield_annual: 0.05, // Default 5% annual yield for plots
-                            };
-                            
-                            // Check if plot already exists in holdings
-                            const plotExists = existingHoldings.some(
-                              (h: any) => h.asset_type === "plot" && h.identifier === String(id)
-                            );
-                            
-                            if (!plotExists) {
-                              await upsertPortfolio({
-                                wallet: address,
-                                holdings: [...existingHoldings, newHolding],
-                                portfolio_type: "primary",
-                              });
-                              toast.success("Plot added to primary portfolio");
-                            }
-                          } catch (portfolioError: any) {
-                            console.error("Error adding to portfolio:", portfolioError);
-                            // Don't fail the purchase if portfolio update fails
-                            toast.warning("Purchase successful, but failed to add to portfolio");
-                          }
-                          
                           // Navigate to confirmation page
                           const priceStr = typeof price === 'bigint' ? price.toString() : String(price);
                           navigate(`/purchase-confirmation?plotId=${id}&txHash=${txHash}&price=${priceStr}&currency=USDC`);
@@ -358,7 +206,7 @@ export default function QuickActionsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Treasury Tools</CardTitle>
-              <CardDescription>Manage balances, recurring payments, auto-reinvest</CardDescription>
+              <CardDescription>Manage balances and transfers</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex flex-wrap gap-2">
@@ -369,10 +217,6 @@ export default function QuickActionsPage() {
                 <Button variant="outline" className="gap-2">
                   <ArrowDownRight className="h-4 w-4" />
                   Withdraw
-                </Button>
-                <Button variant="outline" className="gap-2">
-                  <Zap className="h-4 w-4" />
-                  Reinvest
                 </Button>
                 <Button variant="outline" className="gap-2">
                   <TrendingUp className="h-4 w-4" />
@@ -395,180 +239,6 @@ export default function QuickActionsPage() {
                   </div>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Instruments Catalog */}
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base">Instruments</CardTitle>
-              <CardDescription>Catalog of financial instruments (Phase 1 placeholders)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-3 gap-3">
-                <Card className="glass p-4">
-                  <CardTitle className="text-lg mb-2">Spot Assets</CardTitle>
-                  <ul className="text-sm text-muted-foreground space-y-1">
-                    <li>AVAX, xBGL, USDC</li>
-                    <li>Plot NFTs (ERC-1155)</li>
-                    <li>Treasury receipts</li>
-                  </ul>
-                </Card>
-                <Card className="glass p-4">
-                  <CardTitle className="text-lg mb-2">Debt & Credit</CardTitle>
-                  <ul className="text-sm text-muted-foreground space-y-1">
-                    <li>Asset-backed loans</li>
-                    <li>Bonds / Notes</li>
-                    <li>Invoices</li>
-                  </ul>
-                </Card>
-                <Card className="glass p-4">
-                  <CardTitle className="text-lg mb-2">Derivatives</CardTitle>
-                  <ul className="text-sm text-muted-foreground space-y-1">
-                    <li>Futures / Perps</li>
-                    <li>Options (Calls/Puts)</li>
-                    <li>Swaps</li>
-                  </ul>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Holdings */}
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base">Holdings</CardTitle>
-              <CardDescription>Your assets overview</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left border-b">
-                      <th className="p-3">Type</th>
-                      <th className="p-3">Identifier</th>
-                      <th className="p-3">Cost Basis</th>
-                      <th className="p-3">Yield (annual)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(((portfolios?.[0] as { holdings?: unknown[] } | undefined)?.holdings) || []).length === 0 ? (
-                      <tr>
-                        <td className="p-3 text-muted-foreground" colSpan={4}>No holdings yet</td>
-                      </tr>
-                    ) : (
-                      (((portfolios?.[0] as { holdings?: any[] } | undefined)?.holdings) || []).map((h: any, idx: number) => (
-                        <tr key={idx} className="border-b hover:bg-muted/30">
-                          <td className="p-3">{h.asset_type}</td>
-                          <td className="p-3 font-mono">{h.identifier}</td>
-                          <td className="p-3">{(h.cost_basis ?? 0).toFixed(2)}</td>
-                          <td className="p-3">{Math.round(((h.yield_annual ?? 0) * 100))}%</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Social Investing */}
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-yellow-500" />
-                Top Portfolio Managers
-              </CardTitle>
-              <CardDescription>Follow verified managers and view their profiles</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {managersLoading ? (
-                <p>Loading managers...</p>
-              ) : managers.length === 0 ? (
-                <p className="text-muted-foreground">No portfolio managers available yet</p>
-              ) : (
-                <div className="space-y-3">
-                  {managers.slice(0, 5).map((manager, index) => (
-                    <div
-                      key={manager.id}
-                      className="flex items-center justify-between p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 overflow-hidden">
-                          <div className="text-primary font-bold text-xs">#{index + 1}</div>
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <p className="font-semibold text-sm">
-                              {manager.display_name}
-                            </p>
-                            {manager.verified && (
-                              <Shield className="h-3 w-3 text-blue-500" />
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {manager.bio || "Professional portfolio manager"}
-                            {manager.wallet_address ? ` • ${manager.wallet_address.slice(0,6)}...${manager.wallet_address.slice(-4)}` : ""}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="text-right">
-                          <p className="text-xs text-muted-foreground">Performance</p>
-                          <p className="text-sm font-bold text-green-500">
-                            +{manager.roi_annualized.toFixed(2)}%
-                          </p>
-                        </div>
-                        <Button size="sm" className="gap-2">
-                          <Star className="h-3 w-3" />
-                          Follow
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Marketplace */}
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5" />
-                Marketplace
-              </CardTitle>
-              <CardDescription>Buy and sell land, assets, and investment contracts</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {marketplaceLoading ? (
-                <p>Loading listings...</p>
-              ) : listings.length === 0 ? (
-                <p className="text-muted-foreground">No active listings at the moment</p>
-              ) : (
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {listings.map((listing) => (
-                    <Card key={listing.id} className="border-primary/20">
-                      <CardHeader>
-                        <Badge className="w-fit">{listing.asset_type}</Badge>
-                        <CardTitle className="text-base">Asset #{listing.asset_id}</CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <p className="text-sm text-muted-foreground">{listing.description}</p>
-                        <div className="flex justify-between items-center">
-                          <div>
-                            <p className="text-xs text-muted-foreground">Price</p>
-                            <p className="text-lg font-bold">
-                              {listing.price} {listing.token_type}
-                            </p>
-                          </div>
-                          <Button size="sm">Buy Now</Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
