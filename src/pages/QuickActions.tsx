@@ -398,38 +398,6 @@ export default function QuickActionsPage() {
             </CardContent>
           </Card>
 
-          {/* Inter-Portfolio Transfer */}
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle className="text-base">Inter-Portfolio Transfer</CardTitle>
-              <CardDescription>Move funds between your Primary and Speculative portfolios</CardDescription>
-            </CardHeader>
-            <CardContent className="grid md:grid-cols-3 gap-3">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">From</label>
-                <select className="glass w-full p-2 rounded border border-primary/20">
-                  <option value="primary">Primary Portfolio</option>
-                  <option value="secondary">Speculative Portfolio</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">To</label>
-                <select className="glass w-full p-2 rounded border border-primary/20">
-                  <option value="secondary">Speculative Portfolio</option>
-                  <option value="primary">Primary Portfolio</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Amount (xBGL)</label>
-                <Input placeholder="0.00" />
-              </div>
-              <div className="md:col-span-3 flex items-center gap-2">
-                <Button>Transfer</Button>
-                <Button variant="outline">Review</Button>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Instruments Catalog */}
           <Card className="md:col-span-2">
             <CardHeader>

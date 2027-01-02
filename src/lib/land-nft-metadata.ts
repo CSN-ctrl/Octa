@@ -42,7 +42,7 @@ export function buildLandPlotMetadata(plotId: number, origin?: string) {
     description:
       "Sarakt land plot on ChaosStar. Zone and value are shown in the Octa dashboard.",
     image,
-    external_url: origin ? `${origin.replace(/\/$/, "")}/land-test` : undefined,
+    external_url: origin ? `${origin.replace(/\/$/, "")}/docs` : undefined,
     attributes: [
       { trait_type: "Plot ID", value: plotId },
       { trait_type: "Type", value: "Land Plot" },

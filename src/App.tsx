@@ -47,7 +47,6 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const NanofiberResearch = lazy(() => import("./pages/NanofiberResearch"));
 const DigitalID = lazy(() => import("./pages/DigitalID"));
 const QuickActions = lazy(() => import("./pages/QuickActions"));
-const LandTest = lazy(() => import("./pages/LandTest"));
 const PurchaseConfirmation = lazy(() => import("./pages/PurchaseConfirmation"));
 const Lore = lazy(() => import("./pages/Lore"));
 const EmailVerified = lazy(() => import("./pages/EmailVerified"));
@@ -356,15 +355,7 @@ function AppContent() {
                       )}
                       <Route path="/digital-id" element={<DigitalID />} />
                       <Route path="/quick-actions" element={<QuickActions />} />
-                      {testRoutesEnabled ? (
-                        <Route path="/land-test" element={
-                          <RouteErrorBoundary routeName="Land Test">
-                            <LandTest />
-                          </RouteErrorBoundary>
-                        } />
-                      ) : (
-                        <Route path="/land-test" element={<Navigate to="/" replace />} />
-                      )}
+                      <Route path="/land-test" element={<Navigate to="/docs" replace />} />
                       <Route path="/purchase-confirmation" element={<PurchaseConfirmation />} />
                       <Route path="/lore" element={<Lore />} />
                       <Route path="/support" element={<Support />} />
