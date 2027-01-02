@@ -40,7 +40,6 @@ export default function DocsEconomy() {
             <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 ml-2">
               <li>Universe reserve currency: <strong className="text-foreground font-medium">xBGL</strong></li>
               <li>Secondary tokens for specialized systems</li>
-              <li>Optional private transaction layer</li>
             </ul>
           </div>
         </CardContent>

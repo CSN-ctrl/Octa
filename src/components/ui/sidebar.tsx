@@ -68,17 +68,25 @@ const SidebarProvider = React.forwardRef<
       } else {
         _setOpen(openState);
       }
-
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
     },
     [setOpenProp, open],
   );
 
-  // Helper to toggle the sidebar.
+  const persistSidebarOpenCookie = React.useCallback((openState: boolean) => {
+    document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+  }, []);
+
+  // Helper to toggle the sidebar (cookie is written only on explicit user toggle).
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
-  }, [isMobile, setOpen, setOpenMobile]);
+    if (isMobile) {
+      return setOpenMobile((open) => !open);
+    }
+    setOpen((open) => {
+      const next = !open;
+      persistSidebarOpenCookie(next);
+      return next;
+    });
+  }, [isMobile, setOpen, setOpenMobile, persistSidebarOpenCookie]);
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
