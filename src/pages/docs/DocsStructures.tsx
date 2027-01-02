@@ -78,7 +78,7 @@ export default function DocsStructures() {
               Ruleset
             </h4>
             <p className="text-sm text-muted-foreground">
-              Rules are defined at higher ownership tiers and govern how economic activity and development behave.
+              Rules are set at higher governance tiers and shape how building and development work in the areas below them.
             </p>
             <ul className="list-disc list-inside text-sm text-muted-foreground mt-2 space-y-1 ml-2">
               <li>Economic policy configuration</li>

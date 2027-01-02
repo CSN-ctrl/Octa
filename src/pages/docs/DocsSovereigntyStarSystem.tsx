@@ -5,7 +5,7 @@ import { Rocket } from "lucide-react";
 export default function DocsSovereigntyStarSystem() {
   return (
     <DocsLayout 
-      title="Star System Ownership" 
+      title="Star System Governance" 
       description="Ultimate sovereignty - control an entire star system"
     >
       <Card className="glass-card border-primary/30">
@@ -13,7 +13,7 @@ export default function DocsSovereigntyStarSystem() {
           <div className="flex items-start gap-3">
             <Rocket className="h-6 w-6 text-primary mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <CardTitle className="text-lg mb-2">Star System Ownership</CardTitle>
+              <CardTitle className="text-lg mb-2">Star System Governance</CardTitle>
             </div>
           </div>
         </CardHeader>

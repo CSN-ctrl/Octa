@@ -5,7 +5,7 @@ import { Globe } from "lucide-react";
 export default function DocsSovereigntyPlanet() {
   return (
     <DocsLayout 
-      title="Planet Ownership" 
+      title="Planet Governance" 
       description="Control all cities and set planet-wide rules"
     >
       <Card className="glass-card border-primary/30">
@@ -13,7 +13,7 @@ export default function DocsSovereigntyPlanet() {
           <div className="flex items-start gap-3">
             <Globe className="h-6 w-6 text-primary mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <CardTitle className="text-lg mb-2">Planet Ownership</CardTitle>
+              <CardTitle className="text-lg mb-2">Planet Governance</CardTitle>
             </div>
           </div>
         </CardHeader>

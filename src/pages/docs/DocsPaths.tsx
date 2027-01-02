@@ -9,16 +9,16 @@ export default function DocsPaths() {
   const isCivilizationEvolution = location.pathname === "/docs/paths/worker";
 
   const pageTitle = isOwnershipScale
-    ? "Ownership Scale"
+    ? "Governance Scale"
     : isCivilizationEvolution
       ? "Civilization Evolution"
       : "Core Concept";
 
   const pageDescription = isOwnershipScale
-    ? "Users can scale control from land ownership to city, planet, and solar-system governance."
+    ? "Players can grow their in-world role from a single plot to city, planet and star-system governance."
     : isCivilizationEvolution
       ? "Worlds evolve through staged development from origin life to space expansion."
-      : "Sarakt operates on two axes: ownership scale and civilization evolution.";
+      : "Sarakt progresses on two axes: governance scale and civilization evolution.";
 
   return (
     <DocsLayout
@@ -33,9 +33,9 @@ export default function DocsPaths() {
                 <MapPin className="h-6 w-6 text-primary" />
               </div>
               <div className="flex-1">
-                <CardTitle className="text-xl mb-2">Ownership Scale</CardTitle>
+                <CardTitle className="text-xl mb-2">Governance Scale</CardTitle>
                 <CardDescription>
-                  Functional ownership expands from local control to interplanetary coordination
+                  In-world responsibility expands from local plot management to interplanetary coordination.
                 </CardDescription>
               </div>
             </div>
@@ -61,8 +61,8 @@ export default function DocsPaths() {
             </ul>
             <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
               <p className="text-xs text-muted-foreground">
-                Ownership in Sarakt is not cosmetic possession. Each layer grants operational control over economic
-                outcomes and world behavior.
+                Governance in Sarakt is more than a badge. Each layer unlocks in-world tools that shape how that part of
+                the world is built and run.
               </p>
             </div>
           </CardContent>
